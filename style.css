@@ -222,3 +222,8 @@ label.btn { cursor: pointer; }
 .sim-deger { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 .sim-secim { margin: 8px 0; gap: 6px; }
 #sim-chart { margin-top: 4px; }
+.arsiv-not summary .chip { white-space: nowrap; }
+.chip.sp-sahin { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+.chip.sp-guvercin { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
+.chip.good { color: var(--ok); } .chip.bad { color: var(--bad); }
+.arsiv-not .t .u { display: block; }

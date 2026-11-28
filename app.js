@@ -615,6 +615,54 @@ function simBaslat(D) {
   simCiz(D);
 }
 
+
+// ---------- Veri arşivi ----------
+const SURPRIZ = { sahin: 'Beklentiden sıkı / güçlü', guvercin: 'Beklentiden gevşek / zayıf', beklentide: 'Beklentide' };
+const TEPKI = [['EURUSD', 'EUR/USD'], ['USDJPY', 'USD/JPY'], ['GLD', 'Altın'], ['SPY', 'S&P 500'], ['BTC', 'Bitcoin']];
+let ARSIV = null, OHLC = null, arsivFiltre = '';
+function tepki(kod, tarih) {
+  const b = OHLC?.enstrumanlar?.[kod]?.bar; if (!b) return null;
+  const i = b.findIndex((x) => x[0] === tarih); if (i < 1) return null;
+  return (b[i][4] / b[i - 1][4] - 1) * 100;
+}
+function arsivCiz() {
+  const L = ARSIV.filter((n) => !arsivFiltre || n.surpriz === arsivFiltre).sort((a, b) => (a.tarih < b.tarih ? 1 : -1));
+  const kutu = $('#arsiv'); kutu.replaceChildren();
+  if (!L.length) kutu.append(el('p', 'muted small', 'Bu filtrede kayıt yok.'));
+  for (const n of L) {
+    const d = el('details', 'ev arsiv-not'); const s = el('summary'); const g = fmt.gunAy(n.tarih);
+    const dd = el('div', 'd'); dd.append(el('b', '', String(g.gun)), document.createTextNode(g.ay));
+    const tt = el('div', 't'); tt.append(el('span', '', n.olay), el('span', 'u', n.ulke));
+    s.append(dd, tt, el('span', 'chip sp-' + (n.surpriz || 'yok'), n.surpriz ? SURPRIZ[n.surpriz].split(' / ')[0].replace('Beklentiden ', '') : '—'));
+    const body = el('div', 'body');
+    const sat = (a, v) => { const p = el('p'); p.append(el('b', '', a + ': '), document.createTextNode(v)); body.append(p); };
+    sat('Beklenti', n.beklenti || '—'); sat('Gerçekleşen', n.gerceklesen || '—');
+    if (n.yorum) body.append(el('p', '', n.yorum));
+    const ch = el('div', 'chips'); let var_ = false;
+    for (const [k, ad] of TEPKI) { const v = tepki(k, n.tarih); if (v === null) continue; var_ = true; const c = el('span', 'chip', `${ad} ${fmt.pct(Math.round(v * 10) / 10)}`); tone(c, v); ch.append(c); }
+    if (var_) { body.append(el('p', 'small muted', 'O günkü kapanış değişimi (o günün bütün haberlerini içerir, yalnızca bu verinin etkisi değildir):')); body.append(ch); }
+    if (n.kaynak?.url) { const a = el('a', 'small', n.kaynak.ad); a.href = n.kaynak.url; a.target = '_blank'; a.rel = 'noopener'; const p = el('p'); p.append(a); body.append(p); }
+    d.append(s, body); kutu.append(d);
+  }
+  // Sürpriz türüne göre ortalama tepki (en az 3 kayıt varsa)
+  const oz = []; for (const k of ['sahin', 'guvercin']) {
+    const N = ARSIV.filter((n) => n.surpriz === k); if (N.length < 3) continue;
+    const ort = (kod) => { const v = N.map((n) => tepki(kod, n.tarih)).filter((x) => x !== null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+    const parca = TEPKI.map(([kod, ad]) => { const v = ort(kod); return v === null ? null : `${ad} ${fmt.pct(Math.round(v * 10) / 10)}`; }).filter(Boolean);
+    oz.push(`${SURPRIZ[k]} (${N.length} kayıt) ortalama gün tepkisi: ${parca.join(', ')}.`);
+  }
+  $('#arsiv-ozet').textContent = oz.length ? oz.join(' ') : `${ARSIV.length} kayıt. Sürpriz türüne göre ortalama tepki en az 3 kayıt birikince burada görünecek.`;
+}
+async function arsivBaslat() {
+  const get = (f) => fetch('data/' + f, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  [ARSIV, OHLC] = await Promise.all([get('notlar.json'), get('ohlc.json')]);
+  if (!Array.isArray(ARSIV)) { $('#arsiv').textContent = 'Arşiv henüz boş.'; return; }
+  document.querySelectorAll('#arsiv-filtre button').forEach((b) => b.addEventListener('click', () => {
+    arsivFiltre = b.dataset.s; document.querySelectorAll('#arsiv-filtre button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); arsivCiz();
+  }));
+  arsivCiz();
+}
+
 // ---------- Haftalık rapor ----------
 async function raporBaslat() {
   let L; try { L = await fetch('data/raporlar/index.json', { cache: 'no-cache' }).then((r) => r.json()); } catch (e) { return; }
@@ -677,7 +725,7 @@ async function yukle() {
   const base = fiyat.sort((a, b) => (a.tarih < b.tarih ? -1 : 1));
   const D = { base, fiyat: base, tufe, poz, param };
   window._D = D;
-  const G = cizPortfoy(D); cizTest(D, G); cizAnaliz(analiz, D); cizSohbet(sohbet); raporBaslat(); simBaslat(D);
+  const G = cizPortfoy(D); cizTest(D, G); cizAnaliz(analiz, D); cizSohbet(sohbet); raporBaslat(); simBaslat(D); arsivBaslat();
   document.querySelectorAll('.seg [data-p]').forEach((b) => b.addEventListener('click', () => {
     pencere = +b.dataset.p; document.querySelectorAll('.seg [data-p]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); cizTest(D, guncel(D));
   }));
@@ -691,7 +739,7 @@ async function yukle() {
 document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => git(b.dataset.go)));
 
 // ---------- Başlık: ayarlar, yenile, ana ekran ipucu ----------
-const SURUM = 'v14';
+const SURUM = 'v15';
 function ayarAc(ac) { $('#ayarlar').hidden = !ac; document.body.style.overflow = ac ? 'hidden' : ''; }
 $('#ayar-btn').onclick = () => ayarAc(true);
 $('#durum-pil').onclick = () => ayarAc(true);

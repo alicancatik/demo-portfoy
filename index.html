@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 <header class="top">
@@ -122,7 +122,7 @@
     <p class="muted small">Son güncelleme: <span id="a-tarih">—</span>. Yorumlar bilgilendirme amaçlıdır, yatırım tavsiyesi değildir.</p>
 
     <nav class="subnav" aria-label="Analiz bölümleri">
-      <a href="#a-takvim">Takvim</a><a href="#a-gelisme">Gelişmeler</a><a href="#a-vade">Vadeler</a><a href="#a-teknik">Teknik</a>
+      <a href="#a-takvim">Takvim</a><a href="#a-gelisme">Gelişmeler</a><a href="#a-vade">Vadeler</a><a href="#a-teknik">Teknik</a><a href="#a-arsiv">Veri arşivi</a>
     </nav>
 
     <h2 id="a-takvim">Finansal takvim</h2>
@@ -148,6 +148,14 @@
       <thead><tr><th>Varlık</th><th class="num">Son</th><th class="num">4 hf</th><th class="num">Zirveden</th><th class="num">RSI</th><th>Trend</th></tr></thead>
       <tbody id="t-teknik"></tbody>
     </table></div>
+
+    <h2 id="a-arsiv">Veri arşivi</h2>
+    <p class="small muted">Açıklanmış önemli veriler ve kararlar: beklenti, gerçekleşen ve o günkü kapanışa göre piyasa tepkisi. Her Pazar haftalık raporla birlikte güncellenir.</p>
+    <div class="seg" id="arsiv-filtre" role="group" aria-label="Sürpriz filtresi">
+      <button type="button" data-s="" aria-pressed="true">Tümü</button><button type="button" data-s="sahin" aria-pressed="false">Sıkı / güçlü</button><button type="button" data-s="guvercin" aria-pressed="false">Gevşek / zayıf</button><button type="button" data-s="beklentide" aria-pressed="false">Beklentide</button>
+    </div>
+    <p class="small muted" id="arsiv-ozet"></p>
+    <div id="arsiv"></div>
 
     <div class="note" id="okuma-notu">—</div>
 
@@ -348,7 +356,7 @@
 </div>
 
 <div class="tip" id="tip" hidden></div>
-<script src="app.js?v=14"></script>
-<script src="islem.js?v=14"></script>
+<script src="app.js?v=15"></script>
+<script src="islem.js?v=15"></script>
 </body>
 </html>
