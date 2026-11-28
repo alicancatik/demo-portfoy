@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=28">
+<link rel="stylesheet" href="style.css?v=29">
 </head>
 <body class="kilitli">
 <header class="top">
@@ -238,14 +238,14 @@
     </div>
 
 
-    <h2>Bugünün taraması</h2>
+    <h2>Sinyaller (1 saatlik)</h2>
     <p class="small muted" id="i-veri">Yükleniyor…</p>
     <div id="i-sinyaller"></div>
     <div class="tablewrap"><table>
-      <thead><tr><th>Enstrüman</th><th>Rejim</th><th class="num">ADX</th><th>Durum</th></tr></thead>
+      <thead><tr><th>Enstrüman</th><th class="num">4S</th><th class="num">Günlük</th><th class="num">ADX 1S</th><th class="num">Son</th></tr></thead>
       <tbody id="i-tarama"></tbody>
     </table></div>
-    <p class="small muted">Rejim: A trend takibi (ADX ≥ 25), B ortalamaya dönüş (ADX ≤ 20), C kırılım (Bollinger sıkışması). Ada dokununca grafik açılır.</p>
+    <p class="small muted">Trend: ↑ yukarı, ↓ aşağı, → yatay (50 ve 200 ortalamaya göre). Ada dokununca grafik açılır.</p>
 
     <h2>Bekleyen emirler ve açık işlemler</h2>
     <div id="i-acik"></div>
@@ -271,20 +271,23 @@
     </table></div>
     <p class="small muted" id="i-kural-kilit">—</p>
 
+    <h2>Çetele: hangi teknik işe yarıyor?</h2>
+    <div id="i-cetele"></div>
+
     <details>
       <summary>Kurallar</summary>
       <ul class="small">
-        <li>Günde bir kez, sabah 07:30–10:00 arası (veri 07:17'de gelir); yalnızca son tamamlanmış günlük mum. 10:00'dan sonra o günün emri verilemez: sinyalin mumu çoktan başlamıştır.</li>
-        <li><b>Giriş her zaman bekleyen emirle:</b> sabah taramasında seviye belirlenir, emir stop ve hedefiyle birlikte verilir. Emir sinyal mumundan sonraki işlem gününün mumu boyunca geçerlidir (hafta sonu verilen emir pazartesi için). Emir anında canlı fiyata bakılır: tetik o gün zaten görüldüyse emir verilmez; fiyat tetiğe gelmezse süresi dolar. Fiyat tetiğin ötesinde açılırsa açılış fiyatından dolar (kayma).</li>
-        <li><b>A · Trend:</b> ADX ≥ 25, 50/200 günlük ortalama yönünde ve kapanış 200 günlük ortalamanın trend tarafında; son 5 günde 20 EMA'ya geri çekilme. Emir: son mumun tepesine al-stop (satışta dibine sat-stop). Stop 1,5 ATR, hedef 2R, 1R'de stop başa baş, 15 gün zaman stopu.</li>
-        <li><b>B · Ortalamaya dönüş:</b> ADX ≤ 20; kapanış alt bandın altında ve RSI &lt; 30 ise son mumun tepesine al-stop (dönüş teyidi); üst bant ve RSI &gt; 70 ise son mumun dibine sat-stop. Stop 1 ATR, hedef orta bant, 5 gün.</li>
-        <li><b>C · Kırılım:</b> Bollinger bant genişliği son 5 günde 120 günün en dar %10'unda. İki yönlü emir: 20 günlük tepeye al-stop, 20 günlük dibe sat-stop; biri dolunca diğeri iptal. Stop 2 ATR, çıkış 10 günlük karşı uç, 20 gün.</li>
-        <li>ADX 20–25 arası: emir yok.</li>
-        <li>Risk işlem başı 50 TL; işlem büyüklüğü en fazla 25.000 TL (5 kat). Bir enstrümanda tek işlem.</li>
-        <li>●●● olay günü için yeni emir yok. Stop, hedef ve süre kapanışları otomatik işlenir; elle kapatma kural dışı sayılır. Haftalık 250 TL zararda hafta sonuna kadar dur; üst üste 4 kayıpta 1 hafta mola. Yüksek risk kovası 7.500 TL'nin altına inerse deney biter.</li>
-        <li>Kural değişikliği en az 20 işlemden sonra; strateji bazında yargı için en az 15 işlem. Değerlendirme 3 ay sonunda mevduata karşı.</li>
-        <li>Zaman stopu işlem günüyle sayılır ve emrin dolduğu mumdan başlar. Dolum mumunda gün içi sıra bilinmediği için stop veya hedef yalnızca kapanış o seviyenin ötesindeyse sayılır.</li>
-        <li>Emir sayısı sınırsız (bir enstrümanda aynı anda tek emir veya işlem). En fazla 5 açık işlem: bir emir tetiklendiği gün 5 açık işlem varsa aktive edilmez. Aynı para birimine (veya ABD hisselerine) aynı yönde en fazla 2 işlem; üçüncüsü aktive edilmez. Aynı gün birden çok emir tetiklenirse ADX'i yüksek olan önce aktive edilir.</li>
+        <li><b>Zaman dilimi:</b> sinyaller 1 saatlik mum kapanışında üretilir; bağlam için 4 saatlik ve günlük trend kullanılır. Veri her saat başından ~7 dakika sonra işlenir, yeni sinyal e-postayla gelir.</li>
+        <li><b>Tek tuşla emir:</b> lot, stop ve hedefi sistem hesaplar. Emir bekleyen emirdir (buy stop / sell stop) ve sinyalden sonraki 4 saat içindeki mumlarda geçerlidir. Basarken fiyat tetiği geçmişse emir verilmez (ileriye bakmak olur).</li>
+        <li><b>T1 · Trend geri çekilme:</b> 4 saatlikte trend (50 EMA 200 EMA'nın trend tarafında, fiyat 200 EMA'nın trend tarafında). 1 saatlikte 1,5 ATR itkiden sonra 20 EMA'ya geri çekilme ve trend yönünde kapanış; ADX ≥ 18. Stop son iki mumun ucunun 0,2 ATR ötesi (en az 1 ATR), hedef 2R, 1R'de stop başa baş, en fazla 48 mum.</li>
+        <li><b>T2 · Sıkışma kırılımı:</b> 1 saatlik Bollinger genişliği son 120 mumun en dar %20'sinde; kapanış 20 mumluk tepe/dibi aştı, 4 saatlik trende ters değil. Stop 1,5 ATR, hedef 2R, başa baş 1R, en fazla 48 mum.</li>
+        <li><b>T3 · Ortalamaya dönüş:</b> 4 saatlikte trend yok ve 1 saatlik ADX &lt; 20; kapanış bandın dışında ve RSI aşırı (&lt; 30 / &gt; 70). Giriş dönüş teyidiyle, hedef orta bant (en az 0,8R), en fazla 12 mum.</li>
+        <li><b>Etiketler (çetele için):</b> fiyat hareketi formasyonu (yutan, pin, iç bar), 4 saatlik ve günlük trend uyumu, seans, ADX bandı, temel eğilim (haftalık temel puan; altın, S&amp;P, Nasdaq, Bitcoin için) ve haber filtresi.</li>
+        <li><b>Haber filtresi:</b> ●●● olayın 2 saat öncesinden 1 saat sonrasına kadar ilgili para birimindeki enstrümanlara emir yok; bu sinyaller çetelede ayrıca izlenir, filtrenin işe yarayıp yaramadığı da ölçülür.</li>
+        <li>Aynı enstrümanda 6 saat içinde ikinci sinyal üretilmez. Bir enstrümanda aynı anda tek emir veya işlem. En fazla 5 açık işlem; aynı para birimine aynı yönde en fazla 2.</li>
+        <li>Risk işlem başı 50 TL; büyüklük en fazla 25.000 TL. Stop, hedef ve süre kapanışları otomatik işlenir; elle kapatma kural dışı sayılır. Haftalık 250 TL zararda hafta sonuna kadar dur; üst üste 4 kayıpta 1 hafta mola. Yüksek risk kovası 7.500 TL'nin altına inerse deney biter.</li>
+        <li><b>Optimizasyon:</b> bir teknik veya etiket en az 30 dolan canlı sinyalden sonra değerlendirilir. Ortalaması eksi kalanlar kapatma/filtre adayıdır; karar haftalık raporda verilir. Geçmiş test yalnız taban çizgisidir, ayar ona göre yapılmaz.</li>
+        <li>Dolum mumunda mum içi sıra bilinmediği için stop veya hedef yalnızca kapanış o seviyenin ötesindeyse sayılır. Altın, S&amp;P ve Nasdaq fiyatları vadeli kontrattan, DAX nakit endeksten gelir (Yahoo Finance).</li>
       </ul>
     </details>
     <details>
@@ -295,6 +298,10 @@
     </div>
 
     <div id="panel-portfoy" hidden>
+      <h2>Sistem önerileri</h2>
+      <p class="small muted">Orta vade 4 saatlik, uzun vade günlük grafikte trend takibi; ikisinde de temel puan şartı var. Süre sınırı yok: trend sürdükçe pozisyon taşınır, teknik ya da temel bozulunca çıkış önerilir. Tutarı ve fonlamayı sistem belirler, sen tek tuşla onaylarsın.</p>
+      <div id="pf-sistem"></div>
+
       <h2>Hedef dağılım</h2>
       <div class="tablewrap"><table>
         <thead><tr><th>Kova</th><th class="num">Hedef</th><th class="num">Güncel</th><th class="num">Sapma</th></tr></thead>
@@ -310,18 +317,20 @@
         <tbody id="pf-vade-tablo"></tbody>
       </table></div>
 
-      <h2>Orta vade sinyalleri <span class="muted small">(3–12 ay)</span></h2>
+      <h2>Orta vade puanları <span class="muted small">(4 saatlik + temel)</span></h2>
       <p class="small muted">Her varlık TL mevduata göre puanlanır. Ağırlık: teknik %35, makro %25, mikro %15, politik %15, temel %10. Satıra dokununca gerekçeler açılır.</p>
       <div id="pf-sinyal-orta" class="vs-liste"></div>
 
-      <h2>Uzun vade sinyalleri <span class="muted small">(1 yıl+)</span></h2>
+      <h2>Uzun vade puanları <span class="muted small">(günlük + temel)</span></h2>
       <p class="small muted">Ağırlık: temel %35, makro %25, politik %15, teknik %15, mikro %10.</p>
       <div id="pf-sinyal-uzun" class="vs-liste"></div>
       <p class="small muted" id="pf-sinyal-tarih"></p>
       <p class="small" id="pf-isabet"></p>
       <div class="note small">Bu sinyaller bir karar destek çerçevesidir, kesin öngörü değildir. Makro, politik ve temel puanlar haber ve veriye dayalı yargıdır; teknik puan geçmiş fiyattan hesaplanır. Önerilen kaydırmalar ±5 puanlık dengeleme bandının içinde kalır; hedef dağılımı tek başına değiştirmez. İsabet oranı birikince sinyallere ne kadar güvenileceğini veri söyleyecek.</div>
 
-      <h2>Yeni işlem</h2>
+      <details class="elle">
+      <summary>Elle işlem (sistem dışı)</summary>
+      <p class="small muted">Sistem dışı alım-satım. Çetelede ayrı sayılır; gerekçe zorunlu.</p>
       <div class="box is-form">
         <div class="seg" id="pf-tur" role="group" aria-label="Alış veya satış"><button type="button" data-t="al" aria-pressed="true">Al</button><button type="button" data-t="sat" aria-pressed="false">Sat</button></div>
         <label class="alan"><span class="lbl">Varlık</span><select id="pf-varlik"></select></label>
@@ -333,6 +342,7 @@
         <div class="row"><button type="button" class="primary" id="pf-kaydet">Kaydet</button></div>
         <p class="small" id="pf-mesaj"></p>
       </div>
+      </details>
 
       <h2>İşlem geçmişi</h2>
       <div id="pf-gecmis"></div>
@@ -448,8 +458,9 @@
 </div>
 
 <div class="tip" id="tip" hidden></div>
-<script src="auth.js?v=28"></script>
-<script src="app.js?v=28"></script>
-<script src="islem.js?v=28"></script>
+<script src="auth.js?v=29"></script>
+<script src="app.js?v=29"></script>
+<script src="islem.js?v=29"></script>
+<script src="sinyal.js?v=29"></script>
 </body>
 </html>

@@ -13,7 +13,7 @@
   "kural_degisikligi_min_islem": 20,
   "strateji_yargi_min_islem": 15,
   "deney_bitis_kova_tl": 7500,
-  "emir_gecerlilik_saat": 3,
+  "emir_gecerlilik_saat": 4,
   "haber_once_saat": 2,
   "haber_sonra_saat": 1,
   "cetele_min_sinyal": 30,

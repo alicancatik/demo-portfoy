@@ -24,7 +24,7 @@ jobs:
         run: python scripts/update_bist.py
       - name: Değişiklik varsa kaydet
         run: |
-          git add data/bist.json 2>/dev/null || true
+          git add data/bist.json data/fiyatlar.json 2>/dev/null || true
           if git diff --cached --quiet; then echo "Değişiklik yok"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"

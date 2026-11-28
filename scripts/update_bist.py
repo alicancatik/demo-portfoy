@@ -56,6 +56,36 @@ def degisim(seri, n):
     return round((seri[-1][1] / seri[-1 - n][1] - 1) * 100, 2)
 
 
+def fiyatlara_ekle():
+    """Ana portföy fiyat dosyasına (haftalık satırlar) BIST 100 kapanışını ekler; uygulama BIST'i varlık olarak değerler."""
+    yol = KOK / "data" / "fiyatlar.json"
+    seri = None
+    for host in ("query1", "query2"):
+        try:
+            req = urllib.request.Request(f"https://{host}.finance.yahoo.com/v8/finance/chart/XU100.IS?range=5y&interval=1d", headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                res = json.load(r)["chart"]["result"][0]
+            seri = [(datetime.fromtimestamp(t + 10800, tz=timezone.utc).strftime("%Y-%m-%d"), c)
+                    for t, c in zip(res["timestamp"], res["indicators"]["quote"][0]["close"]) if c is not None]
+            break
+        except Exception as e:  # noqa: BLE001
+            print("Uyarı: XU100 günlük", host, str(e)[:120])
+    if not seri:
+        return
+    rows = json.loads(yol.read_text(encoding="utf-8"))
+    degisti = False
+    for r in rows:
+        onceki = [c for d, c in seri if d <= r["tarih"]]
+        if onceki:
+            v = round(onceki[-1], 2)
+            if r.get("bist") != v:
+                r["bist"] = v
+                degisti = True
+    if degisti:
+        yol.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+        print("fiyatlar.json: BIST 100 eklendi/güncellendi.")
+
+
 def main():
     eski = {}
     if HEDEF.exists():
@@ -96,6 +126,7 @@ def main():
     sira = {k: i for i, (k, _, _) in enumerate(SEMBOLLER)}
     sira["XU100USD"] = 0.5
     out.sort(key=lambda x: sira.get(x["kod"], 999))
+    fiyatlara_ekle()
     HEDEF.write_text(json.dumps({"guncelleme": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
                                  "kaynak": "Yahoo Finance (günlük kapanış, gecikmeli)", "semboller": out},
                                 ensure_ascii=False, separators=(",", ":")))

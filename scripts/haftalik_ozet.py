@@ -10,6 +10,7 @@ import argparse, datetime as dt, json, os, subprocess
 ap = argparse.ArgumentParser()
 ap.add_argument("--portfoy", help="portföy işlemleri JSON listesi (Supabase portfoy_islemleri.veri)")
 ap.add_argument("--kaldirac", help="kaldıraçlı işlem defteri JSON listesi (Supabase islemler.veri)")
+ap.add_argument("--saatlik", help="veri dalındaki saatlik.json (sinyal çetelesi ve sistem durumu)")
 ARG = ap.parse_args()
 yukle = lambda f: json.load(open(f, encoding="utf-8")) if f and os.path.exists(f) else []
 PD, KD = yukle(ARG.portfoy), yukle(ARG.kaldirac)
@@ -23,7 +24,7 @@ D = lambda s: dt.date.fromisoformat(s)
 
 def tl(v, r):
     return {"gold": r["gold"] * r["usdtry"], "usd": r["usdtry"], "spy": r["spy"] * r["usdtry"], "qqq": r["qqq"] * r["usdtry"],
-            "btc": r["btc"] * r["usdtry"], "eth": r["eth"] * r["usdtry"]}[v]
+            "btc": r["btc"] * r["usdtry"], "eth": r["eth"] * r["usdtry"], "bist": r.get("bist") or 0}[v]
 
 MEVF = {ay: brut / 100 * (1 - (0.15 if ay < "2025-07" else 0.175)) for ay, brut in L("mevduat_faiz.json")["aylar"]}
 
@@ -40,7 +41,7 @@ mev = lambda gun: mev_buyume(bas["tarih"], (D(bas["tarih"]) + dt.timedelta(days=
 
 D = lambda s: dt.date.fromisoformat(s)
 
-MALIYET = {"mevduat": 0, "gold": 1, "usd": 0.2, "spy": 0.25, "qqq": 0.25, "btc": 0.5, "eth": 0.5, "nakit": 0}
+MALIYET = {"mevduat": 0, "gold": 1, "usd": 0.2, "spy": 0.25, "qqq": 0.25, "btc": 0.5, "eth": 0.5, "bist": 0.2, "nakit": 0}
 
 def birim(v, r):
     return 1.0 if v == "nakit" else mev_buyume(bas["tarih"], r["tarih"]) if v == "mevduat" else tl(v, r)
@@ -53,7 +54,7 @@ def deger(r, defter=True):
     """Uygulamadaki guncel() ile aynı: başlangıç birimleri + portföy işlemleri (r tarihine kadar)."""
     out = []
     for x in poz:
-        adet = x["tutar_tl"] if x["varlik"] == "nakit" else x["tutar_tl"] * (1 - x["giris_maliyeti_pct"] / 100) / birim(x["varlik"], bas)
+        adet = x["tutar_tl"] if x["varlik"] == "nakit" else 0.0 if not x["tutar_tl"] else x["tutar_tl"] * (1 - x["giris_maliyeti_pct"] / 100) / birim(x["varlik"], bas)
         out.append({**x, "adet": adet, "yatirilan": x["tutar_tl"]})
     satir = lambda v: next((y for y in out if y["varlik"] == v and not y.get("kaldirac")), None)
     if defter:
@@ -115,7 +116,13 @@ kald = {
 }
 
 try:
-    tarama = json.loads(subprocess.run(["node", os.path.join(os.path.dirname(__file__), "tarama.js")], capture_output=True, text=True, timeout=60).stdout)
+    S = json.load(open(ARG.saatlik, encoding="utf-8")) if ARG.saatlik else {}
+    k = S.get("kasa", {})
+    tarama = {"guncelleme": S.get("guncelleme"), "cetele_canli": k.get("cetele", {}).get("canli"), "cetele_test_genel": (k.get("cetele", {}).get("test") or {}).get("genel"),
+              "cetele_test_strateji": ((k.get("cetele", {}).get("test") or {}).get("etiketler") or {}).get("strateji"),
+              "son_14_gun_sinyal": len(k.get("sinyaller", [])), "piyasa": {kod: v.get("durum") for kod, v in k.get("enstrumanlar", {}).items()},
+              "portfoy_sistem": {v: {u: {kk: d[u].get(kk) for kk in ("teknik", "temel", "al", "sat")} for u in ("orta", "uzun") if u in d} for v, d in S.get("portfoy", {}).get("varliklar", {}).items()},
+              "portfoy_cetele": {kk: vv for kk, vv in (S.get("portfoy", {}).get("cetele") or {}).items() if kk != "kapanan"}}
 except Exception as e:
     tarama = {"hata": str(e)}
 

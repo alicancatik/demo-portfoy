@@ -35,6 +35,13 @@
   "giris_maliyeti_pct": 0.25
  },
  {
+  "kova": "Orta risk",
+  "varlik": "bist",
+  "ad": "BIST 100 (endeks fonu)",
+  "tutar_tl": 0,
+  "giris_maliyeti_pct": 0.2
+ },
+ {
   "kova": "Yüksek risk",
   "varlik": "btc",
   "ad": "Bitcoin",

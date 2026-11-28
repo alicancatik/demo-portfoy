@@ -16,7 +16,7 @@ const tone = (node, v) => { node.classList.toggle('good', v > 0); node.classList
 const r1 = (v) => Math.round(v * 10) / 10;
 
 // ---------- Hesaplar ----------
-const fiyatTL = (v, r) => ({ gold: r.gold * r.usdtry, usd: r.usdtry, spy: r.spy * r.usdtry, qqq: r.qqq * r.usdtry, btc: r.btc * r.usdtry, eth: r.eth * r.usdtry }[v]);
+const fiyatTL = (v, r) => ({ gold: r.gold * r.usdtry, usd: r.usdtry, spy: r.spy * r.usdtry, qqq: r.qqq * r.usdtry, btc: r.btc * r.usdtry, eth: r.eth * r.usdtry, bist: r.bist }[v]);
 const mevduatCarpan = (oran, gun) => Math.pow(1 + oran * 32 / 365, gun / 32);
 // Mevduat: aylık tarihi net faizle (data/mevduat_faiz.json), seride olmayan aylar için parametredeki güncel oran.
 // 32 günlük vadenin yenilendiği varsayımıyla günlük bileşik endeks.
@@ -36,7 +36,7 @@ const PD_ANAHTAR = 'portfoy_defter_v1';
 const pdOku = () => { try { return JSON.parse(localStorage.getItem(PD_ANAHTAR) || '[]').filter((e) => !e.silindi); } catch (e) { return []; } };
 const pdYaz = (L) => { try { localStorage.setItem(PD_ANAHTAR, JSON.stringify(L)); } catch (e) { /* yok */ } };
 if (typeof window !== 'undefined') { window.pdOku = pdOku; window.pdYaz = pdYaz; }
-const VARLIK_MALIYET = { mevduat: 0, gold: 1, usd: 0.2, spy: 0.25, qqq: 0.25, btc: 0.5, eth: 0.5, nakit: 0 };
+const VARLIK_MALIYET = { mevduat: 0, gold: 1, usd: 0.2, spy: 0.25, qqq: 0.25, btc: 0.5, eth: 0.5, bist: 0.2, nakit: 0 };
 const birimFiyat = (v, r, basTarih) => (v === 'nakit' ? 1 : v === 'mevduat' ? mevduatBuyume(basTarih, r.tarih) : fiyatTL(v, r));
 
 function guncel(D, ayar = {}) {
@@ -45,7 +45,7 @@ function guncel(D, ayar = {}) {
   const son = rows[rows.length - 1];
   const gun = Math.max(0, gunFarki(bas.tarih, son.tarih));
   // Başlangıç birimleri (giriş maliyeti düşülmüş); mevduatın birimi başlangıçta 1 TL'dir.
-  const poz = D.poz.map((x) => ({ ...x, adet: x.varlik === 'nakit' ? x.tutar_tl : x.tutar_tl * (1 - x.giris_maliyeti_pct / 100) / birimFiyat(x.varlik, bas, bas.tarih), yatirilan: x.tutar_tl }));
+  const poz = D.poz.map((x) => ({ ...x, adet: x.varlik === 'nakit' ? x.tutar_tl : !x.tutar_tl ? 0 : x.tutar_tl * (1 - x.giris_maliyeti_pct / 100) / birimFiyat(x.varlik, bas, bas.tarih), yatirilan: x.tutar_tl }));
   const satir = (v) => poz.find((x) => x.varlik === v && !x.kaldirac);
   const defter = ayar.defterYok || typeof localStorage === 'undefined' ? [] : pdOku().sort((x, y) => (x.tarih < y.tarih ? -1 : 1));
   for (const e of defter) {
@@ -57,7 +57,7 @@ function guncel(D, ayar = {}) {
     let d = x.adet * birimFiyat(x.varlik, son, bas.tarih);
     if (x.kaldirac && typeof window !== 'undefined' && window.kasaKZ) d += window.kasaKZ();
     d = Math.round(d); const y = Math.max(1, x.yatirilan);
-    return { ...x, deger: d, kar: d - x.yatirilan, kar_pct: r1((d / y - 1) * 100) };
+    return { ...x, deger: d, kar: d - x.yatirilan, kar_pct: x.yatirilan > 0 ? r1((d / y - 1) * 100) : 0 };
   });
   const toplam = out.reduce((s, r) => s + r.deger, 0);
   const tutar = D.poz.reduce((s, r) => s + r.tutar_tl, 0);
@@ -350,7 +350,7 @@ let canliZamanlayici = null, gorunurDinleyici = false;
 
 function canliUygula(D, canli) {
   const son = D.base[D.base.length - 1];
-  const satir = { tarih: canli.tarih };
+  const satir = { ...son, tarih: canli.tarih };
   for (const k of Object.keys(CANLI_SEMBOL)) satir[k] = canli.fiyat[k] ?? son[k];
   D.fiyat = satir.tarih > son.tarih ? [...D.base, satir] : [...D.base.slice(0, -1), satir];
   const G = cizPortfoy(D); cizTest(D, G); cizTeknik(D);
@@ -848,6 +848,8 @@ async function yukle() {
   const param = Object.fromEntries(par.map((r) => [r.ad, r.deger]));
   mevKur(mevf, param.mevduat_net_yillik);
   const base = fiyat.sort((a, b) => (a.tarih < b.tarih ? -1 : 1));
+  // BIST 100 sonradan eklendi: eksik günleri bir önceki (yoksa ilk bilinen) değerle doldur
+  { const ilk = base.find((r) => r.bist)?.bist; let onc = ilk; for (const r of base) { if (r.bist) onc = r.bist; else r.bist = onc ?? null; } }
   const D = { base, fiyat: base, tufe, poz, param };
   window._D = D;
   const G = cizPortfoy(D); cizTest(D, G); cizAnaliz(analiz, D); cizSohbet(sohbet); raporBaslat(); simBaslat(D); arsivBaslat();
@@ -864,7 +866,7 @@ async function yukle() {
 document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => git(b.dataset.go)));
 
 // ---------- Başlık: ayarlar, yenile, ana ekran ipucu ----------
-const SURUM = 'v28';
+const SURUM = 'v29';
 function ayarAc(ac) { $('#ayarlar').hidden = !ac; document.body.style.overflow = ac ? 'hidden' : ''; if (ac && window.cihazlariCiz) window.cihazlariCiz(); }
 $('#ayar-btn').onclick = () => ayarAc(true);
 $('#durum-pil').onclick = () => ayarAc(true);

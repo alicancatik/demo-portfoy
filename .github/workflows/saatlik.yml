@@ -4,7 +4,7 @@ on:
     - cron: "7 * * * *"   # her saat başından 7 dakika sonra (mum kapandıktan sonra)
   workflow_dispatch:
   push:
-    branches: [main, sistem]
+    branches: [main]
     paths: ["sinyal.js", "scripts/saatlik.js", "data/kaldirac.json", "data/sistem_portfoy.json"]
 concurrency:
   group: saatlik
