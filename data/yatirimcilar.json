@@ -1319,149 +1319,389 @@
    "guncel_mi": true
   },
   {
-   "id": "scion",
-   "ad": "Scion Asset Management",
-   "yonetici": "Michael Burry",
-   "tarz": "Karşıt görüşlü; düşüş beklediğinde put opsiyonuyla pozisyon alır. Son 13F Eylül 2025'e ait; Burry artık hamlelerini bülteninde paylaşıyor, bu kart güncellenmez.",
-   "edgar_ad": "Scion Asset Management, LLC",
-   "cik": 1649339,
-   "donem": "2025-09-30",
-   "dosyalama": "2025-11-03",
-   "onceki_donem": "2025-06-30",
-   "toplam_usd": 68138076,
-   "pozisyon": 4,
+   "id": "baupost",
+   "ad": "Baupost Group",
+   "yonetici": "Seth Klarman",
+   "tarz": "Sabırlı değer yatırımcısı; ucuz bulmadığında nakitte bekler, panik dönemlerinde alır. Berkshire'a benzer ama daha hareketli.",
+   "edgar_ad": "BAUPOST GROUP LLC/MA",
+   "cik": 1061768,
+   "donem": "2026-09-30",
+   "dosyalama": "2026-11-13",
+   "onceki_donem": "2026-06-30",
+   "toplam_usd": 5045853000,
+   "pozisyon": 21,
    "ilk10": [
     {
-     "ad": "Molina Healthcare",
-     "ticker": "MOH",
-     "cusip": "60855R100",
-     "agirlik": 35.11,
-     "deger_usd": 23923278
+     "ad": "Amazon",
+     "ticker": "AMZN",
+     "cusip": "023135106",
+     "agirlik": 18.49,
+     "deger_usd": 932978220
     },
     {
-     "ad": "Lululemon Athletica",
-     "ticker": "LULU",
-     "cusip": "550021109",
-     "agirlik": 26.11,
-     "deger_usd": 17790852
+     "ad": "Elevance Health",
+     "ticker": "ELV",
+     "cusip": "036752103",
+     "agirlik": 9.83,
+     "deger_usd": 496007350
     },
     {
-     "ad": "SLM (Sallie Mae)",
-     "ticker": "SLM",
-     "cusip": "78442P106",
-     "agirlik": 19.5,
-     "deger_usd": 13286925
+     "ad": "Restaurant Brands",
+     "ticker": "QSR",
+     "cusip": "76131D103",
+     "agirlik": 9.51,
+     "deger_usd": 479860620
     },
     {
-     "ad": "Bruker",
-     "ticker": "",
-     "cusip": "116794207",
-     "agirlik": 19.28,
-     "deger_usd": 13137021
+     "ad": "Genuine Parts",
+     "ticker": "GPC",
+     "cusip": "372460105",
+     "agirlik": 7.72,
+     "deger_usd": 389539852
+    },
+    {
+     "ad": "Ferguson Enterprises",
+     "ticker": "FERG",
+     "cusip": "31488V107",
+     "agirlik": 6.93,
+     "deger_usd": 349677613
+    },
+    {
+     "ad": "Alphabet",
+     "ticker": "GOOG",
+     "cusip": "02079K107",
+     "agirlik": 6.41,
+     "deger_usd": 323439177
+    },
+    {
+     "ad": "WESCO",
+     "ticker": "WCC",
+     "cusip": "95082P105",
+     "agirlik": 5.12,
+     "deger_usd": 258347674
+    },
+    {
+     "ad": "Visa",
+     "ticker": "V",
+     "cusip": "92826C839",
+     "agirlik": 4.99,
+     "deger_usd": 251788065
+    },
+    {
+     "ad": "Union Pacific",
+     "ticker": "UNP",
+     "cusip": "907818108",
+     "agirlik": 4.29,
+     "deger_usd": 216467094
+    },
+    {
+     "ad": "Aon",
+     "ticker": "AON",
+     "cusip": "G0403H108",
+     "agirlik": 3.7,
+     "deger_usd": 186696561
     }
    ],
    "yeni": [
     {
-     "ad": "Molina Healthcare",
-     "ticker": "MOH",
-     "cusip": "60855R100",
-     "agirlik": 35.11,
-     "deger_usd": 23923278
-    },
-    {
-     "ad": "SLM (Sallie Mae)",
-     "ticker": "SLM",
-     "cusip": "78442P106",
-     "agirlik": 19.5,
-     "deger_usd": 13286925
-    },
-    {
-     "ad": "Bruker",
+     "ad": "Honeywell Aerospace",
      "ticker": "",
-     "cusip": "116794207",
-     "agirlik": 19.28,
-     "deger_usd": 13137021
+     "cusip": "43849R105",
+     "agirlik": 3.48,
+     "deger_usd": 175595684
+    },
+    {
+     "ad": "SiteOne Landscape",
+     "ticker": "SITE",
+     "cusip": "82982L103",
+     "agirlik": 2.23,
+     "deger_usd": 112522522
     }
    ],
    "artan": [
     {
-     "ad": "Lululemon Athletica",
-     "ticker": "LULU",
-     "cusip": "550021109",
-     "agirlik": 26.11,
-     "deger_usd": 17790852,
-     "oran": 100.0
+     "ad": "Genuine Parts",
+     "ticker": "GPC",
+     "cusip": "372460105",
+     "agirlik": 7.72,
+     "deger_usd": 389539852,
+     "oran": 10.0
+    },
+    {
+     "ad": "Ferguson Enterprises",
+     "ticker": "FERG",
+     "cusip": "31488V107",
+     "agirlik": 6.93,
+     "deger_usd": 349677613,
+     "oran": 8.3
+    },
+    {
+     "ad": "WESCO",
+     "ticker": "WCC",
+     "cusip": "95082P105",
+     "agirlik": 5.12,
+     "deger_usd": 258347674,
+     "oran": 8.4
+    },
+    {
+     "ad": "CME Group",
+     "ticker": "CME",
+     "cusip": "12572Q105",
+     "agirlik": 3.56,
+     "deger_usd": 179632367,
+     "oran": 10.7
+    },
+    {
+     "ad": "Herbalife",
+     "ticker": "HLF",
+     "cusip": "G4412G101",
+     "agirlik": 2.47,
+     "deger_usd": 124632569,
+     "oran": 10.8
+    },
+    {
+     "ad": "Axalta",
+     "ticker": "AXTA",
+     "cusip": "G0750C108",
+     "agirlik": 1.6,
+     "deger_usd": 80733648,
+     "oran": 96.7
+    }
+   ],
+   "azalan": [
+    {
+     "ad": "Alphabet",
+     "ticker": "GOOG",
+     "cusip": "02079K107",
+     "agirlik": 6.41,
+     "deger_usd": 323439177,
+     "oran": -30.8
+    },
+    {
+     "ad": "Union Pacific",
+     "ticker": "UNP",
+     "cusip": "907818108",
+     "agirlik": 4.29,
+     "deger_usd": 216467094,
+     "oran": -32.9
+    },
+    {
+     "ad": "Molina Healthcare",
+     "ticker": "MOH",
+     "cusip": "60855R100",
+     "agirlik": 1.68,
+     "deger_usd": 84770330,
+     "oran": -29.0
+    }
+   ],
+   "cikan": [
+    {
+     "ad": "Teleflex",
+     "ticker": "TFX",
+     "cusip": "879369106",
+     "agirlik": null
+    },
+    {
+     "ad": "Norwegian Cruise Line",
+     "ticker": "NCLH",
+     "cusip": "G66721104",
+     "agirlik": null
+    },
+    {
+     "ad": "Liberty Global",
+     "ticker": "LBTYK",
+     "cusip": "G61188127",
+     "agirlik": null
+    },
+    {
+     "ad": "DNOW",
+     "ticker": "DNOW",
+     "cusip": "67011P100",
+     "agirlik": null
+    }
+   ],
+   "opsiyon": [],
+   "edgar": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=1061768&type=13F",
+   "guncel_mi": true
+  },
+  {
+   "id": "himalaya",
+   "ad": "Himalaya Capital",
+   "yonetici": "Li Lu",
+   "tarz": "Charlie Munger'ın yatırımlarını emanet ettiği yönetici. Çok az hisse taşır, ABD ve Çin'e birlikte bakar.",
+   "edgar_ad": "Himalaya Capital Management LLC",
+   "cik": 1709323,
+   "donem": "2026-09-30",
+   "dosyalama": "2026-11-16",
+   "onceki_donem": "2026-06-30",
+   "toplam_usd": 3781431260,
+   "pozisyon": 8,
+   "ilk10": [
+    {
+     "ad": "PDD (Temu)",
+     "ticker": "PDD",
+     "cusip": "722304102",
+     "agirlik": 24.24,
+     "deger_usd": 916618937
+    },
+    {
+     "ad": "Alphabet",
+     "ticker": "GOOGL",
+     "cusip": "02079K305",
+     "agirlik": 23.14,
+     "deger_usd": 875023194
+    },
+    {
+     "ad": "Alphabet",
+     "ticker": "GOOG",
+     "cusip": "02079K107",
+     "agirlik": 22.09,
+     "deger_usd": 835318165
+    },
+    {
+     "ad": "Berkshire Hathaway B",
+     "ticker": "BRK.B",
+     "cusip": "084670702",
+     "agirlik": 14.59,
+     "deger_usd": 551710821
+    },
+    {
+     "ad": "East West Bancorp",
+     "ticker": "EWBC",
+     "cusip": "27579R104",
+     "agirlik": 9.1,
+     "deger_usd": 344110245
+    },
+    {
+     "ad": "Tencent Music",
+     "ticker": "TME",
+     "cusip": "88034P109",
+     "agirlik": 3.11,
+     "deger_usd": 117602512
+    },
+    {
+     "ad": "Crocs",
+     "ticker": "CROX",
+     "cusip": "227046109",
+     "agirlik": 2.75,
+     "deger_usd": 103989360
+    },
+    {
+     "ad": "Apple",
+     "ticker": "AAPL",
+     "cusip": "037833100",
+     "agirlik": 0.97,
+     "deger_usd": 36679883
+    }
+   ],
+   "yeni": [],
+   "artan": [
+    {
+     "ad": "PDD (Temu)",
+     "ticker": "PDD",
+     "cusip": "722304102",
+     "agirlik": 24.24,
+     "deger_usd": 916618937,
+     "oran": 9.3
+    },
+    {
+     "ad": "Tencent Music",
+     "ticker": "TME",
+     "cusip": "88034P109",
+     "agirlik": 3.11,
+     "deger_usd": 117602512,
+     "oran": 124.9
     }
    ],
    "azalan": [],
-   "cikan": [
+   "cikan": [],
+   "opsiyon": [],
+   "edgar": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=1709323&type=13F",
+   "guncel_mi": true
+  },
+  {
+   "id": "pabrai",
+   "ad": "Dalal Street (Pabrai Funds)",
+   "yonetici": "Mohnish Pabrai",
+   "tarz": "Aşırı yoğun portföy; Buffett ve Munger'ı taklit ettiğini açıkça söyler. Şu an kömür ve petrol sondajına büyük bahis yapıyor.",
+   "edgar_ad": "Dalal Street, LLC",
+   "cik": 1549575,
+   "donem": "2026-09-30",
+   "dosyalama": "2026-11-13",
+   "onceki_donem": "2026-06-30",
+   "toplam_usd": 362064212,
+   "pozisyon": 4,
+   "ilk10": [
     {
-     "ad": "Estée Lauder",
-     "ticker": "EL",
-     "cusip": "518439104",
-     "agirlik": null
+     "ad": "Warrior Met Coal",
+     "ticker": "HCC",
+     "cusip": "93627C101",
+     "agirlik": 45.42,
+     "deger_usd": 164449565
     },
     {
-     "ad": "Bruker",
-     "ticker": "BRKR",
-     "cusip": "116794108",
-     "agirlik": null
+     "ad": "Transocean",
+     "ticker": "RIG",
+     "cusip": "H8817H100",
+     "agirlik": 41.21,
+     "deger_usd": 149206662
     },
     {
-     "ad": "Regeneron Pharmaceuticals",
-     "ticker": "REGN",
-     "cusip": "75886F107",
-     "agirlik": null
+     "ad": "Alpha Metallurgical",
+     "ticker": "AMR",
+     "cusip": "020764106",
+     "agirlik": 7.93,
+     "deger_usd": 28711692
     },
     {
-     "ad": "Mercadolibre",
-     "ticker": "MELI",
-     "cusip": "58733R102",
-     "agirlik": null
-    },
-    {
-     "ad": "UnitedHealth",
-     "ticker": "UNH",
-     "cusip": "91324P102",
-     "agirlik": null
+     "ad": "Kaspi.kz",
+     "ticker": "KSPI",
+     "cusip": "48581R205",
+     "agirlik": 5.44,
+     "deger_usd": 19696293
     }
    ],
-   "opsiyon": [
+   "yeni": [],
+   "artan": [
     {
-     "ad": "Palantir Technologies",
-     "ticker": "PLTR",
-     "cusip": "69608A108",
-     "agirlik": 1338.61,
-     "deger_usd": 912103099,
-     "tur": "PUT"
+     "ad": "Warrior Met Coal",
+     "ticker": "HCC",
+     "cusip": "93627C101",
+     "agirlik": 45.42,
+     "deger_usd": 164449565,
+     "oran": 7.1
     },
     {
-     "ad": "Nvidia",
-     "ticker": "NVDA",
-     "cusip": "67066G104",
-     "agirlik": 273.83,
-     "deger_usd": 186582494,
-     "tur": "PUT"
+     "ad": "Transocean",
+     "ticker": "RIG",
+     "cusip": "H8817H100",
+     "agirlik": 41.21,
+     "deger_usd": 149206662,
+     "oran": 39.6
     },
     {
-     "ad": "Pfizer",
-     "ticker": "PFE",
-     "cusip": "717081103",
-     "agirlik": 224.37,
-     "deger_usd": 152881401,
-     "tur": "CALL"
-    },
-    {
-     "ad": "Halliburton",
-     "ticker": "HAL",
-     "cusip": "406216101",
-     "agirlik": 90.26,
-     "deger_usd": 61501427,
-     "tur": "CALL"
+     "ad": "Kaspi.kz",
+     "ticker": "KSPI",
+     "cusip": "48581R205",
+     "agirlik": 5.44,
+     "deger_usd": 19696293,
+     "oran": 12192.1
     }
    ],
-   "edgar": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=1649339&type=13F",
-   "guncel_mi": false
+   "azalan": [
+    {
+     "ad": "Alpha Metallurgical",
+     "ticker": "AMR",
+     "cusip": "020764106",
+     "agirlik": 7.93,
+     "deger_usd": 28711692,
+     "oran": -67.0
+    }
+   ],
+   "cikan": [],
+   "opsiyon": [],
+   "edgar": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=1549575&type=13F",
+   "guncel_mi": true
   }
  ]
 }
