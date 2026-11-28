@@ -121,3 +121,4 @@ input[type=password], input[type=text] { flex: 1; min-width: 160px; font: inheri
 .chips.sec button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .tradingview-widget-copyright { font-size: 11px; color: var(--muted); padding: 2px 8px; }
 .tradingview-widget-copyright a { color: var(--muted); }
+.chips.sec a.dis { font-size: 13px; background: transparent; color: var(--muted); border: 1px dashed var(--line); border-radius: 999px; padding: 6px 11px; text-decoration: none; }

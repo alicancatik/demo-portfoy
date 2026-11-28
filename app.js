@@ -336,24 +336,32 @@ function tvWidget(hedef, dosya, ayar) {
   kap.append(sc); hedef.append(kap);
 }
 const formulMu = (s) => /[\/\-*+]/.test(s.split(':').slice(1).join(':'));
+const disarida = (s) => (IZ.tv_uygulama || []).includes(s);
+const tvLink = (s) => 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(s);
 function piyasaListe(i) {
   aktifListe = i; const L = IZ.listeler[i];
   document.querySelectorAll('#liste-sec button').forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
   const not = $('#liste-not'); not.hidden = !L.not; not.textContent = L.not || '';
-  const fiyatli = L.semboller.filter(([s]) => !formulMu(s));
+  const fiyatli = L.semboller.filter(([s]) => !formulMu(s) && !disarida(s));
+  $('#tv-fiyat').hidden = !fiyatli.length;
   $('#tv-fiyat').style.height = (64 + fiyatli.length * 47) + 'px';
-  tvWidget($('#tv-fiyat'), 'embed-widget-market-quotes.js', {
-    width: '100%', height: '100%', isTransparent: true, colorTheme: 'dark', locale: 'tr', showSymbolLogo: true, largeChartUrl: uygulamaUrl(),
+  if (fiyatli.length) tvWidget($('#tv-fiyat'), 'embed-widget-market-quotes.js', {
+    width: '100%', height: '100%', isTransparent: false, colorTheme: 'dark', locale: 'tr', showSymbolLogo: true, largeChartUrl: uygulamaUrl(),
     symbolsGroups: [{ name: L.ad, symbols: fiyatli.map(([s, ad]) => ({ name: s, displayName: ad })) }],
   });
   const ch = $('#sembol-sec'); ch.replaceChildren();
-  L.semboller.forEach(([s, ad, neden]) => { const b = el('button', '', ad); b.type = 'button'; b.dataset.s = s; b.onclick = () => piyasaGrafik(s, ad, neden); ch.append(b); });
-  const [s0, a0, n0] = L.semboller[0]; piyasaGrafik(s0, a0, n0);
+  L.semboller.forEach(([s, ad, neden]) => {
+    if (disarida(s)) { const a = el('a', 'dis', ad + ' ↗'); a.href = tvLink(s); a.target = '_blank'; a.rel = 'noopener'; ch.append(a); return; }
+    const b = el('button', '', ad); b.type = 'button'; b.dataset.s = s; b.onclick = () => piyasaGrafik(s, ad, neden); ch.append(b);
+  });
+  const ilk = L.semboller.find(([s]) => !disarida(s));
+  $('#tv-grafik').hidden = !ilk; $('#grafik-baslik').textContent = ilk ? 'Grafik' : 'Grafik (TradingView\'de açılır)';
+  if (ilk) piyasaGrafik(ilk[0], ilk[1], ilk[2]); else $('#sembol-neden').hidden = true;
 }
 function piyasaGrafik(s, ad, neden) {
   aktifSembol = s;
   document.querySelectorAll('#sembol-sec button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.s === s)));
-  $('#grafik-baslik').textContent = 'Grafik: ' + (ad || s);
+  $('#tv-grafik').hidden = false; $('#grafik-baslik').textContent = 'Grafik: ' + (ad || s);
   const n = $('#sembol-neden'); n.hidden = !neden; n.textContent = neden || '';
   tvWidget($('#tv-grafik'), 'embed-widget-advanced-chart.js', {
     autosize: true, symbol: s, interval: 'D', timezone: 'Europe/Istanbul', theme: 'dark', style: '1', locale: 'tr',
@@ -365,7 +373,7 @@ async function piyasaBaslat(acilacak) {
   if (!IZ) IZ = await fetch('data/izleme.json', { cache: 'no-cache' }).then((r) => r.json());
   if (!piyasaHazir) {
     piyasaHazir = true;
-    tvWidget($('#tv-bant'), 'embed-widget-ticker-tape.js', { symbols: IZ.bant.map((s) => ({ proName: s })), showSymbolLogo: true, isTransparent: true, displayMode: 'compact', colorTheme: 'dark', locale: 'tr', largeChartUrl: uygulamaUrl() });
+    tvWidget($('#tv-bant'), 'embed-widget-ticker-tape.js', { symbols: IZ.bant.map((s) => ({ proName: s })), showSymbolLogo: true, isTransparent: false, displayMode: 'compact', colorTheme: 'dark', locale: 'tr', largeChartUrl: uygulamaUrl() });
     const sec = $('#liste-sec');
     IZ.listeler.forEach((L, i) => { const b = el('button', '', L.ad); b.type = 'button'; b.onclick = () => piyasaListe(i); sec.append(b); });
     piyasaListe(0);
