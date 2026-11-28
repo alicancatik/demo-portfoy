@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["sinyal.js", "scripts/saatlik.js", "data/kaldirac.json", "data/sistem_portfoy.json"]
+    paths: ["sinyal.js", "scripts/saatlik.js", "scripts/eposta.py", "data/kaldirac.json", "data/sistem_portfoy.json"]
 concurrency:
   group: saatlik
   cancel-in-progress: false
@@ -23,6 +23,10 @@ jobs:
         run: git clone --depth 1 --branch veri "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" veri || mkdir -p veri
       - name: Sinyalleri hesapla
         run: node scripts/saatlik.js veri
+      - name: Deneme e-postası (yalnız commit mesajında [eposta-testi] varsa)
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[eposta-testi]') && hashFiles('/tmp/eposta.txt') == ''
+        run: |
+          [ -f /tmp/eposta.txt ] || printf 'Bildirim testi\nBu bir deneme e-postasıdır. Saatlik sinyal bildirimleri bu adresten gelecek.\n\nUygulama: https://alicancatik.github.io/demo-portfoy/#islem\n' > /tmp/eposta.txt
       - name: Bildirim gönder
         env:
           EPOSTA_KULLANICI: ${{ secrets.EPOSTA_KULLANICI }}
