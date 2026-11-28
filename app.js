@@ -356,4 +356,11 @@ document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('c
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['portfoy', 'analiz', 'sohbet'].includes(h)) git(h); });
 git(['portfoy', 'analiz', 'sohbet'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'portfoy');
 yukle().catch((e) => { $('#top-sub').textContent = 'Veri yüklenemedi: ' + e.message; });
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if ('serviceWorker' in navigator) {
+  // Yeni sürüm devreye girince sayfayı bir kez yenile, böylece güncelleme hemen görünür.
+  let yenilendi = false;
+  const ilkKontrol = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (ilkKontrol && !yenilendi) { yenilendi = true; location.reload(); } });
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {}));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') navigator.serviceWorker.getRegistration().then((r) => r && r.update()); });
+}
