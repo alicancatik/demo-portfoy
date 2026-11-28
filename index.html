@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=29">
+<link rel="stylesheet" href="style.css?v=30">
 </head>
 <body class="kilitli">
 <header class="top">
@@ -363,20 +363,19 @@
   <!-- SOHBET -->
   <section class="tab" id="tab-sohbet" data-tab="sohbet" hidden>
     <div class="chat-cta">
-      <p>Sohbet Claude'da duruyor. Aşağıdan yaz, bastığında mesajın kopyalanır ve bu sohbet Claude'da açılır; yapıştırıp gönder.</p>
-      <textarea id="soru" rows="3" placeholder="Örn. Forex kovası için işlem kurallarını yazalım"></textarea>
+      <p>Sohbet Claude'da duruyor. Yaz ya da mikrofona basıp konuş; mesaj kopyalanır ve Claude açılır, orada yapıştırıp gönder.</p>
+      <div class="dikte-kutu">
+        <textarea id="soru" rows="4" placeholder="Örn. Bu haftaki sinyallerin çetelesine bakalım"></textarea>
+        <button type="button" class="mik" id="mik" aria-label="Dikte: konuşarak yaz" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg></button>
+      </div>
+      <p class="small muted" id="mik-durum" hidden></p>
       <div class="row">
-        <button type="button" class="primary" id="gonder">Kopyala ve sohbete git</button>
-        <a class="btn" id="sohbet-link" href="#" target="_blank" rel="noopener">Sohbeti aç</a>
+        <button type="button" class="primary" id="gonder">Kopyala ve bu sohbeti aç</button>
+        <button type="button" class="btn" id="yeni-sohbet">Yeni sohbette aç</button>
       </div>
       <p class="small muted" id="kopya-durum" hidden>Mesaj kopyalandı. Claude'da yapıştırıp gönder.</p>
+      <p class="small muted">Mevcut sohbete metni kendiliğinden yapıştırmak mümkün değil; Claude dışarıdan gelen bir sayfanın o sohbete yazmasına izin vermiyor. "Yeni sohbette aç" ise metni yeni bir sohbetin kutusuna hazır yazılı getirir.</p>
     </div>
-
-    <h2>Açık konular</h2>
-    <ul id="acik"></ul>
-
-    <h2>Konuşmanın özeti</h2>
-    <div id="mesajlar" class="chat"></div>
   </section>
 </main>
 
@@ -458,9 +457,9 @@
 </div>
 
 <div class="tip" id="tip" hidden></div>
-<script src="auth.js?v=29"></script>
-<script src="app.js?v=29"></script>
-<script src="islem.js?v=29"></script>
-<script src="sinyal.js?v=29"></script>
+<script src="auth.js?v=30"></script>
+<script src="app.js?v=30"></script>
+<script src="islem.js?v=30"></script>
+<script src="sinyal.js?v=30"></script>
 </body>
 </html>

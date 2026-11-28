@@ -330,16 +330,25 @@ function cizTeknik(D) {
   }
 }
 
-// ---------- Sohbet ----------
+// ---------- Sohbet: yaz ya da dikte et, kopyala, Claude'u aç ----------
 function cizSohbet(S) {
-  const link = $('#sohbet-link'); link.href = S.link;
-  const m = $('#mesajlar'); m.replaceChildren();
-  for (const x of S.mesajlar) m.append(el('div', 'msg ' + x.kim, x.metin));
-  const a = $('#acik'); a.replaceChildren(); S.acik_konular.forEach((t) => a.append(el('li', '', t)));
-  $('#gonder').addEventListener('click', async () => {
-    const txt = $('#soru').value.trim();
-    if (txt) { try { await navigator.clipboard.writeText(txt); $('#kopya-durum').hidden = false; } catch (e) { /* kopyalama desteklenmiyorsa yalnızca açılır */ } }
-    window.open(S.link, '_blank', 'noopener');
+  const soru = $('#soru'), durum = $('#mik-durum'), mik = $('#mik');
+  const kopyala = async () => { const t = soru.value.trim(); if (!t) return false; try { await navigator.clipboard.writeText(t); $('#kopya-durum').hidden = false; return true; } catch (e) { return false; } };
+  $('#gonder').addEventListener('click', () => { kopyala(); window.open(S.link, '_blank', 'noopener'); });
+  $('#yeni-sohbet').addEventListener('click', () => { const t = soru.value.trim(); kopyala(); window.open('https://claude.ai/new' + (t ? '?q=' + encodeURIComponent(t) : ''), '_blank', 'noopener'); });
+  // Dikte (Web Speech API, Türkçe). Desteklenmeyen cihazda klavyedeki mikrofon önerilir.
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { mik.addEventListener('click', () => { durum.hidden = false; durum.textContent = 'Bu tarayıcı dikteyi desteklemiyor. Kutuya dokunup klavyedeki mikrofon tuşuyla konuşabilirsin.'; soru.focus(); }); return; }
+  let r = null, acik = false, temel = '';
+  const bitir = () => { acik = false; mik.setAttribute('aria-pressed', 'false'); mik.classList.remove('dinliyor'); };
+  mik.addEventListener('click', async () => {
+    if (acik) { r && r.stop(); bitir(); if (await kopyala()) { durum.hidden = false; durum.textContent = 'Durdu; metin kopyalandı. Düzeltip gönderebilirsin.'; } return; }
+    r = new SR(); r.lang = 'tr-TR'; r.continuous = true; r.interimResults = true;
+    temel = soru.value ? soru.value.replace(/\s*$/, ' ') : '';
+    r.onresult = (e) => { let kesin = '', ara = ''; for (let i = 0; i < e.results.length; i++) { const x = e.results[i][0].transcript; if (e.results[i].isFinal) kesin += x; else ara += x; } soru.value = temel + kesin + ara; };
+    r.onerror = (e) => { bitir(); durum.hidden = false; durum.textContent = e.error === 'not-allowed' ? 'Mikrofon izni verilmedi. Ayarlardan bu siteye mikrofon izni ver ya da klavyedeki mikrofonu kullan.' : 'Dikte durdu (' + e.error + '). Tekrar bas.'; };
+    r.onend = () => { if (acik) bitir(); };
+    try { r.start(); acik = true; mik.setAttribute('aria-pressed', 'true'); mik.classList.add('dinliyor'); durum.hidden = false; durum.textContent = 'Dinliyorum… Bitirince mikrofona tekrar bas.'; } catch (e) { bitir(); }
   });
 }
 
@@ -866,7 +875,7 @@ async function yukle() {
 document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => git(b.dataset.go)));
 
 // ---------- Başlık: ayarlar, yenile, ana ekran ipucu ----------
-const SURUM = 'v29';
+const SURUM = 'v30';
 function ayarAc(ac) { $('#ayarlar').hidden = !ac; document.body.style.overflow = ac ? 'hidden' : ''; if (ac && window.cihazlariCiz) window.cihazlariCiz(); }
 $('#ayar-btn').onclick = () => ayarAc(true);
 $('#durum-pil').onclick = () => ayarAc(true);

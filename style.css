@@ -297,3 +297,9 @@ button.lnk.acik { color: var(--accent); }
 #bist-kutu .seg { margin-bottom: 8px; }
 .tablo.bist td, .tablo.bist th { padding: 6px 4px; }
 a.lnk { color: var(--fg); text-decoration: none; }
+.dikte-kutu { position: relative; }
+.dikte-kutu textarea { padding-right: 52px; }
+.mik { position: absolute; right: 8px; bottom: 10px; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line, #333); background: var(--card, #1b1f27); color: var(--fg); display: grid; place-items: center; cursor: pointer; }
+.mik svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.mik.dinliyor { background: #c0392b; border-color: #c0392b; color: #fff; animation: mikNabiz 1.2s infinite; }
+@keyframes mikNabiz { 0%,100% { box-shadow: 0 0 0 0 rgba(192,57,43,.5); } 50% { box-shadow: 0 0 0 8px rgba(192,57,43,0); } }
