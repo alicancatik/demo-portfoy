@@ -90,7 +90,7 @@ button.primary { background: var(--accent); color: #fff; }
 .msg.sen { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
 .msg.claude { align-self: flex-start; background: var(--panel); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
 #acik { padding-left: 18px; line-height: 1.6; font-size: 14px; }
-.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--panel); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); height: calc(var(--tabbar) + env(safe-area-inset-bottom)); }
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--panel); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); height: calc(var(--tabbar) + env(safe-area-inset-bottom)); }
 .tabbar button { font: inherit; font-size: 11px; background: none; border: 0; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
 .tabbar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tabbar button[aria-current="page"] { color: var(--accent); }
@@ -110,3 +110,14 @@ button.primary { background: var(--accent); color: #fff; }
 .btn.sm { padding: 4px 10px; font-size: 12px; }
 input[type=password], input[type=text] { flex: 1; min-width: 160px; font: inherit; font-size: 16px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
 [hidden] { display: none !important; }
+.seg.scroll { display: flex; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+.seg.scroll button { flex: none; white-space: nowrap; }
+.tv-bant { min-height: 46px; margin: 0 -16px 8px; }
+.tv-kutu { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.tv-grafik { height: 460px; }
+.tv-kutu .tradingview-widget-container, .tv-kutu .tradingview-widget-container__widget { height: 100%; }
+.chips.sec { margin: 6px 0 10px; }
+.chips.sec button { font: inherit; font-size: 13px; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 6px 11px; }
+.chips.sec button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tradingview-widget-copyright { font-size: 11px; color: var(--muted); padding: 2px 8px; }
+.tradingview-widget-copyright a { color: var(--muted); }

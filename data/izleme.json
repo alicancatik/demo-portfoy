@@ -1,0 +1,37 @@
+{
+  "bant": ["TVC:DXY", "TVC:US10Y", "SP:SPX", "OANDA:NAS100USD", "OANDA:XAUUSD", "FX_IDC:USDTRY", "BITSTAMP:BTCUSD", "OANDA:BCOUSD"],
+  "listeler": [
+    {"ad": "Kırmızı liste", "semboller": [
+      ["TVC:DXY", "Dolar endeksi"], ["SP:SPX", "S&P 500"], ["BITSTAMP:BTCUSD", "Bitcoin"], ["OANDA:XAUUSD", "Altın"], ["OANDA:NAS100USD", "Nasdaq 100"], ["BIST:PETKM", "Petkim"]]},
+    {"ad": "Para akışı", "semboller": [
+      ["TVC:DXY", "Dolar endeksi"], ["TVC:US10Y", "ABD 10 yıllık"], ["FRED:RRPONTSYD", "Fed ters repo"], ["TVC:VIX", "VIX"], ["TVC:MOVE", "MOVE (tahvil oynaklığı)"],
+      ["FX:EURUSD", "EUR/USD"], ["FX:GBPUSD", "GBP/USD"], ["FX_IDC:CADUSD", "CAD/USD"], ["FX_IDC:JPYUSD", "JPY/USD"], ["FX_IDC:USDTRY", "USD/TRY"], ["FX_IDC:EURTRY", "EUR/TRY"],
+      ["OANDA:BCOUSD", "Brent"], ["TVC:GOLDSILVER", "Altın/Gümüş oranı"], ["OANDA:XAUUSD", "Altın"], ["FX_IDC:XAUTRYG", "Gram altın"], ["OANDA:XAGUSD", "Gümüş"],
+      ["SP:SPX", "S&P 500"], ["OANDA:NAS100USD", "Nasdaq 100"], ["OANDA:US30USD", "Dow Jones"], ["BIST:XU030", "BIST 30"], ["BIST:XU030/FX_IDC:USDTRY", "BIST 30 / USDTRY"],
+      ["BIST:XU100", "BIST 100"], ["BIST:XU100/FX_IDC:USDTRY", "BIST 100 / USDTRY"], ["BITSTAMP:BTCUSD", "Bitcoin"], ["BITSTAMP:ETHUSD", "Ethereum"], ["BINANCE:ETHBTC", "ETH/BTC"],
+      ["CRYPTOCAP:BTC.D", "BTC dominansı"], ["CRYPTOCAP:ETH.D", "ETH dominansı"], ["CRYPTOCAP:TOTAL", "Kripto toplam"], ["CRYPTOCAP:TOTAL2", "Kripto (BTC hariç)"], ["CRYPTOCAP:USDT.D", "USDT dominansı"]]},
+    {"ad": "Emtia", "semboller": [
+      ["FX_IDC:XAUTRYG", "Gram altın"], ["OANDA:XAUUSD", "Altın"], ["OANDA:XAGUSD", "Gümüş"], ["OANDA:XPDUSD", "Paladyum"], ["OANDA:XPTUSD", "Platin"],
+      ["OANDA:BCOUSD", "Brent"], ["OANDA:WTICOUSD", "WTI petrol"], ["OANDA:NATGASUSD", "Doğalgaz"], ["COMEX:HG1!", "Bakır"]]},
+    {"ad": "Coin", "semboller": [
+      ["CRYPTOCAP:TOTAL", "Kripto toplam"], ["CRYPTOCAP:TOTAL2", "Kripto (BTC hariç)"], ["CRYPTOCAP:BTC.D", "BTC dominansı"], ["BINANCE:ETHBTC", "ETH/BTC"],
+      ["BINANCE:BTCUSDT", "BTC/USDT"], ["BINANCE:ETHUSDT", "ETH/USDT"], ["CRYPTOCAP:USDT.D", "USDT dominansı"]]},
+    {"ad": "Bist", "not": "BIST verisi lisans nedeniyle gömülü grafiklerde gecikmeli ya da hiç görünmeyebilir.", "semboller": [
+      ["BIST:XU030", "BIST 30"], ["BIST:XU100", "BIST 100"], ["BIST:XBANK", "Banka"], ["BIST:XGIDA", "Gıda"], ["BIST:XULAS", "Ulaştırma"], ["BIST:XMADN", "Madencilik"], ["BIST:XINSA", "İnşaat"]]},
+    {"ad": "ABD hisse", "semboller": [
+      ["NASDAQ:AAPL", "Apple"], ["NASDAQ:TSLA", "Tesla"], ["NASDAQ:NVDA", "Nvidia"], ["NYSE:BRK.A", "Berkshire A"], ["NYSE:AXP", "American Express"], ["NASDAQ:AMZN", "Amazon"],
+      ["NYSE:PG", "Procter & Gamble"], ["NYSE:ABBV", "AbbVie"], ["NYSE:MO", "Altria"]]},
+    {"ad": "Portföyüm", "not": "Demo portföydeki varlıklar.", "semboller": [
+      ["AMEX:SPY", "S&P 500 ETF"], ["NASDAQ:QQQ", "Nasdaq 100 ETF"], ["FX_IDC:XAUTRYG", "Gram altın"], ["FX_IDC:USDTRY", "USD/TRY"], ["BITSTAMP:BTCUSD", "Bitcoin"], ["BITSTAMP:ETHUSD", "Ethereum"]]},
+    {"ad": "Önerilerim", "not": "Listelerinde olmayan ama Aralık takvimi için faydalı göstergeler.", "semboller": [
+      ["TVC:US02Y", "ABD 2 yıllık", "Fed beklentisini en hızlı yansıtan faiz; 9 Aralık öncesi izle."],
+      ["TVC:US10Y-TVC:US02Y", "Getiri eğrisi (10Y−2Y)", "Eksiye dönmesi resesyon, dikleşmesi büyüme ya da enflasyon beklentisi."],
+      ["TVC:TR02Y", "Türkiye 2 yıllık", "TCMB faiz beklentisini gösterir; mevduat faizinin yönü için öncü."],
+      ["TVC:TR10Y", "Türkiye 10 yıllık", "Uzun vade enflasyon ve risk primi."],
+      ["AMEX:HYG", "Yüksek getirili tahvil ETF", "Kredi risk iştahı; hisselerden önce bozulabilir."],
+      ["COMEX:HG1!/COMEX:GC1!", "Bakır / Altın", "Büyüme beklentisi (yükselir) ile korku (düşer) arasındaki denge."],
+      ["TVC:USOIL", "WTI (TVC)", "Hürmüz ve Babülmendep haberlerinin en hızlı yansıdığı fiyat."],
+      ["BIST:XBANK/BIST:XU100", "Bankalar / BIST 100", "Faiz indirimi beklentisi güçlendikçe bankalar göreli güçlenir."],
+      ["NASDAQ:IBIT", "Spot Bitcoin ETF", "ETF çıkışları Kasım düşüşünün ana nedenlerinden biri."]]}
+  ]
+}

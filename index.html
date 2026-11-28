@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <header class="top">
@@ -140,6 +140,20 @@
     </details>
   </section>
 
+  <!-- PİYASA -->
+  <section class="tab" id="tab-piyasa" data-tab="piyasa" hidden>
+    <div class="tv-bant" id="tv-bant"></div>
+    <div class="seg scroll" id="liste-sec" role="group" aria-label="İzleme listeleri"></div>
+    <p class="small muted" id="liste-not" hidden></p>
+    <div class="tv-kutu" id="tv-fiyat"></div>
+    <h2 id="grafik-baslik">Grafik</h2>
+    <p class="small muted">Bir sembole dokun, grafiği aşağıda açılır. Grafiğin içinden başka sembol de arayabilirsin.</p>
+    <div class="chips sec" id="sembol-sec"></div>
+    <p class="small" id="sembol-neden" hidden></p>
+    <div class="tv-kutu tv-grafik" id="tv-grafik"></div>
+    <p class="small muted">Fiyat ve grafikler TradingView'den gelir; bazı borsalar (ör. BIST) gecikmeli veya kısıtlı olabilir.</p>
+  </section>
+
   <!-- SOHBET -->
   <section class="tab" id="tab-sohbet" data-tab="sohbet" hidden>
     <div class="chat-cta">
@@ -163,10 +177,11 @@
 <nav class="tabbar" aria-label="Sekmeler">
   <button type="button" data-go="portfoy" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9m6 10V5m6 14v-7m4 7H2" /></svg>Portföy</button>
   <button type="button" data-go="analiz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v3M17 3v3M4 8h16M5 5h14v15H5z M8 12h3M8 16h6"/></svg>Analiz</button>
+  <button type="button" data-go="piyasa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 4 8-9M15 6h5v5"/></svg>Piyasa</button>
   <button type="button" data-go="sohbet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Sohbet</button>
 </nav>
 
 <div class="tip" id="tip" hidden></div>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

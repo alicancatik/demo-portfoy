@@ -325,6 +325,54 @@ function canliBaslat(D) {
   }
 }
 
+// ---------- Piyasa (TradingView widget'ları) ----------
+let IZ = null, aktifListe = 0, piyasaHazir = false, aktifSembol = null;
+const uygulamaUrl = () => location.origin + location.pathname;
+function tvWidget(hedef, dosya, ayar) {
+  hedef.replaceChildren();
+  const kap = el('div', 'tradingview-widget-container'); const ic = el('div', 'tradingview-widget-container__widget'); kap.append(ic);
+  const sc = document.createElement('script'); sc.type = 'text/javascript'; sc.async = true;
+  sc.src = 'https://s3.tradingview.com/external-embedding/' + dosya; sc.text = JSON.stringify(ayar);
+  kap.append(sc); hedef.append(kap);
+}
+const formulMu = (s) => /[\/\-*+]/.test(s.split(':').slice(1).join(':'));
+function piyasaListe(i) {
+  aktifListe = i; const L = IZ.listeler[i];
+  document.querySelectorAll('#liste-sec button').forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
+  const not = $('#liste-not'); not.hidden = !L.not; not.textContent = L.not || '';
+  const fiyatli = L.semboller.filter(([s]) => !formulMu(s));
+  $('#tv-fiyat').style.height = (64 + fiyatli.length * 47) + 'px';
+  tvWidget($('#tv-fiyat'), 'embed-widget-market-quotes.js', {
+    width: '100%', height: '100%', isTransparent: true, colorTheme: 'dark', locale: 'tr', showSymbolLogo: true, largeChartUrl: uygulamaUrl(),
+    symbolsGroups: [{ name: L.ad, symbols: fiyatli.map(([s, ad]) => ({ name: s, displayName: ad })) }],
+  });
+  const ch = $('#sembol-sec'); ch.replaceChildren();
+  L.semboller.forEach(([s, ad, neden]) => { const b = el('button', '', ad); b.type = 'button'; b.dataset.s = s; b.onclick = () => piyasaGrafik(s, ad, neden); ch.append(b); });
+  const [s0, a0, n0] = L.semboller[0]; piyasaGrafik(s0, a0, n0);
+}
+function piyasaGrafik(s, ad, neden) {
+  aktifSembol = s;
+  document.querySelectorAll('#sembol-sec button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.s === s)));
+  $('#grafik-baslik').textContent = 'Grafik: ' + (ad || s);
+  const n = $('#sembol-neden'); n.hidden = !neden; n.textContent = neden || '';
+  tvWidget($('#tv-grafik'), 'embed-widget-advanced-chart.js', {
+    autosize: true, symbol: s, interval: 'D', timezone: 'Europe/Istanbul', theme: 'dark', style: '1', locale: 'tr',
+    allow_symbol_change: true, hide_side_toolbar: true, withdateranges: true, backgroundColor: 'rgba(23,33,44,1)', gridColor: 'rgba(38,50,62,0.6)',
+    studies: ['STD;RSI'], support_host: 'https://www.tradingview.com',
+  });
+}
+async function piyasaBaslat(acilacak) {
+  if (!IZ) IZ = await fetch('data/izleme.json', { cache: 'no-cache' }).then((r) => r.json());
+  if (!piyasaHazir) {
+    piyasaHazir = true;
+    tvWidget($('#tv-bant'), 'embed-widget-ticker-tape.js', { symbols: IZ.bant.map((s) => ({ proName: s })), showSymbolLogo: true, isTransparent: true, displayMode: 'compact', colorTheme: 'dark', locale: 'tr', largeChartUrl: uygulamaUrl() });
+    const sec = $('#liste-sec');
+    IZ.listeler.forEach((L, i) => { const b = el('button', '', L.ad); b.type = 'button'; b.onclick = () => piyasaListe(i); sec.append(b); });
+    piyasaListe(0);
+  }
+  if (acilacak) { piyasaGrafik(acilacak, acilacak); $('#grafik-baslik').scrollIntoView({ behavior: 'smooth' }); }
+}
+
 // ---------- Sekmeler ----------
 function git(ad) {
   document.querySelectorAll('.tab').forEach((t) => { t.hidden = t.dataset.tab !== ad; });
@@ -332,6 +380,7 @@ function git(ad) {
   if (location.hash.slice(1) !== ad) history.replaceState(null, '', '#' + ad);
   window.scrollTo(0, 0);
   if (ad === 'portfoy' && window._D) cizGrafik(backtest(window._D, pencere).seri);
+  if (ad === 'piyasa') piyasaBaslat().catch(() => {});
 }
 
 async function yukle() {
@@ -353,8 +402,10 @@ async function yukle() {
 }
 
 document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => git(b.dataset.go)));
-window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['portfoy', 'analiz', 'sohbet'].includes(h)) git(h); });
-git(['portfoy', 'analiz', 'sohbet'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'portfoy');
+const tvSembol = new URLSearchParams(location.search).get('tvwidgetsymbol');
+if (tvSembol) { history.replaceState(null, '', location.pathname + '#piyasa'); setTimeout(() => piyasaBaslat(tvSembol).catch(() => {}), 0); }
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['portfoy', 'analiz', 'piyasa', 'sohbet'].includes(h)) git(h); });
+git(['portfoy', 'analiz', 'piyasa', 'sohbet'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'portfoy');
 yukle().catch((e) => { $('#top-sub').textContent = 'Veri yüklenemedi: ' + e.message; });
 if ('serviceWorker' in navigator) {
   // Yeni sürüm devreye girince sayfayı bir kez yenile, böylece güncelleme hemen görünür.
