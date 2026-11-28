@@ -275,3 +275,16 @@ details.vs-satir > summary::-webkit-details-marker { display: none; }
 .chip.vs-azal { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
 .chip.vs-koru { color: var(--muted); }
 details.vs-satir > summary .chip { justify-self: end; }
+/* --- v23: giriş kapısı ve cihazlar --- */
+body.kilitli main, body.kilitli .tabbar, body.kilitli .top, body.kilitli #kur-ipucu { visibility: hidden; }
+.giris-kapisi { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 20px; overflow-y: auto; }
+.giris-kutu { width: 100%; max-width: 380px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+.giris-kutu h1 { margin: 0; font-size: 22px; }
+.giris-kutu > div { display: flex; flex-direction: column; gap: 10px; }
+.giris-kutu input { font: inherit; font-size: 16px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+button.genis { width: 100%; padding: 11px; }
+button.lnk.acik { color: var(--accent); }
+.cihaz-liste { display: grid; gap: 6px; margin: 6px 0; }
+.cihaz { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.cihaz > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cihaz b { font-size: 14px; font-weight: 600; }

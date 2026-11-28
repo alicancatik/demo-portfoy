@@ -220,15 +220,7 @@ if (typeof document !== 'undefined') {
   const SB_URL = 'https://kwnbqivkkdnsbgxnwylv.supabase.co', SB_KEY = 'sb_publishable_udSb1h21vAED71clTUG_Lw_RfnhKqeB';
   let sb = null, oturum = null;
   const simdi = () => new Date().toISOString();
-  function sbYukle() {
-    if (sb) return Promise.resolve(sb);
-    return new Promise((ok, hata) => {
-      const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
-      sc.onload = () => { sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'portfoy_oturum' } }); ok(sb); };
-      sc.onerror = () => hata(new Error('Bağlantı kütüphanesi yüklenemedi'));
-      document.head.append(sc);
-    });
-  }
+  async function sbYukle() { if (!sb) sb = await window.SBhazir; oturum = window.OTURUM || null; return sb; }
   function bulutDurum(m, kotu) { const n = document.querySelector('#b-durum'); if (n) { n.textContent = m; n.classList.toggle('bad', !!kotu); } }
   const KOLEKSIYON = {
     islemler: { oku: () => defterOku(), yaz: (L) => defterYaz(L) },
@@ -266,33 +258,14 @@ if (typeof document !== 'undefined') {
     if (window._D && typeof cizPortfoy === 'function') cizPortfoy(window._D);
   }
   function hesapCiz() {
-    const g = document.querySelector('#b-giris'), a = document.querySelector('#b-acik');
-    g.hidden = !!oturum; a.hidden = !oturum;
-    if (oturum) document.querySelector('#b-eposta').textContent = oturum.user.email;
-    document.querySelector('#b-ozet').textContent = oturum ? 'Bulutta · ' + oturum.user.email : 'Yalnızca bu cihazda';
+    const e = document.querySelector('#b-eposta'); if (e) e.textContent = oturum?.user?.email || '—';
+    document.querySelector('#b-ozet').textContent = oturum ? 'Bulutta · ' + oturum.user.email : 'Giriş bekleniyor';
   }
   async function bulutBaslat() {
-    try {
-      await sbYukle();
-      const { data } = await sb.auth.getSession(); oturum = data.session; hesapCiz();
-      sb.auth.onAuthStateChange((_o, s) => { const ilk = !oturum && s; oturum = s; hesapCiz(); if (ilk) esitle(); });
-      if (oturum) await esitle();
-      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && oturum) esitle(); });
-    } catch (e) { bulutDurum(e.message, true); }
-    const ep = () => document.querySelector('#b-email').value.trim(), sf = () => document.querySelector('#b-sifre').value;
-    document.querySelector('#b-gir').onclick = async () => {
-      await sbYukle(); bulutDurum('Giriş yapılıyor…');
-      const { error } = await sb.auth.signInWithPassword({ email: ep(), password: sf() });
-      if (error) bulutDurum(error.message === 'Email not confirmed' ? 'E-posta henüz onaylanmadı: gelen kutundaki onay bağlantısına bas.' : 'Giriş olmadı: ' + error.message, true);
-      else document.querySelector('#b-sifre').value = '';
-    };
-    document.querySelector('#b-kayit').onclick = async () => {
-      await sbYukle(); if (sf().length < 8) { bulutDurum('Şifre en az 8 karakter olmalı.', true); return; }
-      const { data, error } = await sb.auth.signUp({ email: ep(), password: sf(), options: { emailRedirectTo: location.origin + location.pathname } });
-      if (error) bulutDurum('Hesap açılamadı: ' + error.message, true);
-      else if (!data.session) bulutDurum('Onay e-postası gönderildi. Bağlantıya bastıktan sonra buraya dönüp "Giriş yap"a bas.');
-    };
-    document.querySelector('#b-cik').onclick = async () => { await sb.auth.signOut(); oturum = null; hesapCiz(); bulutDurum('Çıkış yapıldı; defter bu cihazda kalmaya devam ediyor.'); };
+    const hazirla = async () => { await sbYukle(); oturum = window.OTURUM; hesapCiz(); if (oturum) await esitle(); };
+    window.addEventListener('oturum-hazir', hazirla);
+    if (window.OTURUM) await hazirla();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && oturum) esitle(); });
     document.querySelector('#b-esitle').onclick = () => esitle();
   }
 

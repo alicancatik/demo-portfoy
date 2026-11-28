@@ -14,9 +14,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=23">
 </head>
-<body>
+<body class="kilitli">
 <header class="top">
   <h1>Demo Portföy</h1>
   <button type="button" class="pil" id="durum-pil" aria-label="Fiyat durumu ve ayarlar"><span class="live-dot" id="canli-nokta"></span><span id="top-sub">Yükleniyor…</span></button>
@@ -212,19 +212,9 @@
   <!-- İŞLEMLER -->
   <section class="tab" id="tab-islem" data-tab="islem" hidden>
     <details class="hesap">
-      <summary>Defter: <span id="b-ozet">Yalnızca bu cihazda</span></summary>
-      <div id="b-giris">
-        <p class="small muted">Giriş yaparsan işlem defterin buluta yazılır; telefon ve tablette aynı defteri görürsün. İlk sefer "Hesap oluştur", gelen onay e-postasındaki bağlantıya bas, sonra "Giriş yap".</p>
-        <div class="is-form">
-          <label class="alan"><span class="lbl">E-posta</span><input id="b-email" type="email" autocomplete="email" inputmode="email"></label>
-          <label class="alan"><span class="lbl">Şifre (en az 8 karakter)</span><input id="b-sifre" type="password" autocomplete="current-password"></label>
-        </div>
-        <div class="row"><button type="button" class="primary" id="b-gir">Giriş yap</button><button type="button" class="btn" id="b-kayit">Hesap oluştur</button></div>
-      </div>
-      <div id="b-acik" hidden>
-        <p class="small"><span id="b-eposta"></span> ile bağlı.</p>
-        <div class="row"><button type="button" class="btn" id="b-esitle">Şimdi eşitle</button><button type="button" class="btn" id="b-cik">Çıkış</button></div>
-      </div>
+      <summary>Defter: <span id="b-ozet">Giriş bekleniyor</span></summary>
+      <p class="small"><span id="b-eposta"></span> hesabıyla bulutta. Değişiklikler anında yazılır, uygulamayı her açtığında eşitlenir.</p>
+      <div class="row"><button type="button" class="btn" id="b-esitle">Şimdi eşitle</button></div>
       <p class="small muted" id="b-durum" style="margin-top:8px"></p>
       <h3 class="small muted" style="margin:14px 0 4px">Yedek dosyası</h3>
       <div class="row"><button type="button" class="btn" id="i-disa">Dışa aktar</button><label class="btn">İçe aktar<input type="file" id="i-ice" accept="application/json,.json" hidden></label></div>
@@ -400,11 +390,15 @@
         <button type="button" class="btn" id="canli-sil">Sil</button>
       </div>
     </details>
+    <h3>Güvenlik ve cihazlar</h3>
+    <p class="small muted">Hesabının açık olduğu cihazlar. Tanımadığın veya artık kullanmadığın bir cihazı kapatırsan o cihaz bir sonraki açılışta giriş ekranına döner ve oradaki yerel kopya silinir.</p>
+    <div id="cihazlar" class="cihaz-liste"></div>
+    <div class="row"><button type="button" class="btn sm" id="cihaz-yenile">Yenile</button><button type="button" class="btn sm" id="cihaz-digerleri">Bu cihaz dışındakilerin hepsini kapat</button><button type="button" class="btn sm" id="cikis-yap">Bu cihazda çıkış yap</button></div>
     <h3>Veriler</h3>
     <ul class="small muted ayar-liste">
       <li>Günlük kapanışlar her sabah 07:17'de otomatik güncellenir.</li>
       <li>Yatırımcı portföyleri (13F) yeni bildirim çıkınca Yatırımcılar bölümünde uyarı verir.</li>
-      <li>Analiz, takvim ve haftalık rapor her Pazar akşamı otomatik yenilenir; rapor e-postayla da gelir.</li>
+      <li>Analiz, takvim ve haftalık rapor her Pazar akşamı otomatik yenilenir; rapor e-postayla da gelir. İşlem defterleri ve raporlar yalnızca giriş yapılmış cihazlarda görünür.</li>
     </ul>
     <div class="row"><a class="btn" href="https://github.com/alicancatik/demo-portfoy" target="_blank" rel="noopener">GitHub deposu</a><a class="btn" href="https://github.com/alicancatik/demo-portfoy/actions" target="_blank" rel="noopener">Güncelleme geçmişi</a></div>
     <p class="small muted" id="surum">—</p>
@@ -418,8 +412,36 @@
   </div>
 </div>
 
+<div class="giris-kapisi" id="giris-kapisi">
+  <div class="giris-kutu">
+    <h1>Demo Portföy</h1>
+    <p class="small muted">Kişisel alan. Devam etmek için giriş yap.</p>
+    <div id="g-giris" hidden>
+      <label class="alan"><span class="lbl">E-posta (kullanıcı adı)</span><input id="g-email" type="email" autocomplete="username" inputmode="email"></label>
+      <label class="alan"><span class="lbl">Şifre</span><input id="g-sifre" type="password" autocomplete="current-password"></label>
+      <button type="button" class="primary genis" id="g-devam">Devam</button>
+      <p class="small"><button type="button" class="lnk acik" id="g-kayit-ac">İlk kez mi? Hesap oluştur</button></p>
+    </div>
+    <div id="g-kod" hidden>
+      <p class="small" id="g-kod-bilgi"></p>
+      <label class="alan"><span class="lbl">E-postadaki kod</span><input id="g-kodu" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label>
+      <button type="button" class="primary genis" id="g-dogrula">Giriş yap</button>
+      <p class="small"><button type="button" class="lnk acik" id="g-tekrar">Kod gelmedi, baştan dene</button></p>
+    </div>
+    <div id="g-kayit" hidden>
+      <label class="alan"><span class="lbl">E-posta</span><input id="k-email" type="email" autocomplete="username" inputmode="email"></label>
+      <label class="alan"><span class="lbl">Şifre (en az 10 karakter)</span><input id="k-sifre" type="password" autocomplete="new-password"></label>
+      <label class="alan"><span class="lbl">Şifre tekrar</span><input id="k-sifre2" type="password" autocomplete="new-password"></label>
+      <button type="button" class="primary genis" id="k-olustur">Hesap oluştur</button>
+      <p class="small"><button type="button" class="lnk acik" id="g-kayit-geri">Hesabım var, girişe dön</button></p>
+    </div>
+    <p class="small" id="g-mesaj"></p>
+  </div>
+</div>
+
 <div class="tip" id="tip" hidden></div>
-<script src="app.js?v=22"></script>
-<script src="islem.js?v=22"></script>
+<script src="auth.js?v=23"></script>
+<script src="app.js?v=23"></script>
+<script src="islem.js?v=23"></script>
 </body>
 </html>

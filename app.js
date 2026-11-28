@@ -679,9 +679,12 @@ async function arsivBaslat() {
 }
 
 // ---------- Haftalık rapor ----------
+// Raporlar kişisel rakam içerdiği için veritabanında; yalnızca giriş yapılmış (iki adımlı) oturum okuyabilir.
+const oturumBekle = () => new Promise((ok) => (window.OTURUM ? ok() : window.addEventListener('oturum-hazir', () => ok(), { once: true })));
 async function raporBaslat() {
-  let L; try { L = await fetch('data/raporlar/index.json', { cache: 'no-cache' }).then((r) => r.json()); } catch (e) { return; }
-  if (!Array.isArray(L) || !L.length) return;
+  await oturumBekle(); const sb = await window.SBhazir;
+  const { data: L, error } = await sb.from('raporlar').select('tarih, baslik').order('tarih', { ascending: false });
+  if (error || !L || !L.length) return;
   $('#rapor').hidden = false;
   const sec = $('#r-sec'); sec.replaceChildren();
   L.forEach((r) => { const o = el('option', '', fmt.tarih(r.tarih)); o.value = r.tarih; sec.append(o); });
@@ -708,7 +711,7 @@ function tablo(basliklar, satirlar) {
   t.append(th, tb); w.append(t); return w;
 }
 async function raporCiz(tarih) {
-  const R = await fetch(`data/raporlar/${tarih}.json`, { cache: 'no-cache' }).then((r) => r.json());
+  const sb = await window.SBhazir; const { data: satir, error } = await sb.from('raporlar').select('veri').eq('tarih', tarih).single(); if (error) return; const R = satir.veri;
   const Z = R.rakamlar || {}, p = Z.portfoy, k = Z.kiyas_baslangictan;
   $('#r-baslik').textContent = R.baslik || 'Haftalık rapor';
   $('#r-hafta').textContent = `${R.hafta} · ${fmt.tarih(R.tarih)} raporu`;
@@ -813,8 +816,8 @@ async function yukle() {
 document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => git(b.dataset.go)));
 
 // ---------- Başlık: ayarlar, yenile, ana ekran ipucu ----------
-const SURUM = 'v22';
-function ayarAc(ac) { $('#ayarlar').hidden = !ac; document.body.style.overflow = ac ? 'hidden' : ''; }
+const SURUM = 'v23';
+function ayarAc(ac) { $('#ayarlar').hidden = !ac; document.body.style.overflow = ac ? 'hidden' : ''; if (ac && window.cihazlariCiz) window.cihazlariCiz(); }
 $('#ayar-btn').onclick = () => ayarAc(true);
 $('#durum-pil').onclick = () => ayarAc(true);
 $('#ayar-kapat').onclick = () => ayarAc(false);
