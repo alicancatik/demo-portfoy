@@ -383,12 +383,27 @@ async function canliCek(D, zorla) {
   }
 }
 
+// Anahtar hesaba bağlı: Supabase 'ayarlar' tablosunda (RLS: yalnızca sen, onaylı oturumla). Repoda yok.
+async function anahtarBulut(islem, deger) {
+  try {
+    if (!window.OTURUM) await new Promise((ok) => window.addEventListener('oturum-hazir', () => ok(), { once: true }));
+    const sb = await window.SBhazir; const uid = window.OTURUM.user.id;
+    if (islem === 'oku') { const { data } = await sb.from('ayarlar').select('deger').eq('anahtar', 'td_key').maybeSingle(); return data ? data.deger : null; }
+    if (islem === 'yaz') await sb.from('ayarlar').upsert({ user_id: uid, anahtar: 'td_key', deger, guncelleme: new Date().toISOString() });
+    if (islem === 'sil') await sb.from('ayarlar').delete().eq('anahtar', 'td_key');
+  } catch (e) { return null; }
+  return null;
+}
+let anahtarDenendi = false;
+
 function canliBaslat(D) {
   const var_ = !!depo.get('td_key');
+  if (!var_ && !anahtarDenendi) { anahtarDenendi = true; anahtarBulut('oku').then((k) => { if (k) { depo.set('td_key', k); canliBaslat(D); } }); }
+  else if (var_ && !anahtarDenendi) { anahtarDenendi = true; anahtarBulut('oku').then((k) => { if (!k) anahtarBulut('yaz', depo.get('td_key')); }); }
   $('#canli-yenile').hidden = !var_;
   if (!var_) { $('#canli-durum').textContent = 'Günlük kapanış fiyatları · canlı fiyat için aşağıdan anahtar ekle'; $('#canli-nokta').className = 'live-dot'; }
-  $('#canli-kaydet').onclick = () => { const v = $('#canli-anahtar').value.trim(); if (!v) return; depo.set('td_key', v); $('#canli-anahtar').value = ''; $('#canli-ayar').open = false; canliBaslat(D); canliCek(D, true); };
-  $('#canli-sil').onclick = () => { depo.set('td_key', null); depo.set('td_son', null); D.fiyat = D.base; D.canli = false; const G = cizPortfoy(D); cizTest(D, G); cizTeknik(D); canliBaslat(D); };
+  $('#canli-kaydet').onclick = () => { const v = $('#canli-anahtar').value.trim(); if (!v) return; depo.set('td_key', v); anahtarBulut('yaz', v); $('#canli-anahtar').value = ''; $('#canli-ayar').open = false; canliBaslat(D); canliCek(D, true); };
+  $('#canli-sil').onclick = () => { depo.set('td_key', null); anahtarBulut('sil'); depo.set('td_son', null); D.fiyat = D.base; D.canli = false; const G = cizPortfoy(D); cizTest(D, G); cizTeknik(D); canliBaslat(D); };
   $('#canli-yenile').onclick = () => canliCek(D, true);
   clearInterval(canliZamanlayici);
   if (var_) {
@@ -816,7 +831,7 @@ async function yukle() {
 document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => git(b.dataset.go)));
 
 // ---------- Başlık: ayarlar, yenile, ana ekran ipucu ----------
-const SURUM = 'v25';
+const SURUM = 'v26';
 function ayarAc(ac) { $('#ayarlar').hidden = !ac; document.body.style.overflow = ac ? 'hidden' : ''; if (ac && window.cihazlariCiz) window.cihazlariCiz(); }
 $('#ayar-btn').onclick = () => ayarAc(true);
 $('#durum-pil').onclick = () => ayarAc(true);

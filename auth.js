@@ -3,7 +3,7 @@
 // yalnızca iki adımı tamamlanmış oturumlara açılır; kural veritabanında (RLS) uygulanır.
 (() => {
   const SB_URL = 'https://kwnbqivkkdnsbgxnwylv.supabase.co', SB_KEY = 'sb_publishable_udSb1h21vAED71clTUG_Lw_RfnhKqeB';
-  const KISISEL = ['kaldirac_defter_v1', 'portfoy_defter_v1'];
+  const KISISEL = ['kaldirac_defter_v1', 'portfoy_defter_v1', 'td_key', 'td_son'];
   const $g = (s) => document.querySelector(s);
   let sb = null;
 
