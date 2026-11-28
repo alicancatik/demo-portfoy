@@ -689,35 +689,94 @@ async function raporBaslat() {
   sec.onchange = () => raporCiz(sec.value);
   raporCiz(L[0].tarih);
 }
+// Rapor görselleri: yatay çubuklar (HTML/CSS), göz yormayan sade tablolar
+function cubuk(etiket, deger, olcek, alt, isaretli) {
+  const r = el('div', 'cb-satir'); r.append(el('span', 'cb-et', etiket));
+  const iz = el('div', 'cb-iz' + (isaretli ? ' cift' : '')); const c = el('i', 'cb'); 
+  const w = Math.min(100, Math.abs(deger) / olcek * 100);
+  if (isaretli) { c.style.width = (w / 2) + '%'; c.style[deger >= 0 ? 'left' : 'right'] = '50%'; c.classList.add(deger >= 0 ? 'pos' : 'neg'); }
+  else c.style.width = w + '%';
+  iz.append(c); if (alt !== undefined && !isaretli) { const h = el('b', 'cb-hedef'); h.style.left = Math.min(100, alt / olcek * 100) + '%'; iz.append(h); }
+  r.append(iz, el('span', 'cb-deg', isaretli ? fmt.pct(Math.round(deger * 10) / 10) : '%' + fmt.num(deger, 0)));
+  if (isaretli) tone(r.lastChild, deger);
+  return r;
+}
+function tablo(basliklar, satirlar) {
+  const w = el('div', 'tablewrap'); const t = el('table'); const th = el('thead'); const tr = el('tr');
+  basliklar.forEach((h, i) => tr.append(el('th', i ? 'num' : '', h))); th.append(tr); const tb = el('tbody');
+  for (const s of satirlar) { const r = el('tr'); s.forEach((h, i) => { const c = el('td', i ? 'num' : ''); if (h instanceof Node) c.append(h); else c.textContent = h ?? '—'; r.append(c); }); tb.append(r); }
+  t.append(th, tb); w.append(t); return w;
+}
 async function raporCiz(tarih) {
   const R = await fetch(`data/raporlar/${tarih}.json`, { cache: 'no-cache' }).then((r) => r.json());
+  const Z = R.rakamlar || {}, p = Z.portfoy, k = Z.kiyas_baslangictan;
   $('#r-baslik').textContent = R.baslik || 'Haftalık rapor';
   $('#r-hafta').textContent = `${R.hafta} · ${fmt.tarih(R.tarih)} raporu`;
   $('#r-ozet').textContent = R.ozet || '';
-  const p = R.rakamlar?.portfoy, k = R.rakamlar?.kiyas_baslangictan, S = $('#r-sayi'); S.replaceChildren();
-  const kutu = (a, v, ton) => { const d = el('div'); const b = el('b', '', v); if (ton !== undefined) tone(b, ton); d.append(el('span', 'lbl', a), b); S.append(d); };
-  if (p) { kutu('Hafta', fmt.tlS(p.haftalik_tl), p.haftalik_tl); kutu('Başlangıçtan', fmt.pct(p.baslangic_pct), p.baslangic_pct); }
-  if (k) kutu('Mevduat', fmt.pct(k.mevduat_pct));
-  // Defterdeki haftanın işlemleri bu cihazdan okunur (rapor görevi defteri görmez)
+  // KPI kutucukları
+  const S = $('#r-sayi'); S.replaceChildren();
+  const kutu = (a, v, ton, alt) => { const d = el('div', 'kpi'); const b = el('b', '', v); if (ton !== undefined) tone(b, ton); d.append(el('span', 'lbl', a), b); if (alt) d.append(el('span', 'sub muted', alt)); S.append(d); };
+  if (p) { kutu('Portföy', fmt.tl(p.deger) + ' TL'); kutu('Bu hafta', fmt.tlS(p.haftalik_tl), p.haftalik_tl, fmt.pct(p.haftalik_pct)); kutu('Başlangıçtan', fmt.pct(p.baslangic_pct), p.baslangic_pct, fmt.tlS(p.baslangic_tl)); }
+  if (k) kutu('Mevduatta olsaydı', fmt.pct(k.mevduat_pct), undefined, 'TÜFE ' + fmt.pct(k.tufe_tahmini_pct));
+  // Ana mesajlar
+  const M = $('#r-mesaj'); M.replaceChildren(); M.hidden = !(R.ana_mesajlar || []).length;
+  for (const m of R.ana_mesajlar || []) M.append(el('li', '', m));
+  // Defter (bu cihaz) özeti
   try {
     const D = JSON.parse(localStorage.getItem('kaldirac_defter_v1') || '[]');
     const bit = R.tarih, bas = new Date(Date.parse(bit) - 6 * 864e5).toISOString().slice(0, 10);
-    const kap = D.filter((t) => t.kapanis && t.kapanis.tarih >= bas && t.kapanis.tarih <= bit), acilan = D.filter((t) => t.acilis >= bas && t.acilis <= bit);
-    const n = $('#r-defter'); n.hidden = !(kap.length || acilan.length);
-    const net = kap.reduce((s, t) => s + t.net, 0), Rt = kap.reduce((s, t) => s + t.R, 0);
-    n.textContent = `Defterinde bu hafta: ${acilan.length} işlem açıldı, ${kap.length} kapandı` + (kap.length ? ` (net ${fmt.tlS(net)}, ${Rt >= 0 ? '+' : '−'}${fmt.num(Math.abs(Rt), 2)}R).` : '.');
-  } catch (e) { /* defter yok */ }
+    const kap = D.filter((t) => t.kapanis && t.kapanis.tarih >= bas && t.kapanis.tarih <= bit);
+    const n = $('#r-defter'); n.hidden = !kap.length || !!Z.kaldirac;
+    const net = kap.reduce((s2, t) => s2 + t.net, 0); n.textContent = `Defterinde bu hafta ${kap.length} kaldıraçlı işlem kapandı (net ${fmt.tlS(net)}).`;
+  } catch (e) { /* yok */ }
   const G = $('#r-govde'); G.replaceChildren();
-  for (const b of R.bolumler || []) { G.append(el('h4', '', b.baslik)); String(b.metin).split(/\n\n+/).forEach((par) => G.append(el('p', '', par))); }
-  if (R.gelecek_hafta?.length) {
-    G.append(el('h4', '', 'Önümüzdeki haftanın takvimi')); const ul = el('ul');
-    for (const e of R.gelecek_hafta) ul.append(el('li', '', `${fmt.tarih(e.tarih)} · ${e.baslik}` + (e.onem ? ' ' + '●'.repeat(e.onem) : '')));
-    G.append(ul);
+  const bolum = (baslik, ...ic) => { const d = el('section', 'r-bolum'); d.append(el('h4', '', baslik), ...ic); G.append(d); };
+  const kullanilan = new Set();
+  const metinAl = (on) => { const b = (R.bolumler || []).find((x) => x.baslik.toLowerCase().startsWith(on)); if (b) kullanilan.add(b.baslik); return b ? String(b.metin).split(/\n\n+/).map((t) => el('p', '', t)) : []; };
+  // 1) Kovalar: güncel pay ve hedef çizgisi
+  if (Z.kovalar?.length && Z.kovalar[0].pay_pct !== undefined) {
+    const kap = el('div', 'cb-grup'); Z.kovalar.forEach((x) => kap.append(cubuk(x.kova, x.pay_pct, 60, x.hedef_pct)));
+    bolum('Portföy ve kovalar', el('p', 'small muted', 'Çubuk güncel payı, ince çizgi hedefi gösterir.'), kap,
+      tablo(['Kova', 'Değer', 'Hafta', 'Başlangıçtan'], Z.kovalar.map((x) => [x.kova, fmt.tl(x.deger), x.haftalik_pct == null ? '—' : fmt.pct(x.haftalik_pct), x.baslangic_pct == null ? '—' : fmt.pct(x.baslangic_pct)])), ...metinAl('portföy ve'));
+  } else bolum('Portföy ve kovalar', ...metinAl('portföy ve'));
+  // 2) Piyasa haftalık
+  if (Z.piyasa_haftalik?.length) {
+    const L = [...Z.piyasa_haftalik].sort((a, b) => b.haftalik_pct - a.haftalik_pct); const m = Math.max(2, ...L.map((x) => Math.abs(x.haftalik_pct)));
+    const kap = el('div', 'cb-grup'); L.forEach((x) => kap.append(cubuk(x.ad, x.haftalik_pct, m, undefined, true)));
+    bolum('Piyasalar bu hafta', kap, ...metinAl('haftada'));
+  } else bolum('Haftada ne oldu', ...metinAl('haftada'));
+  // 3) Portföy işlemleri
+  if (Z.dokunulmasaydi || Z.portfoy_islemleri) {
+    const ic = [];
+    if (Z.dokunulmasaydi) ic.push(el('p', 'small', `Hiç dokunulmasaydı: ${fmt.tl(Z.dokunulmasaydi.deger)} TL · işlemlerin katkısı ${fmt.tlS(Z.dokunulmasaydi.islem_katkisi_tl)}`));
+    if (Z.portfoy_islemleri?.length) ic.push(tablo(['İşlem', 'Tutar', 'Vade'], Z.portfoy_islemleri.map((e) => [`${fmt.tarih(e.tarih)} · ${e.tur === 'al' ? 'Alış' : 'Satış'} ${e.ad}`, fmt.tl(e.tutar_tl), { kisa: 'Kısa', orta: 'Orta', uzun: 'Uzun' }[e.vade] || '—'])));
+    bolum('Portföy işlemleri', ...ic, ...metinAl('portföy işlem'));
   }
+  // 4) Kaldıraçlı işlemler
+  if (Z.kaldirac) {
+    const q = Z.kaldirac, ic = [];
+    const kk = el('div', 'kpi-sira'); const mk = (a, v, ton) => { const d = el('div', 'kpi'); const b = el('b', '', v); if (ton !== undefined) tone(b, ton); d.append(el('span', 'lbl', a), b); kk.append(d); };
+    mk('Kasa', fmt.tl(q.kasa_tl) + ' TL', q.kasa_tl - 5000); mk('Açık / emir', `${q.acik.length} / ${q.bekleyen_emir.length}`); mk(q.toplam.islem ? `Toplam (${q.toplam.islem} işlem)` : 'Toplam', q.toplam.islem ? fmt.tlS(q.toplam.net_tl) : '—', q.toplam.net_tl);
+    ic.push(kk);
+    if (q.bu_hafta_kapanan.length) ic.push(tablo(['Kapanan', 'R', 'Net'], q.bu_hafta_kapanan.map((t) => { const r = el('span', '', (t.R >= 0 ? '+' : '−') + fmt.num(Math.abs(t.R), 2)); tone(r, t.R); const n = el('span', '', fmt.tlS(t.net)); tone(n, t.net); return [`${t.ad} · ${t.strateji} · ${t.sebep}`, r, n]; })));
+    bolum('Kaldıraçlı işlemler', ...ic, ...metinAl('kaldıraç'));
+  } else bolum('Kaldıraçlı işlemler', ...metinAl('kaldıraç'));
+  // 5) Açıklanan veriler (arşivden, raporun haftası)
+  try {
+    const A = await fetch('data/notlar.json', { cache: 'no-cache' }).then((r) => r.json());
+    const bas = new Date(Date.parse(R.tarih) - 7 * 864e5).toISOString().slice(0, 10), H = A.filter((n) => n.tarih > bas && n.tarih <= R.tarih);
+    if (H.length) bolum('Açıklanan veriler', tablo(['Olay', 'Sonuç'], H.map((n) => { const c = el('span', 'chip sp-' + (n.surpriz || 'yok'), { sahin: 'sıkı', guvercin: 'gevşek', beklentide: 'beklentide' }[n.surpriz] || '—'); const d = el('div'); d.append(el('span', '', n.olay), el('span', 'k', `Beklenti: ${n.beklenti} · Gerçekleşen: ${n.gerceklesen}`)); return [d, c]; })));
+  } catch (e) { /* yok */ }
+  // 6) Önümüzdeki hafta
+  const tk = [];
+  if (R.gelecek_hafta?.length) { const ul = el('ul', 'r-takvim'); for (const e of R.gelecek_hafta) { const li = el('li'); li.append(el('b', '', fmt.gunAy(e.tarih).gun + ' ' + fmt.gunAy(e.tarih).ay), el('span', '', e.baslik), el('span', 'dots', '●'.repeat(e.onem || 1) + '○'.repeat(3 - (e.onem || 1)))); ul.append(li); } tk.push(ul); }
+  bolum('Önümüzdeki hafta', ...tk, ...metinAl('önümüzdeki'));
+  // Kalan bölümler (Dikkat edilecekler vb.)
+  for (const b of R.bolumler || []) if (!kullanilan.has(b.baslik) && !/^haftada|^portföy ve|^portföy işlem|^kaldıraç|^önümüzdeki/i.test(b.baslik)) bolum(b.baslik, ...String(b.metin).split(/\n\n+/).map((t) => el('p', '', t)));
   if (R.kaynaklar?.length) {
-    G.append(el('h4', '', 'Kaynaklar')); const ul = el('ul', 'small');
-    for (const s of R.kaynaklar) { const li = el('li'); const a = el('a', '', s.ad); if (/^https?:\/\//.test(s.url)) { a.href = s.url; a.target = '_blank'; a.rel = 'noopener'; } li.append(a); ul.append(li); }
-    G.append(ul);
+    const d = el('details', 'r-kaynak'); d.append(el('summary', '', `Kaynaklar (${R.kaynaklar.length})`)); const ul = el('ul', 'small');
+    for (const s2 of R.kaynaklar) { const li = el('li'); const a = el('a', '', s2.ad); if (/^https?:\/\//.test(s2.url)) { a.href = s2.url; a.target = '_blank'; a.rel = 'noopener'; } li.append(a); ul.append(li); }
+    d.append(ul); G.append(d);
   }
 }
 
@@ -754,7 +813,7 @@ async function yukle() {
 document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => git(b.dataset.go)));
 
 // ---------- Başlık: ayarlar, yenile, ana ekran ipucu ----------
-const SURUM = 'v20';
+const SURUM = 'v21';
 function ayarAc(ac) { $('#ayarlar').hidden = !ac; document.body.style.overflow = ac ? 'hidden' : ''; }
 $('#ayar-btn').onclick = () => ayarAc(true);
 $('#durum-pil').onclick = () => ayarAc(true);
