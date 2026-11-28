@@ -270,6 +270,61 @@ function cizSohbet(S) {
   });
 }
 
+// ---------- Canlı fiyat (Twelve Data, anahtar yalnızca cihazda) ----------
+const CANLI_SEMBOL = { spy: 'SPY', qqq: 'QQQ', usdtry: 'USD/TRY', gold: 'XAU/USD', btc: 'BTC/USD', eth: 'ETH/USD' };
+const depo = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* depolama yok */ } } };
+let canliZamanlayici = null, gorunurDinleyici = false;
+
+function canliUygula(D, canli) {
+  const son = D.base[D.base.length - 1];
+  const satir = { tarih: canli.tarih };
+  for (const k of Object.keys(CANLI_SEMBOL)) satir[k] = canli.fiyat[k] ?? son[k];
+  D.fiyat = satir.tarih > son.tarih ? [...D.base, satir] : [...D.base.slice(0, -1), satir];
+  const G = cizPortfoy(D); cizTest(D, G); cizTeknik(D);
+  const saat = new Date(canli.zaman).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  const eksik = Object.keys(CANLI_SEMBOL).filter((k) => canli.fiyat[k] === undefined).map((k) => CANLI_SEMBOL[k]);
+  $('#top-sub').textContent = `Canlı fiyat: ${saat}`;
+  $('#canli-durum').textContent = `Canlı fiyatlar · ${saat}` + (eksik.length ? ` (${eksik.join(', ')} günlük kapanıştan)` : '');
+  $('#canli-nokta').className = 'live-dot on';
+}
+
+async function canliCek(D, zorla) {
+  const key = depo.get('td_key'); if (!key) return;
+  const onceki = JSON.parse(depo.get('td_son') || 'null');
+  if (!zorla && onceki && Date.now() - onceki.zaman < 60000) { canliUygula(D, onceki); return; }
+  $('#canli-durum').textContent = 'Canlı fiyatlar alınıyor…';
+  try {
+    const url = 'https://api.twelvedata.com/price?symbol=' + encodeURIComponent(Object.values(CANLI_SEMBOL).join(',')) + '&apikey=' + encodeURIComponent(key);
+    const j = await (await fetch(url, { cache: 'no-store' })).json();
+    if (j.status === 'error') throw new Error(j.message || 'API hatası');
+    const fiyat = {};
+    for (const [k, sym] of Object.entries(CANLI_SEMBOL)) { const p = parseFloat(j[sym] && j[sym].price); if (Number.isFinite(p) && p > 0) fiyat[k] = p; }
+    if (!Object.keys(fiyat).length) throw new Error('Fiyat gelmedi');
+    const now = new Date(); const tarih = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const canli = { zaman: Date.now(), tarih, fiyat };
+    depo.set('td_son', JSON.stringify(canli)); canliUygula(D, canli);
+  } catch (e) {
+    $('#canli-nokta').className = 'live-dot err';
+    $('#canli-durum').textContent = 'Canlı fiyat alınamadı: ' + e.message + '. Günlük kapanış gösteriliyor.';
+    if (onceki) canliUygula(D, onceki);
+  }
+}
+
+function canliBaslat(D) {
+  const var_ = !!depo.get('td_key');
+  $('#canli-yenile').hidden = !var_;
+  if (!var_) { $('#canli-durum').textContent = 'Günlük kapanış fiyatları · canlı fiyat için aşağıdan anahtar ekle'; $('#canli-nokta').className = 'live-dot'; }
+  $('#canli-kaydet').onclick = () => { const v = $('#canli-anahtar').value.trim(); if (!v) return; depo.set('td_key', v); $('#canli-anahtar').value = ''; $('#canli-ayar').open = false; canliBaslat(D); canliCek(D, true); };
+  $('#canli-sil').onclick = () => { depo.set('td_key', null); depo.set('td_son', null); D.fiyat = D.base; const G = cizPortfoy(D); cizTest(D, G); cizTeknik(D); canliBaslat(D); };
+  $('#canli-yenile').onclick = () => canliCek(D, true);
+  clearInterval(canliZamanlayici);
+  if (var_) {
+    canliCek(D, false);
+    canliZamanlayici = setInterval(() => { if (document.visibilityState === 'visible') canliCek(D, true); }, 5 * 60000);
+    if (!gorunurDinleyici) { gorunurDinleyici = true; document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && depo.get('td_key')) canliCek(D, false); }); }
+  }
+}
+
 // ---------- Sekmeler ----------
 function git(ad) {
   document.querySelectorAll('.tab').forEach((t) => { t.hidden = t.dataset.tab !== ad; });
@@ -283,12 +338,14 @@ async function yukle() {
   const get = (f) => fetch('data/' + f, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });
   const [fiyat, tufe, poz, par, analiz, sohbet] = await Promise.all(['fiyatlar.json', 'tufe.json', 'pozisyonlar.json', 'parametreler.json', 'analiz.json', 'sohbet.json'].map(get));
   const param = Object.fromEntries(par.map((r) => [r.ad, r.deger]));
-  const D = { fiyat: fiyat.sort((a, b) => (a.tarih < b.tarih ? -1 : 1)), tufe, poz, param };
+  const base = fiyat.sort((a, b) => (a.tarih < b.tarih ? -1 : 1));
+  const D = { base, fiyat: base, tufe, poz, param };
   window._D = D;
   const G = cizPortfoy(D); cizTest(D, G); cizAnaliz(analiz, D); cizSohbet(sohbet);
   document.querySelectorAll('.seg [data-p]').forEach((b) => b.addEventListener('click', () => {
-    pencere = +b.dataset.p; document.querySelectorAll('.seg [data-p]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); cizTest(D, G);
+    pencere = +b.dataset.p; document.querySelectorAll('.seg [data-p]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); cizTest(D, guncel(D));
   }));
+  canliBaslat(D);
   document.querySelectorAll('#ulke-filtre button').forEach((b) => b.addEventListener('click', () => {
     ulke = b.dataset.u; document.querySelectorAll('#ulke-filtre button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); cizTakvim(analiz);
   }));

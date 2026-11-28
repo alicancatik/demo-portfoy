@@ -13,6 +13,6 @@
     "Forex kovası için işlem kurallarını yaz: giriş koşulu, stop, hedef, pozisyon büyüklüğü.",
     "Yüksek risk kovasının ölçütü uygulamada mevduat olarak değiştirildi; onaylarsan böyle kalsın.",
     "Nakit rezerv ve forex bekleyen TL'yi mevduat veya para piyasası fonuna almayı düşün.",
-    "Günlük fiyat güncellemesi için Alpha Vantage anahtarını GitHub'a ekle."
+    "Canlı fiyat için Twelve Data anahtarını uygulamaya gir; geçmiş verinin her gün kaydedilmesi için Alpha Vantage anahtarını GitHub'a ekle."
   ]
 }

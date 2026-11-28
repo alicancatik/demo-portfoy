@@ -15,5 +15,8 @@
 - `data/pozisyonlar.json`, `data/parametreler.json`: demo dağılım ve varsayımlar.
 - `data/analiz.json`, `data/sohbet.json`: analiz ve sohbet içeriği.
 
+## Canlı fiyat
+Portföy sekmesindeki **Canlı fiyat ayarı** bölümüne ücretsiz bir Twelve Data anahtarı girilirse fiyatlar uygulama açıkken 5 dakikada bir yenilenir. Anahtar yalnızca cihazın tarayıcı deposunda tutulur, depoya yazılmaz. Anahtar yoksa günlük kapanışlar kullanılır.
+
 ## Günlük fiyat güncellemesi
 `.github/workflows/update-prices.yml` her gün 07:17'de (TR) çalışır. Çalışması için ücretsiz bir Alpha Vantage anahtarını depo ayarlarında **Settings → Secrets and variables → Actions → New repository secret** altına `ALPHAVANTAGE_API_KEY` adıyla ekleyin. Anahtar yoksa iş akışı hiçbir şey değiştirmeden biter.

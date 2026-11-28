@@ -27,6 +27,23 @@
   <section class="tab" id="tab-portfoy" data-tab="portfoy">
     <p class="lead" id="lead">—</p>
 
+    <div class="live" id="canli">
+      <div class="live-row">
+        <span class="live-dot" id="canli-nokta"></span>
+        <span id="canli-durum">Günlük kapanış fiyatları</span>
+        <button type="button" class="btn sm" id="canli-yenile" hidden>Yenile</button>
+      </div>
+      <details id="canli-ayar">
+        <summary>Canlı fiyat ayarı</summary>
+        <p class="small muted">Canlı fiyat için ücretsiz bir Twelve Data anahtarı gir (twelvedata.com/register). Anahtar yalnızca bu cihazda saklanır, GitHub'a gitmez. Uygulama açıkken fiyatlar 5 dakikada bir yenilenir; ücretsiz plan günde 800 istek tanır, her yenileme 6 istek harcar.</p>
+        <div class="row">
+          <input id="canli-anahtar" type="password" autocomplete="off" placeholder="API anahtarı" aria-label="Twelve Data API anahtarı">
+          <button type="button" class="primary" id="canli-kaydet">Kaydet</button>
+          <button type="button" class="btn" id="canli-sil">Sil</button>
+        </div>
+      </details>
+    </div>
+
     <div class="cards">
       <div class="card"><span class="lbl">Güncel değer</span><span class="big" id="k-deger">—</span><span class="sub muted">Başlangıç 100.000 TL</span></div>
       <div class="card"><span class="lbl">Kâr / zarar</span><span class="big" id="k-kar">—</span><span class="sub" id="k-kar-pct">—</span></div>
