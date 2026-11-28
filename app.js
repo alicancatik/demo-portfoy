@@ -445,7 +445,23 @@ async function yatBaslat() {
   if (YT) return;
   YT = await fetch('data/yatirimcilar.json', { cache: 'no-cache' }).then((r) => r.json());
   const sec = $('#yat-sec'); YT.yatirimcilar.forEach((Y, i) => { const b = el('button', '', Y.yonetici.split(' (')[0].replace("Ray Dalio'nun kurduğu fon", 'Bridgewater')); b.type = 'button'; b.onclick = () => yatCiz(i); sec.append(b); });
-  ortakSinyal(); yatCiz(0);
+  ortakSinyal(); yatCiz(0); yeniBildirimKontrol();
+}
+// SEC'te daha yeni 13F var mı? (data.sec.gov tarayıcıdan okunabiliyor; bildirimin içeriği okunamadığı için güncellemeyi Claude yapar)
+async function yeniBildirimKontrol() {
+  const yeni = [];
+  await Promise.all(YT.yatirimcilar.filter((y) => y.guncel_mi).map(async (Y) => {
+    try {
+      const j = await (await fetch(`https://data.sec.gov/submissions/CIK${String(Y.cik).padStart(10, '0')}.json`)).json();
+      const f = j.filings.recent;
+      for (let i = 0; i < f.form.length; i++) if (f.form[i] === '13F-HR') { if (f.reportDate[i] > Y.donem) yeni.push(`${Y.ad} (${ayAd(f.reportDate[i])} dönemi, ${ayAd(f.filingDate[i])} bildirildi)`); break; }
+    } catch (e) { /* SEC'e ulaşılamazsa sessiz geç */ }
+  }));
+  const n = $('#yeni-13f'); n.hidden = !yeni.length; if (!yeni.length) return;
+  n.replaceChildren(el('b', '', 'Yeni 13F bildirimi var: '), document.createTextNode(yeni.join('; ') + '. '));
+  const a = el('a', '', "Claude'a güncellet"); a.href = 'https://claude.ai/code/session_018FsVE3GeNDBYioS1xvuHjN'; a.target = '_blank'; a.rel = 'noopener';
+  a.onclick = () => { try { navigator.clipboard.writeText('Yatırımcıları güncelle: yeni 13F bildirimleri geldi.'); } catch (e) { /* kopyalama yoksa geç */ } };
+  n.append(a, el('span', 'small muted', ' (mesaj kopyalanır, sohbete yapıştır)'));
 }
 document.querySelectorAll('#piyasa-mod button').forEach((b) => b.addEventListener('click', () => {
   document.querySelectorAll('#piyasa-mod button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
