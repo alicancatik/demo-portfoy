@@ -426,6 +426,7 @@ if (typeof document !== 'undefined') {
     for (const { t, r } of adaylar) {
       if (r.iptal) t.iptal = { tarih: r.iptal.tarih, sebep: 'süresi doldu (tetik gelmedi)' };
       else if (acikSayisi(r.dolum.tarih) >= K.kurallar.max_acik) t.iptal = { tarih: r.dolum.tarih, sebep: `tetiklendi ama ${K.kurallar.max_acik} açık işlem vardı; aktive edilmedi` };
+      else if (paraAsimi(L, kapanisGunu, t.kod, r.dolum.bacak.yon, r.dolum.tarih)) t.iptal = { tarih: r.dolum.tarih, sebep: `tetiklendi ama ${paraAsimi(L, kapanisGunu, t.kod, r.dolum.bacak.yon, r.dolum.tarih)} tarafında aynı yönde ${K.kurallar.ayni_para_ayni_yon} işlem vardı; aktive edilmedi` };
       else {
         const b = r.dolum.bacak, risk = b.notional * Math.abs(r.dolum.fiyat - b.stop) / r.dolum.fiyat;
         Object.assign(t, { durum: 'acik', yon: b.yon, giris: r.dolum.fiyat, stop: b.stop, hedef: b.hedef, acilis: r.dolum.tarih, dolum: { tarih: r.dolum.tarih, fiyat: r.dolum.fiyat, bosluk: r.dolum.bosluk }, notional: b.notional, risk, spread_tl: b.spread_tl, tasima_yillik: b.tasima_yillik });
@@ -434,6 +435,21 @@ if (typeof document !== 'undefined') {
       t.degisti = simdi(); yaz.push(t);
     }
     if (yaz.length) { defterYaz(L); yaz.forEach((t) => bulutYaz(t)); }
+  }
+  // Para birimi / varlık maruziyeti: forex alışı baz +, kotasyon −; altın XAU + USD −; S&P ve Nasdaq aynı grup (ABD hisse).
+  function maruziyet(kod, yon) {
+    const ins = insBul(kod); if (!ins) return {};
+    if (ins.tip === 'fx') return { [ins.baz]: yon, [ins.kotasyon]: -yon };
+    if (ins.tip === 'emtia') return { XAU: yon, USD: -yon };
+    if (ins.tip === 'endeks') return { [kod === 'EWG' ? 'Alman hisse' : 'ABD hisse']: yon };
+    return { [ins.ad]: yon };
+  }
+  function paraAsimi(L, kapanisGunu, kod, yon, gun) {
+    const say = {};
+    for (const t of L) if (t.durum !== 'bekliyor' && t.durum !== 'iptal' && t.acilis && t.acilis <= gun && !((kapanisGunu(t) ?? '9999') < gun))
+      for (const [k, v] of Object.entries(maruziyet(t.kod, t.yon))) say[k + v] = (say[k + v] || 0) + 1;
+    for (const [k, v] of Object.entries(maruziyet(kod, yon))) if ((say[k + v] || 0) >= K.kurallar.ayni_para_ayni_yon) return k;
+    return null;
   }
   const gecerliMum = (t) => { const d = new Date(t.emir_tarih + 'T12:00:00Z'); if (!t.sabah) { const kripto = insBul(t.kod)?.tip === 'kripto'; do { d.setUTCDate(d.getUTCDate() + 1); } while (!kripto && [0, 6].includes(d.getUTCDay())); } return d.toISOString().slice(0, 10); };
   const seviyeMetni = (b, ins) => `${b.yon === 1 ? 'Buy Stop' : 'Sell Stop'} ${fiyatYaz(b.tetik, ins)} · SL ${fiyatYaz(b.stop, ins)}` + (b.hedef ? ` · TP ${fiyatYaz(b.hedef, ins)}` : '');
@@ -525,7 +541,7 @@ if (typeof document !== 'undefined') {
     const kapanan = defter.filter((t) => t.kapanis).sort((a, b) => (a.kapanis.tarih < b.kapanis.tarih ? 1 : -1));
     $('#i-kapanan-wrap').hidden = !kapanan.length; $('#i-kapanan-bos').hidden = !!kapanan.length;
     const iptalN = defter.filter((t) => t.durum === 'iptal').length; const yerYok = defter.filter((t) => t.durum === 'iptal' && /aktive edilmedi/.test(t.iptal?.sebep || '')).length;
-    $('#i-iptal').textContent = iptalN ? `Sonuçlara girmeyen emirler: ` + [iptalN - yerYok ? `${iptalN - yerYok} tanesinde tetik gelmedi veya elle iptal edildi` : '', yerYok ? `${yerYok} tanesi tetiklendi ama yer olmadığı için aktive edilmedi` : ''].filter(Boolean).join(', ') + '.' : '';
+    $('#i-iptal').textContent = iptalN ? `Sonuçlara girmeyen emirler: ` + [iptalN - yerYok ? `${iptalN - yerYok} tanesinde tetik gelmedi veya elle iptal edildi` : '', yerYok ? `${yerYok} tanesi tetiklendi ama yer veya para birimi sınırı yüzünden aktive edilmedi` : ''].filter(Boolean).join(', ') + '.' : '';
     for (const t of kapanan) {
       const tr = E('tr'); const a = E('td'); a.append(E('span', '', `${t.ad} ${t.yon === 1 ? '↑' : '↓'}`), E('span', 'k', `${t.strateji} · ${tarihK(t.acilis)}–${tarihK(t.kapanis.tarih)} · ${t.kapanis.sebep}`));
       const n = E('td', 'num'); n.append(E('span', '', tlS(t.net)), E('span', 'k', `spread ${Math.round(t.spread_tl)} · taşıma ${Math.round(t.tasima_tl || 0)}`)); renk(n, t.net);

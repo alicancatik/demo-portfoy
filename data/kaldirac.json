@@ -5,7 +5,8 @@
   "kurallar": {
     "risk_tl": 50,
     "buyukluk_tavan_tl": 25000,
-    "max_acik": 2,
+    "max_acik": 5,
+    "ayni_para_ayni_yon": 2,
     "haftalik_zarar_tl": 150,
     "ust_uste_kayip": 4,
     "mola_gun": 7,
