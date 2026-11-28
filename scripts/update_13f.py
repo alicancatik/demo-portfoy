@@ -6,7 +6,7 @@
 """
 import json, os, re, sys, time, urllib.request, xml.etree.ElementTree as ET
 
-UA = {"User-Agent": "demo-portfoy kisisel-arastirma alicancatik@users.noreply.github.com", "Accept-Encoding": "identity"}
+UA = {"User-Agent": os.environ.get("SEC_UA", "Alican Catik alicancatik@users.noreply.github.com"), "Accept-Encoding": "identity", "Accept": "*/*"}
 KOK = os.path.join(os.path.dirname(__file__), "..", "data")
 
 YATIRIMCILAR = [
@@ -101,6 +101,10 @@ def figi_esle(cusipler, cache):
 
 
 def main():
+    try:
+        get('https://data.sec.gov/submissions/CIK0001067983.json', tekrar=1)
+    except Exception as e:
+        print('SEC erişimi yok, mevcut dosya korunuyor:', e); return
     cache_yol = os.path.join(KOK, "cusip_ticker.json")
     cache = json.load(open(cache_yol)) if os.path.exists(cache_yol) else {}
     eski_yol = os.path.join(KOK, "yatirimcilar.json")
