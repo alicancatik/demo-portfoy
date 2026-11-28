@@ -426,10 +426,43 @@ function tvWidget(hedef, dosya, ayar) {
 const formulMu = (s) => /[\/\-*+]/.test(s.split(':').slice(1).join(':'));
 const disarida = (s) => (IZ.tv_uygulama || []).includes(s);
 const tvLink = (s) => 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(s);
+// BIST: TradingView gömülü araçları göstermediği için kendi tablomuz (data/bist.json, günlük kapanış).
+let BIST = null, bistGrup = 'Endeks';
+function izgi(seri) {
+  const ns = 'http://www.w3.org/2000/svg', w = 64, h = 18, mn = Math.min(...seri), mx = Math.max(...seri), r = mx - mn || 1;
+  const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.setAttribute('class', 'izgi');
+  const pl = document.createElementNS(ns, 'polyline'); pl.setAttribute('points', seri.map((v, i) => `${(i / (seri.length - 1) * w).toFixed(1)},${(h - 1 - (v - mn) / r * (h - 2)).toFixed(1)}`).join(' '));
+  pl.setAttribute('fill', 'none'); pl.setAttribute('stroke', seri[seri.length - 1] >= seri[0] ? 'var(--good, #3fb950)' : 'var(--bad, #f85149)'); pl.setAttribute('stroke-width', '1.5');
+  svg.append(pl); return svg;
+}
+async function bistCiz() {
+  const k = $('#bist-kutu'); k.hidden = false;
+  if (!BIST) BIST = await fetch('data/bist.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  k.replaceChildren();
+  if (!BIST || !BIST.semboller.length) { k.append(el('p', 'small muted', 'BIST verisi henüz gelmedi; ilk güncellemeden sonra burada görünecek.')); return; }
+  const seg = el('div', 'seg'); seg.setAttribute('role', 'group');
+  for (const g of ['Endeks', 'Sektör', 'Hisse']) { const b = el('button', '', g === 'Sektör' ? 'Sektörler' : g === 'Hisse' ? 'Hisseler' : 'Endeksler'); b.type = 'button'; b.setAttribute('aria-pressed', String(g === bistGrup)); b.onclick = () => { bistGrup = g; bistCiz(); }; seg.append(b); }
+  const yuzde = (v) => { const t = el('td', 'num', v === null || v === undefined ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + '%' + fmt.num(Math.abs(v), 1)); if (v > 0) t.classList.add('good'); else if (v < 0) t.classList.add('bad'); return t; };
+  const tb = el('table', 'tablo bist'); const th = el('tr'); ['', 'Son', 'Gün', 'Hafta', 'Ay', 'Yıl'].forEach((x) => th.append(el('th', x ? 'num' : '', x))); const thead = el('thead'); thead.append(th); tb.append(thead);
+  const body = el('tbody');
+  for (const x of BIST.semboller.filter((s) => s.grup === bistGrup)) {
+    const tr = el('tr'); const a = el('td'); const l = el('a', 'lnk', x.ad); l.href = tvLink(x.kod === 'XU100USD' ? 'BIST:XU100/FX_IDC:USDTRY' : 'BIST:' + x.kod); l.target = '_blank'; l.rel = 'noopener';
+    a.append(l, el('span', 'k', x.kod === 'XU100USD' ? 'XU100 ÷ USDTRY' : x.kod)); if (x.iz && x.iz.length > 2) a.append(izgi(x.iz));
+    tr.append(a, el('td', 'num', fmt.num(x.son, x.son < 100 ? 2 : 0)), yuzde(x.gun), yuzde(x.hafta), yuzde(x.ay), yuzde(x.yil)); body.append(tr);
+  }
+  tb.append(body);
+  const tarih = BIST.semboller.map((s) => s.tarih).sort().pop();
+  const sar = el('div', 'tablewrap'); sar.append(tb);
+  k.append(seg, sar, el('p', 'small muted', `Son kapanış ${fmt.tarih(tarih)} · Hafta = 5, ay = 21 işlem günü · Yıl = yılbaşından beri · Kaynak: ${BIST.kaynak}. TL bazlı getiriler enflasyonla birlikte okunmalı; dolar satırı kur etkisini ayırır.`));
+}
 function piyasaListe(i) {
   aktifListe = i; depo.set('piyasa_liste', String(i)); const L = IZ.listeler[i];
   document.querySelectorAll('#liste-sec button').forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
   const not = $('#liste-not'); not.hidden = !L.not; not.textContent = L.not || '';
+  const bistMi = L.kaynak === 'bist';
+  ['#grafik-baslik', '#grafik-ipucu', '#sembol-sec'].forEach((q) => { $(q).hidden = bistMi; });
+  if (bistMi) { $('#tv-fiyat').hidden = true; $('#tv-grafik').hidden = true; $('#sembol-neden').hidden = true; bistCiz(); return; }
+  $('#bist-kutu').hidden = true;
   const fiyatli = L.semboller.filter(([s]) => !formulMu(s) && !disarida(s));
   $('#tv-fiyat').hidden = !fiyatli.length;
   $('#tv-fiyat').style.height = (64 + fiyatli.length * 47) + 'px';
@@ -831,7 +864,7 @@ async function yukle() {
 document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => git(b.dataset.go)));
 
 // ---------- Başlık: ayarlar, yenile, ana ekran ipucu ----------
-const SURUM = 'v27';
+const SURUM = 'v28';
 function ayarAc(ac) { $('#ayarlar').hidden = !ac; document.body.style.overflow = ac ? 'hidden' : ''; if (ac && window.cihazlariCiz) window.cihazlariCiz(); }
 $('#ayar-btn').onclick = () => ayarAc(true);
 $('#durum-pil').onclick = () => ayarAc(true);

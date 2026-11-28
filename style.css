@@ -292,3 +292,8 @@ button.lnk.acik { color: var(--accent); }
 #g-kodu { font-size: 24px; letter-spacing: 8px; text-align: center; font-variant-numeric: tabular-nums; }
 
 .pil.rozet-uyari { color: #fff; background: #b45309; border-color: #b45309; cursor: pointer; }
+
+.izgi { width: 64px; height: 18px; display: block; margin-top: 2px; }
+#bist-kutu .seg { margin-bottom: 8px; }
+.tablo.bist td, .tablo.bist th { padding: 6px 4px; }
+a.lnk { color: var(--fg); text-decoration: none; }

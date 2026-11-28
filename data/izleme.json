@@ -40,6 +40,36 @@
    ]
   },
   {
+   "ad": "Portföyüm",
+   "not": "Demo portföydeki varlıklar.",
+   "semboller": [
+    [
+     "AMEX:SPY",
+     "S&P 500 ETF"
+    ],
+    [
+     "NASDAQ:QQQ",
+     "Nasdaq 100 ETF"
+    ],
+    [
+     "FX_IDC:XAUTRYG",
+     "Gram altın"
+    ],
+    [
+     "FX_IDC:USDTRY",
+     "USD/TRY"
+    ],
+    [
+     "BITSTAMP:BTCUSD",
+     "Bitcoin"
+    ],
+    [
+     "BITSTAMP:ETHUSD",
+     "Ethereum"
+    ]
+   ]
+  },
+  {
    "ad": "Para akışı",
    "semboller": [
     [
@@ -169,6 +199,168 @@
    ]
   },
   {
+   "ad": "BIST",
+   "not": "BIST verisi TradingView'in gömülü araçlarında gösterilemediği için bu liste uygulamanın kendi tablosunda, günlük kapanışla gösterilir (hafta içi 18:43'te güncellenir). Satıra dokununca grafik TradingView'de açılır.",
+   "semboller": [],
+   "kaynak": "bist"
+  },
+  {
+   "ad": "ABD hisse",
+   "semboller": [
+    [
+     "NASDAQ:AAPL",
+     "Apple"
+    ],
+    [
+     "NASDAQ:TSLA",
+     "Tesla"
+    ],
+    [
+     "NASDAQ:NVDA",
+     "Nvidia"
+    ],
+    [
+     "NYSE:BRK.A",
+     "Berkshire A"
+    ],
+    [
+     "NYSE:AXP",
+     "American Express"
+    ],
+    [
+     "NASDAQ:AMZN",
+     "Amazon"
+    ],
+    [
+     "NYSE:PG",
+     "Procter & Gamble"
+    ],
+    [
+     "NYSE:ABBV",
+     "AbbVie"
+    ],
+    [
+     "NYSE:MO",
+     "Altria"
+    ],
+    [
+     "NASDAQ:MSFT",
+     "Microsoft"
+    ],
+    [
+     "NASDAQ:GOOGL",
+     "Alphabet (Google)"
+    ],
+    [
+     "NASDAQ:META",
+     "Meta"
+    ],
+    [
+     "NASDAQ:AVGO",
+     "Broadcom"
+    ],
+    [
+     "NYSE:JPM",
+     "JPMorgan"
+    ],
+    [
+     "NYSE:V",
+     "Visa"
+    ],
+    [
+     "NYSE:LLY",
+     "Eli Lilly"
+    ],
+    [
+     "NYSE:UNH",
+     "UnitedHealth"
+    ],
+    [
+     "NYSE:XOM",
+     "Exxon Mobil"
+    ],
+    [
+     "NASDAQ:COST",
+     "Costco"
+    ],
+    [
+     "NYSE:KO",
+     "Coca-Cola"
+    ],
+    [
+     "NYSE:CAT",
+     "Caterpillar"
+    ]
+   ],
+   "not": "Sektörlere yayılmış büyük şirketler: teknoloji, finans, sağlık, enerji, tüketim, sanayi."
+  },
+  {
+   "ad": "Coin",
+   "semboller": [
+    [
+     "CRYPTOCAP:TOTAL",
+     "Kripto toplam"
+    ],
+    [
+     "CRYPTOCAP:TOTAL2",
+     "Kripto (BTC hariç)"
+    ],
+    [
+     "CRYPTOCAP:BTC.D",
+     "BTC dominansı"
+    ],
+    [
+     "BINANCE:ETHBTC",
+     "ETH/BTC"
+    ],
+    [
+     "BINANCE:BTCUSDT",
+     "BTC/USDT"
+    ],
+    [
+     "BINANCE:ETHUSDT",
+     "ETH/USDT"
+    ],
+    [
+     "CRYPTOCAP:USDT.D",
+     "USDT dominansı"
+    ],
+    [
+     "BINANCE:SOLUSDT",
+     "Solana"
+    ],
+    [
+     "BINANCE:XRPUSDT",
+     "XRP"
+    ],
+    [
+     "BINANCE:BNBUSDT",
+     "BNB"
+    ],
+    [
+     "BINANCE:DOGEUSDT",
+     "Dogecoin"
+    ],
+    [
+     "BINANCE:ADAUSDT",
+     "Cardano"
+    ],
+    [
+     "BINANCE:AVAXUSDT",
+     "Avalanche"
+    ],
+    [
+     "BINANCE:LINKUSDT",
+     "Chainlink"
+    ],
+    [
+     "BINANCE:TONUSDT",
+     "Toncoin"
+    ]
+   ],
+   "not": "Önce piyasa geneli (toplam değer, dominans), sonra büyük coinler. Küçük coinler çok oynaktır."
+  },
+  {
    "ad": "Emtia",
    "semboller": [
     [
@@ -210,140 +402,98 @@
    ]
   },
   {
-   "ad": "Coin",
+   "ad": "Dünya endeksleri",
+   "not": "Gelişmiş ve gelişen piyasalar. Türkiye ETF'i (TUR) BIST'in dolar bazlı karşılığıdır.",
    "semboller": [
     [
-     "CRYPTOCAP:TOTAL",
-     "Kripto toplam"
+     "OANDA:DE30EUR",
+     "Almanya DAX"
     ],
     [
-     "CRYPTOCAP:TOTAL2",
-     "Kripto (BTC hariç)"
+     "OANDA:UK100GBP",
+     "İngiltere FTSE 100"
     ],
     [
-     "CRYPTOCAP:BTC.D",
-     "BTC dominansı"
+     "OANDA:FR40EUR",
+     "Fransa CAC 40"
     ],
     [
-     "BINANCE:ETHBTC",
-     "ETH/BTC"
+     "OANDA:EU50EUR",
+     "Euro Stoxx 50"
     ],
     [
-     "BINANCE:BTCUSDT",
-     "BTC/USDT"
+     "OANDA:JP225USD",
+     "Japonya Nikkei 225"
     ],
     [
-     "BINANCE:ETHUSDT",
-     "ETH/USDT"
+     "OANDA:HK33HKD",
+     "Hong Kong Hang Seng"
     ],
     [
-     "CRYPTOCAP:USDT.D",
-     "USDT dominansı"
+     "OANDA:CN50USD",
+     "Çin A50"
+    ],
+    [
+     "AMEX:INDA",
+     "Hindistan ETF"
+    ],
+    [
+     "AMEX:EEM",
+     "Gelişen piyasalar ETF"
+    ],
+    [
+     "AMEX:TUR",
+     "Türkiye ETF (dolar)"
     ]
    ]
   },
   {
-   "ad": "Bist",
-   "not": "BIST verisi lisans nedeniyle uygulamanın içinde gösterilemiyor. Sembole dokununca grafik TradingView'de (uygulaman yüklüyse orada) açılır.",
+   "ad": "ETF ve sektörler",
+   "not": "ABD sektör ETF'leri: paranın hangi sektöre aktığını görmek için. TLT uzun vadeli ABD tahvili; faiz düşüş beklentisinde yükselir.",
    "semboller": [
     [
-     "BIST:XU030",
-     "BIST 30"
+     "AMEX:XLK",
+     "Teknoloji"
     ],
     [
-     "BIST:XU100",
-     "BIST 100"
+     "NASDAQ:SMH",
+     "Yarı iletken"
     ],
     [
-     "BIST:XBANK",
-     "Banka"
+     "AMEX:XLF",
+     "Finans"
     ],
     [
-     "BIST:XGIDA",
-     "Gıda"
+     "AMEX:XLE",
+     "Enerji"
     ],
     [
-     "BIST:XULAS",
-     "Ulaştırma"
+     "AMEX:XLV",
+     "Sağlık"
     ],
     [
-     "BIST:XMADN",
-     "Madencilik"
+     "AMEX:XLI",
+     "Sanayi"
     ],
     [
-     "BIST:XINSA",
-     "İnşaat"
-    ]
-   ]
-  },
-  {
-   "ad": "ABD hisse",
-   "semboller": [
-    [
-     "NASDAQ:AAPL",
-     "Apple"
+     "AMEX:XLP",
+     "Temel tüketim"
     ],
     [
-     "NASDAQ:TSLA",
-     "Tesla"
+     "AMEX:XLY",
+     "İhtiyari tüketim"
     ],
     [
-     "NASDAQ:NVDA",
-     "Nvidia"
+     "AMEX:XLU",
+     "Kamu hizmetleri"
     ],
     [
-     "NYSE:BRK.A",
-     "Berkshire A"
+     "NASDAQ:TLT",
+     "ABD 20+ yıl tahvil"
     ],
     [
-     "NYSE:AXP",
-     "American Express"
-    ],
-    [
-     "NASDAQ:AMZN",
-     "Amazon"
-    ],
-    [
-     "NYSE:PG",
-     "Procter & Gamble"
-    ],
-    [
-     "NYSE:ABBV",
-     "AbbVie"
-    ],
-    [
-     "NYSE:MO",
-     "Altria"
-    ]
-   ]
-  },
-  {
-   "ad": "Portföyüm",
-   "not": "Demo portföydeki varlıklar.",
-   "semboller": [
-    [
-     "AMEX:SPY",
-     "S&P 500 ETF"
-    ],
-    [
-     "NASDAQ:QQQ",
-     "Nasdaq 100 ETF"
-    ],
-    [
-     "FX_IDC:XAUTRYG",
-     "Gram altın"
-    ],
-    [
-     "FX_IDC:USDTRY",
-     "USD/TRY"
-    ],
-    [
-     "BITSTAMP:BTCUSD",
-     "Bitcoin"
-    ],
-    [
-     "BITSTAMP:ETHUSD",
-     "Ethereum"
+     "AMEX:GLD",
+     "Altın ETF"
     ]
    ]
   },
