@@ -1,0 +1,28 @@
+name: Yatırımcı portföyleri (13F)
+on:
+  schedule:
+    - cron: "23 5 * * 1"   # her Pazartesi 08:23 (TR); yeni 13F'ler çeyrek sonundan ~45 gün sonra gelir
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: veri-guncelleme
+  cancel-in-progress: false
+jobs:
+  f13:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 13F bildirimlerini oku
+        run: python scripts/update_13f.py
+      - name: Değişiklik varsa kaydet
+        run: |
+          git add data/yatirimcilar.json data/cusip_ticker.json
+          if git diff --cached --quiet; then echo "Değişiklik yok"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Yatırımcı portföyleri güncellendi"
+          git pull --rebase -q origin main && git push
