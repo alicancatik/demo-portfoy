@@ -5,7 +5,14 @@ Kullanım: python scripts/haftalik_ozet.py
 enstrümanların haftalık değişimi ve kaldıraçlı işlemler taraması.
 Not: Kaldıraçlı işlemler kasası yalnızca 5.000 TL başlangıç tutarıyla sayılır; işlem defteri kullanıcıya özeldir ve burada okunmaz.
 """
-import datetime as dt, json, os, subprocess
+import argparse, datetime as dt, json, os, subprocess
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--portfoy", help="portföy işlemleri JSON listesi (Supabase portfoy_islemleri.veri)")
+ap.add_argument("--kaldirac", help="kaldıraçlı işlem defteri JSON listesi (Supabase islemler.veri)")
+ARG = ap.parse_args()
+yukle = lambda f: json.load(open(f, encoding="utf-8")) if f and os.path.exists(f) else []
+PD, KD = yukle(ARG.portfoy), yukle(ARG.kaldirac)
 
 K = os.path.join(os.path.dirname(__file__), "..", "data")
 L = lambda f: json.load(open(os.path.join(K, f), encoding="utf-8"))
@@ -33,14 +40,33 @@ mev = lambda gun: mev_buyume(bas["tarih"], (D(bas["tarih"]) + dt.timedelta(days=
 
 D = lambda s: dt.date.fromisoformat(s)
 
-def deger(r):
-    gun = max(0, (D(r["tarih"]) - D(bas["tarih"])).days)
+MALIYET = {"mevduat": 0, "gold": 1, "usd": 0.2, "spy": 0.25, "qqq": 0.25, "btc": 0.5, "eth": 0.5, "nakit": 0}
+
+def birim(v, r):
+    return 1.0 if v == "nakit" else mev_buyume(bas["tarih"], r["tarih"]) if v == "mevduat" else tl(v, r)
+
+def kasa_kz(r, defter=True):
+    if not defter: return 0.0
+    return sum(t.get("net", 0) for t in KD if t.get("kapanis") and t["kapanis"]["tarih"] <= r["tarih"])
+
+def deger(r, defter=True):
+    """Uygulamadaki guncel() ile aynı: başlangıç birimleri + portföy işlemleri (r tarihine kadar)."""
     out = []
     for x in poz:
-        if x["varlik"] == "nakit": d = x["tutar_tl"]
-        elif x["varlik"] == "mevduat": d = x["tutar_tl"] * mev(gun)
-        else: d = x["tutar_tl"] * (1 - x["giris_maliyeti_pct"] / 100) / tl(x["varlik"], bas) * tl(x["varlik"], r)
-        out.append({**x, "deger": d})
+        adet = x["tutar_tl"] if x["varlik"] == "nakit" else x["tutar_tl"] * (1 - x["giris_maliyeti_pct"] / 100) / birim(x["varlik"], bas)
+        out.append({**x, "adet": adet, "yatirilan": x["tutar_tl"]})
+    satir = lambda v: next((y for y in out if y["varlik"] == v and not y.get("kaldirac")), None)
+    if defter:
+        for e in sorted((e for e in PD if not e.get("silindi") and e["tarih"] <= r["tarih"]), key=lambda e: e["tarih"]):
+            a, n = satir(e["varlik"]), satir("nakit")
+            if not a or not n: continue
+            if e["tur"] == "al":
+                n["adet"] -= e["tutar_tl"]; a["adet"] += (e["tutar_tl"] - e["maliyet_tl"]) / e["birim"]; a["yatirilan"] += e["tutar_tl"]; n["yatirilan"] -= e["tutar_tl"]
+            else:
+                once = a["adet"]; a["adet"] = max(0, a["adet"] - e["tutar_tl"] / e["birim"]); a["yatirilan"] *= (a["adet"] / once) if once else 0
+                n["adet"] += e["tutar_tl"] - e["maliyet_tl"]; n["yatirilan"] += e["tutar_tl"] - e["maliyet_tl"]
+    for y in out:
+        y["deger"] = y["adet"] * birim(y["varlik"], r) + (kasa_kz(r, defter) if y.get("kaldirac") else 0)
     return out
 
 son = fiyat[-1]
@@ -50,9 +76,10 @@ P1, P0 = deger(son), deger(once)
 top1, top0, tutar = sum(x["deger"] for x in P1), sum(x["deger"] for x in P0), sum(x["tutar_tl"] for x in poz)
 kovalar = []
 for k in ["Düşük risk", "Orta risk", "Yüksek risk", "Nakit rezerv"]:
-    a = sum(x["deger"] for x in P1 if x["kova"] == k); b = sum(x["deger"] for x in P0 if x["kova"] == k); t = sum(x["tutar_tl"] for x in poz if x["kova"] == k)
-    kovalar.append({"kova": k, "deger": round(a), "haftalik_pct": round((a / b - 1) * 100, 2), "baslangic_pct": round((a / t - 1) * 100, 2)})
-pozlar = [{"ad": x["ad"], "deger": round(x["deger"]), "haftalik_pct": round((x["deger"] / y["deger"] - 1) * 100, 2), "baslangic_pct": round((x["deger"] / x["tutar_tl"] - 1) * 100, 2)} for x, y in zip(P1, P0)]
+    a = sum(x["deger"] for x in P1 if x["kova"] == k); b = sum(x["deger"] for x in P0 if x["kova"] == k); t = sum(x["yatirilan"] for x in P1 if x["kova"] == k)
+    hedef = sum(x["tutar_tl"] for x in poz if x["kova"] == k)
+    kovalar.append({"kova": k, "deger": round(a), "pay_pct": round(a / top1 * 100, 1), "hedef_pct": round(hedef / tutar * 100, 1), "haftalik_pct": round((a / b - 1) * 100, 2) if b else None, "baslangic_pct": round((a / t - 1) * 100, 2) if t else None})
+pozlar = [{"ad": x["ad"], "deger": round(x["deger"]), "haftalik_pct": round((x["deger"] / y["deger"] - 1) * 100, 2) if y["deger"] else None, "maliyete_gore_pct": round((x["deger"] / x["yatirilan"] - 1) * 100, 2) if x["yatirilan"] > 1 else None} for x, y in zip(P1, P0)]
 
 # TÜFE: son açıklanan ayın aylık oranı ve başlangıçtan beri kabaca birikim (aylık oranın gün payı)
 son_tufe = tufe[-1]
@@ -71,13 +98,31 @@ for k, s in ohlc.items():
     if onceki: piyasa.append({"ad": ad.get(k, k), "son": b[-1][4], "tarih": b[-1][0], "haftalik_pct": round((b[-1][4] / onceki[-1][4] - 1) * 100, 2)})
 piyasa.append({"ad": "USD/TRY", "son": son["usdtry"], "tarih": son["tarih"], "haftalik_pct": round((son["usdtry"] / once["usdtry"] - 1) * 100, 2)})
 
+H1 = sum(x["deger"] for x in deger(son, defter=False))
+hafta_bas = (D(son["tarih"]) - dt.timedelta(days=6)).isoformat()
+pf_islem = [{k: e.get(k) for k in ("tarih", "tur", "ad", "tutar_tl", "vade", "gerekce")} for e in PD if not e.get("silindi")]
+kapanan = [t for t in KD if t.get("kapanis")]
+kald = {
+    "kasa_tl": round(5000 + sum(t.get("net", 0) for t in kapanan)),
+    "acik": [{k: t.get(k) for k in ("ad", "strateji", "yon", "giris", "stop", "hedef", "acilis")} for t in KD if t.get("durum") == "acik" and not t.get("kapanis")],
+    "bekleyen_emir": [{"ad": t.get("ad"), "strateji": t.get("strateji"), "emir_tarih": t.get("emir_tarih"), "bacaklar": t.get("bacaklar")} for t in KD if t.get("durum") == "bekliyor"],
+    "bu_hafta_kapanan": [{k: t.get(k) for k in ("ad", "strateji", "yon", "net", "R")} | {"sebep": t["kapanis"]["sebep"], "tarih": t["kapanis"]["tarih"]} for t in kapanan if t["kapanis"]["tarih"] >= hafta_bas],
+    "toplam": {"islem": len(kapanan), "net_tl": round(sum(t.get("net", 0) for t in kapanan)), "kazanan": sum(1 for t in kapanan if t.get("net", 0) > 0),
+               "ort_R": round(sum(t.get("R", 0) for t in kapanan) / len(kapanan), 2) if kapanan else None},
+    "strateji": {s_: {"islem": len(L_), "net_tl": round(sum(t.get("net", 0) for t in L_)), "ort_R": round(sum(t.get("R", 0) for t in L_) / len(L_), 2) if L_ else None}
+                 for s_, L_ in ((s_, [t for t in kapanan if t.get("strateji") == s_]) for s_ in "ABC")},
+    "dolmayan_emir": sum(1 for t in KD if t.get("durum") == "iptal"),
+}
+
 try:
     tarama = json.loads(subprocess.run(["node", os.path.join(os.path.dirname(__file__), "tarama.js")], capture_output=True, text=True, timeout=60).stdout)
 except Exception as e:
     tarama = {"hata": str(e)}
 
 print(json.dumps({
-    "not": "Rakamlar başlangıç dağılımına (hiç dokunulmamış portföy) göredir; kullanıcının portföy alım/satımları ve kaldıraçlı işlemleri kişiye özel defterdedir, burada görünmez. Raporda bunu belirt.",
+    "defter_okundu": {"portfoy_islemi": len(PD), "kaldirac_kaydi": len(KD)},
+    "dokunulmasaydi": {"deger": round(H1), "islem_katkisi_tl": round(top1 - H1)},
+    "portfoy_islemleri": pf_islem, "kaldirac": kald,
     "son_kapanis": son["tarih"], "karsilastirma_tarihi": once["tarih"], "baslangic": bas["tarih"],
     "portfoy": {"deger": round(top1), "haftalik_tl": round(top1 - top0), "haftalik_pct": round((top1 / top0 - 1) * 100, 2),
                 "baslangic_tl": round(top1 - tutar), "baslangic_pct": round((top1 / tutar - 1) * 100, 2)},
