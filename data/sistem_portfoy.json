@@ -1,0 +1,55 @@
+{
+ "aciklama": "Ana portföyde sistemli orta/uzun vade trend takibi. Bütün fiyatlar TL'ye çevrilip TL mevduat endeksine bölünür: trend 'mevduatı geçiyor mu' sorusunu ölçer. Orta vade 4 saatlik, uzun vade günlük grafik; ikisinde de temel puan (vade_sinyal.json, teknik hariç) gerekir. Süre sınırı yok; teknik veya temel bozulunca çıkış önerilir.",
+ "varliklar": {
+  "gold": {
+   "ad": "Altın",
+   "yahoo": "GC=F",
+   "usd": true
+  },
+  "usd": {
+   "ad": "Dolar",
+   "yahoo": "USDTRY=X",
+   "usd": false
+  },
+  "spy": {
+   "ad": "S&P 500 ETF",
+   "yahoo": "SPY",
+   "usd": true
+  },
+  "qqq": {
+   "ad": "Nasdaq 100 ETF",
+   "yahoo": "QQQ",
+   "usd": true
+  },
+  "btc": {
+   "ad": "Bitcoin",
+   "yahoo": "BTC-USD",
+   "usd": true
+  },
+  "eth": {
+   "ad": "Ethereum",
+   "yahoo": "ETH-USD",
+   "usd": true
+  },
+  "bist": {
+   "ad": "BIST 100",
+   "yahoo": "XU100.IS",
+   "usd": false
+  }
+ },
+ "kur": "USDTRY=X",
+ "orta": {
+  "grafik": "4 saatlik",
+  "tutar_tl": 5000,
+  "giris_temel": 0.25,
+  "cikis_temel": -0.25,
+  "cikis_mum": 2
+ },
+ "uzun": {
+  "grafik": "günlük",
+  "tutar_tl": 7500,
+  "giris_temel": 0.25,
+  "cikis_temel": -0.25,
+  "cikis_mum": 3
+ }
+}

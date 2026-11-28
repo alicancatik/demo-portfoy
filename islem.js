@@ -124,45 +124,58 @@ const KD = (() => {
   const gunFark = (a, b) => Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 864e5));
   function sonuc(t, cikis, tarih) {
     const brut = t.yon * (cikis - t.giris) / t.giris * t.notional;
-    const tasima = t.notional * t.tasima_yillik / 100 * gunFark(t.acilis, tarih) / 365;
+    const gun = Math.max(0, (Date.parse(tarih) - Date.parse(t.acilis)) / 864e5); // saatlik işlemlerde kesirli gün
+    const tasima = t.notional * t.tasima_yillik / 100 * gun / 365;
     const net = brut - t.spread_tl - tasima;
     return { brut, tasima, net, R: net / t.risk };
   }
 
   // ---------- Bekleyen emir: ilk geçerli mumda tetik görüldü mü? Emir tek mum geçerlidir. ----------
   // Emir, sinyal mumundan sonraki ilk işlem gününün mumunda geçerlidir (gecerli_mum). Eski kayıtlar: sabah/akşam kuralı.
+  // Saatlik emirler: gecerli_mum ile gecerli_son arasındaki mumlarda (ikisi dahil) geçerlidir.
   function dolum(t, X) {
-    const i = X.d.findIndex((d) => (t.gecerli_mum ? d >= t.gecerli_mum : t.sabah ? d >= t.emir_tarih : d > t.emir_tarih));
+    const bas = t.gecerli_mum, son = t.gecerli_son || t.gecerli_mum;
+    let i = X.d.findIndex((d) => (bas ? d >= bas : t.sabah ? d >= t.emir_tarih : d > t.emir_tarih));
     if (i < 0) return null;
-    const o = X.o[i], h = X.h[i], l = X.l[i];
-    const vur = t.bacaklar.map((b) => (b.yon === 1 ? (h >= b.tetik ? { b, fiyat: Math.max(b.tetik, o) } : null) : (l <= b.tetik ? { b, fiyat: Math.min(b.tetik, o) } : null))).filter(Boolean);
-    if (!vur.length) return { iptal: { tarih: X.d[i] } };
-    vur.sort((a, c) => Math.abs(a.fiyat - o) - Math.abs(c.fiyat - o)); // iki yön de tetiklendiyse açılışa yakın olan önce dolmuş sayılır
-    return { dolum: { tarih: X.d[i], fiyat: vur[0].fiyat, bacak: vur[0].b, bosluk: vur[0].fiyat !== vur[0].b.tetik } };
+    const ilk = i;
+    for (; i < X.L && (!son || X.d[i] <= son); i++) {
+      const o = X.o[i], h = X.h[i], l = X.l[i];
+      const vur = t.bacaklar.map((b) => (b.yon === 1 ? (h >= b.tetik ? { b, fiyat: Math.max(b.tetik, o) } : null) : (l <= b.tetik ? { b, fiyat: Math.min(b.tetik, o) } : null))).filter(Boolean);
+      if (vur.length) {
+        vur.sort((a, c) => Math.abs(a.fiyat - o) - Math.abs(c.fiyat - o)); // iki yön de tetiklendiyse açılışa yakın olan önce dolmuş sayılır
+        return { dolum: { tarih: X.d[i], fiyat: vur[0].fiyat, bacak: vur[0].b, bosluk: vur[0].fiyat !== vur[0].b.tetik } };
+      }
+      if (!son) break;
+    }
+    // Geçerlilik bitti mi? (son geçerli mumdan sonrası verideyse ya da son mum geçerlilik sonuna ulaştıysa)
+    const sonMum = i - 1 >= ilk ? X.d[i - 1] : X.d[ilk];
+    if (!son || i < X.L || sonMum >= son) return { iptal: { tarih: sonMum } };
+    return null;
   }
 
   // ---------- Açık işlemi takip: stop, hedef, başa baş, karşı uç, zaman (stop ve hedef sabit fiyatlı emirlerdir) ----------
   function yonet(t, X, K) {
-    const S = K.stratejiler[t.strateji]; const y = t.yon;
+    const S = K.stratejiler[t.strateji] || {}; const y = t.yon;
+    const cikis = S.cikis || { A: 'hedef', B: 'orta_bant', C: 'karsi_uc' }[t.strateji] || 'hedef';
     let i0 = X.d.findIndex((d) => (t.dolum ? d >= t.acilis : d > t.acilis)); if (i0 < 0) i0 = X.L;
     let stop = t.stop, basabas = false; const R1 = Math.abs(t.giris - t.stop);
     for (let i = i0; i < X.L; i++) {
       const tut = i - i0 + 1, lo = X.l[i], hi = X.h[i], op = X.o[i], cl = X.c[i];
       const ilkMum = !!t.dolum && i === i0; // dolum mumunda gün içi sıra bilinmez: yalnız kapanış stop/hedef ötesindeyse say
       let efStop = stop;
-      if (t.strateji === 'C' && i >= 10 && !ilkMum) { const uc = y === 1 ? enDusuk(X.l, i - 10, i - 1) : enYuksek(X.h, i - 10, i - 1); efStop = y === 1 ? Math.max(stop, uc) : Math.min(stop, uc); }
+      if (cikis === 'karsi_uc' && i >= 10 && !ilkMum) { const uc = y === 1 ? enDusuk(X.l, i - 10, i - 1) : enYuksek(X.h, i - 10, i - 1); efStop = y === 1 ? Math.max(stop, uc) : Math.min(stop, uc); }
       const sebepStop = efStop !== stop ? '10 günlük karşı uç' : basabas ? 'başa baş stop' : 'stop';
       if (ilkMum) {
         if (y === 1 ? cl <= efStop : cl >= efStop) return { kapat: { tarih: X.d[i], fiyat: efStop, sebep: 'stop (dolum günü)' } };
-        if (t.strateji === 'A' && t.hedef && (y === 1 ? cl >= t.hedef : cl <= t.hedef)) return { kapat: { tarih: X.d[i], fiyat: t.hedef, sebep: 'hedef (2R)' } };
+        if (cikis === 'hedef' && t.hedef && (y === 1 ? cl >= t.hedef : cl <= t.hedef)) return { kapat: { tarih: X.d[i], fiyat: t.hedef, sebep: 'hedef' } };
       } else {
         if (y === 1 ? op <= efStop : op >= efStop) return { kapat: { tarih: X.d[i], fiyat: op, sebep: sebepStop + ' (boşlukla açılış)' } };
         if (y === 1 ? lo <= efStop : hi >= efStop) return { kapat: { tarih: X.d[i], fiyat: efStop, sebep: sebepStop } };
-        if (t.strateji === 'A' && t.hedef && (y === 1 ? hi >= t.hedef : lo <= t.hedef)) return { kapat: { tarih: X.d[i], fiyat: y === 1 ? Math.max(t.hedef, op) : Math.min(t.hedef, op), sebep: 'hedef (2R)' } };
-        if (t.strateji === 'B' && X.s20[i - 1] !== null) { const m = X.s20[i - 1]; if (y === 1 ? hi >= m : lo <= m) return { kapat: { tarih: X.d[i], fiyat: y === 1 ? Math.max(m, op) : Math.min(m, op), sebep: 'orta bant' } }; }
+        if (cikis === 'hedef' && t.hedef && (y === 1 ? hi >= t.hedef : lo <= t.hedef)) return { kapat: { tarih: X.d[i], fiyat: y === 1 ? Math.max(t.hedef, op) : Math.min(t.hedef, op), sebep: 'hedef' } };
+        if (cikis === 'orta_bant' && X.s20[i - 1] !== null) { const m = X.s20[i - 1]; if (y === 1 ? hi >= m : lo <= m) return { kapat: { tarih: X.d[i], fiyat: y === 1 ? Math.max(m, op) : Math.min(m, op), sebep: 'orta bant' } }; }
       }
-      if (t.strateji === 'A' && !basabas && (y === 1 ? (ilkMum ? cl : hi) >= t.giris + R1 * S.basabas_r : (ilkMum ? cl : lo) <= t.giris - R1 * S.basabas_r)) { basabas = true; stop = t.giris; }
-      if (tut >= S.zaman_gun) return { kapat: { tarih: X.d[i], fiyat: cl, sebep: `zaman stopu (${S.zaman_gun} gün)` } };
+      if (S.basabas_r && !basabas && (y === 1 ? (ilkMum ? cl : hi) >= t.giris + R1 * S.basabas_r : (ilkMum ? cl : lo) <= t.giris - R1 * S.basabas_r)) { basabas = true; stop = t.giris; }
+      if (S.zaman_gun && tut >= S.zaman_gun) return { kapat: { tarih: X.d[i], fiyat: cl, sebep: `zaman stopu (${S.zaman_gun} mum)` } };
     }
     const son = X.L - 1, tut = Math.max(0, X.L - i0);
     return { acik: { fiyat: X.c[son], tarih: X.d[son], stop, basabas, tutulan: tut, kalan: S.zaman_gun - tut } };
