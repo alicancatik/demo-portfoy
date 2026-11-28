@@ -171,7 +171,7 @@ const KD = (() => {
   // ---------- Frenler ----------
   function frenler(defter, bugun, K, olaylar, yuksekKova) {
     const k = K.kurallar, kapanan = defter.filter((t) => t.kapanis).sort((a, b) => (a.kapanis.tarih < b.kapanis.tarih ? -1 : 1));
-    const acik = defter.filter((t) => !t.kapanis && t.durum !== 'iptal');
+    const acik = defter.filter((t) => !t.kapanis && t.durum !== 'iptal' && t.durum !== 'bekliyor');
     const bd = new Date(bugun + 'T00:00:00Z'), pzt = new Date(bd); pzt.setUTCDate(bd.getUTCDate() - ((bd.getUTCDay() + 6) % 7));
     const pztS = pzt.toISOString().slice(0, 10);
     const haftaKZ = kapanan.filter((t) => t.kapanis.tarih >= pztS).reduce((s, t) => s + t.net, 0);
@@ -187,14 +187,13 @@ const KD = (() => {
     const yarin = new Date(bd); yarin.setUTCDate(bd.getUTCDate() + 1); const yarinS = yarin.toISOString().slice(0, 10);
     const olay = (olaylar || []).filter((e) => e.onem === 3 && e.tarih === yarinS);
     if (olay.length) F.push({ tur: 'dur', metin: `Yarın ●●● olay: ${olay.map((e) => e.baslik).join(', ')}. Bu akşam yeni işlem yok.` });
-    if (acik.length >= k.max_acik) F.push({ tur: 'dolu', metin: `${acik.length} açık işlem veya bekleyen emir var (en fazla ${k.max_acik}).` });
-    return { liste: F, haftaKZ, acik: acik.length, yeniIslem: !F.some((f) => f.tur !== 'bilgi') };
+    if (acik.length >= k.max_acik) F.push({ tur: 'dolu', metin: `${acik.length} açık işlem var (en fazla ${k.max_acik}). Emir verebilirsin, ama bir işlem kapanmadan tetiklenen emir aktive edilmez.` });
+    return { liste: F, haftaKZ, acik: acik.length, yeniIslem: !F.some((f) => f.tur === 'dur' || f.tur === 'bitti') };
   }
 
-  // Aynı akşam yer sayısından fazla sinyal varsa ADX'i yüksek olan seçilir.
-  function sec(sinyaller, acikKodlar, yer) {
-    const uygun = sinyaller.filter((s) => !acikKodlar.includes(s.kod)).sort((a, b) => b.adx - a.adx);
-    return { secilen: uygun.slice(0, Math.max(0, yer)).map((s) => s.kod), elenen: uygun.slice(Math.max(0, yer)).map((s) => s.kod) };
+  // Emir sayısı sınırsız; bir enstrümanda aynı anda tek emir/işlem. Yer sınırı dolum anında uygulanır.
+  function sec(sinyaller, doluKodlar) {
+    return { secilen: sinyaller.filter((s) => !doluKodlar.includes(s.kod)).map((s) => s.kod) };
   }
 
   function degerlendir(defter) {
@@ -363,7 +362,7 @@ if (typeof document !== 'undefined') {
     const kaydet = E('button', 'primary', 'Emri ver'); kaydet.type = 'button';
     kaydet.onclick = () => {
       const L0 = hesap(); if (!L0) return;
-      const t = { id: Date.now().toString(36), kod, ad: ins.ad, strateji: e.strateji, durum: 'bekliyor', emir_tarih: trBugun(), sabah, sinyal_tarih: tarih,
+      const t = { id: Date.now().toString(36), kod, ad: ins.ad, strateji: e.strateji, adx: e.adx, durum: 'bekliyor', emir_tarih: trBugun(), sabah, sinyal_tarih: tarih,
         bacaklar: L0.map(({ yon, tetik, stop, hedef, notional, risk, spread_tl, tasima_yillik }) => ({ yon, tetik, stop, hedef, notional, risk, spread_tl, tasima_yillik })),
         gerekce: e.gerekce, not: f.querySelector('[name=not]').value.trim(), degisti: simdi() };
       const L = defterOku(); L.push(t); defterYaz(L); sheetKapat(); ciz(); bulutYaz(t);
@@ -413,18 +412,28 @@ if (typeof document !== 'undefined') {
   // ---------- Çizim ----------
   // Bekleyen emirleri mumlarla karşılaştır: dolduysa işleme çevir, dolmadıysa süresini bitir.
   function emirleriIsle() {
-    const L = defterOku(); let degisti = false; const yaz = [];
+    const L = defterOku(); const yaz = [];
+    // Açık işlemlerin kapanış günü: deftere işlendiyse o gün, işlenmediyse kuralın gösterdiği gün
+    const kapanisGunu = (t) => t.kapanis?.tarih ?? (X[t.kod] ? KD.yonet(t, X[t.kod], K).kapat?.tarih : undefined);
+    const acikSayisi = (gun) => L.filter((t) => t.durum !== 'bekliyor' && t.durum !== 'iptal' && t.acilis && t.acilis <= gun && !((kapanisGunu(t) ?? '9999') < gun)).length;
+    const adaylar = [];
     for (const t of L) {
       if (t.durum !== 'bekliyor' || !X[t.kod]) continue;
-      const r = KD.dolum(t, X[t.kod]); if (!r) continue;
-      if (r.iptal) { t.durum = 'iptal'; t.iptal = { tarih: r.iptal.tarih, sebep: 'süresi doldu (tetik gelmedi)' }; }
+      const r = KD.dolum(t, X[t.kod]); if (r) adaylar.push({ t, r });
+    }
+    // Aynı gün birden çok emir tetiklenirse ADX'i yüksek olan önce aktive edilir
+    adaylar.sort((x, y) => ((x.r.dolum?.tarih || x.r.iptal.tarih) < (y.r.dolum?.tarih || y.r.iptal.tarih) ? -1 : (x.r.dolum?.tarih || x.r.iptal.tarih) > (y.r.dolum?.tarih || y.r.iptal.tarih) ? 1 : (y.t.adx || 0) - (x.t.adx || 0)));
+    for (const { t, r } of adaylar) {
+      if (r.iptal) t.iptal = { tarih: r.iptal.tarih, sebep: 'süresi doldu (tetik gelmedi)' };
+      else if (acikSayisi(r.dolum.tarih) >= K.kurallar.max_acik) t.iptal = { tarih: r.dolum.tarih, sebep: `tetiklendi ama ${K.kurallar.max_acik} açık işlem vardı; aktive edilmedi` };
       else {
         const b = r.dolum.bacak, risk = b.notional * Math.abs(r.dolum.fiyat - b.stop) / r.dolum.fiyat;
         Object.assign(t, { durum: 'acik', yon: b.yon, giris: r.dolum.fiyat, stop: b.stop, hedef: b.hedef, acilis: r.dolum.tarih, dolum: { tarih: r.dolum.tarih, fiyat: r.dolum.fiyat, bosluk: r.dolum.bosluk }, notional: b.notional, risk, spread_tl: b.spread_tl, tasima_yillik: b.tasima_yillik });
       }
-      t.degisti = simdi(); degisti = true; yaz.push(t);
+      if (t.iptal) t.durum = 'iptal';
+      t.degisti = simdi(); yaz.push(t);
     }
-    if (degisti) { defterYaz(L); yaz.forEach((t) => bulutYaz(t)); }
+    if (yaz.length) { defterYaz(L); yaz.forEach((t) => bulutYaz(t)); }
   }
   const gecerliMum = (t) => { const d = new Date(t.emir_tarih + 'T12:00:00Z'); if (!t.sabah) { const kripto = insBul(t.kod)?.tip === 'kripto'; do { d.setUTCDate(d.getUTCDate() + 1); } while (!kripto && [0, 6].includes(d.getUTCDay())); } return d.toISOString().slice(0, 10); };
   const seviyeMetni = (b, ins) => `${b.yon === 1 ? 'Buy Stop' : 'Sell Stop'} ${fiyatYaz(b.tetik, ins)} · SL ${fiyatYaz(b.stop, ins)}` + (b.hedef ? ` · TP ${fiyatYaz(b.hedef, ins)}` : '');
@@ -440,7 +449,7 @@ if (typeof document !== 'undefined') {
     // özet
     $('#i-kasa').textContent = tl(kasa);
     const kz = $('#i-kasa-kz'); kz.textContent = tlS(kasa - K.kasa_tl) + ' kapanan işlemler'; renk(kz, kasa - K.kasa_tl);
-    $('#i-acik-sayi').textContent = `${aktif.length}/${K.kurallar.max_acik}`;
+    $('#i-acik-sayi').textContent = `${acik.length}/${K.kurallar.max_acik}` + (bekleyen.length ? ` · ${bekleyen.length} emir` : '');
     const hk = $('#i-hafta'); hk.textContent = tlS(FR.haftaKZ); renk(hk, FR.haftaKZ);
     const fr = $('#i-fren'); fr.replaceChildren();
     if (FR.yeniIslem) fr.append(E('span', 'fren ok', 'Yeni emir verilebilir'));
@@ -449,8 +458,7 @@ if (typeof document !== 'undefined') {
     // tarama
     const satirlar = K.enstrumanlar.map((ins) => { const Xi = X[ins.kod]; const s = Xi && Xi.L ? KD.tara(Xi, K) : { rejim: null, durum: 'Veri yok', adx: null }; return { ins, s }; });
     const emirler = satirlar.filter((r) => r.s.emir).map((r) => ({ kod: r.ins.kod, adx: r.s.adx }));
-    const yer = FR.yeniIslem ? K.kurallar.max_acik - aktif.length : 0;
-    const SC = KD.sec(emirler, aktif.map((t) => t.kod), yer);
+    const SC = KD.sec(emirler, aktif.map((t) => t.kod));
     const sonTarih = satirlar.map((r) => r.s.tarih).filter(Boolean).sort().pop();
     $('#i-veri').textContent = sonTarih ? `Son tamamlanan günlük mumlar (${tarihK(sonTarih)}) · Kontrol saati 21:00–23:00 · Emirler bir sonraki işlem günü için` : 'Günlük mum verisi henüz yok; ilk otomatik güncellemeden sonra dolacak.';
 
@@ -465,9 +473,10 @@ if (typeof document !== 'undefined') {
       kutu('Son kapanış', fiyatYaz(r.s.kapanis, ins)); kutu('Tetiğe uzaklık', e.bacaklar.map((b) => '%' + Math.abs((b.tetik / r.s.kapanis - 1) * 100).toLocaleString('tr-TR', { maximumFractionDigits: 2 })).join(' / '));
       kutu('Büyüklük', b0 ? tl(b0.notional) : '—'); kutu('Risk', b0 ? tl(b0.risk) : '—'); const tg = b0 ? b0.notional * b0.tasima_yillik / 100 / 365 : null; kutu('Taşıma/gün', tg === null ? '—' : (tg < 0 ? 'gelir ' : '') + Math.abs(tg).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' TL');
       kart.append(dl, E('p', 'small', e.gerekce));
-      const durum = SC.secilen.includes(ins.kod) ? null : aktif.some((t) => t.kod === ins.kod) ? 'Bu enstrümanda zaten açık işlem veya bekleyen emir var.' : !FR.yeniIslem ? 'Fren devrede: bu akşam yeni emir yok.' : 'Yer yok: aynı akşam ADX\'i daha yüksek emir seçildi.';
+      const durum = !FR.yeniIslem ? 'Fren devrede: bu akşam yeni emir yok.' : !SC.secilen.includes(ins.kod) ? 'Bu enstrümanda zaten açık işlem veya bekleyen emir var.' : null;
+      if (!durum && acik.length >= K.kurallar.max_acik) kart.append(E('p', 'small uyari-metin', `Şu an ${acik.length} açık işlem var: emir tetiklense bile o gün yer yoksa aktive edilmez.`));
       if (durum) kart.append(E('p', 'small muted', durum));
-      else { const btn = E('button', 'primary', 'Emri ver'); btn.type = 'button'; btn.onclick = () => emirForm(ins.kod, e, r.s.tarih); kart.append(btn); }
+      else { const btn = E('button', 'primary', 'Emri ver'); btn.type = 'button'; btn.onclick = () => emirForm(ins.kod, { ...e, adx: r.s.adx }, r.s.tarih); kart.append(btn); }
       kartlar.append(kart);
     }
     if (!emirler.length) kartlar.append(E('p', 'muted small', sonTarih ? 'Bu akşam kurallara uyan emir yok. İşlem açmamak da sistemin parçası.' : ''));
@@ -515,7 +524,8 @@ if (typeof document !== 'undefined') {
     const kp = $('#i-kapanan'); kp.replaceChildren();
     const kapanan = defter.filter((t) => t.kapanis).sort((a, b) => (a.kapanis.tarih < b.kapanis.tarih ? 1 : -1));
     $('#i-kapanan-wrap').hidden = !kapanan.length; $('#i-kapanan-bos').hidden = !!kapanan.length;
-    const iptalN = defter.filter((t) => t.durum === 'iptal').length; $('#i-iptal').textContent = iptalN ? `${iptalN} emir dolmadan süresi doldu veya iptal edildi; bunlar sonuçlara girmez.` : '';
+    const iptalN = defter.filter((t) => t.durum === 'iptal').length; const yerYok = defter.filter((t) => t.durum === 'iptal' && /aktive edilmedi/.test(t.iptal?.sebep || '')).length;
+    $('#i-iptal').textContent = iptalN ? `Sonuçlara girmeyen emirler: ` + [iptalN - yerYok ? `${iptalN - yerYok} tanesinde tetik gelmedi veya elle iptal edildi` : '', yerYok ? `${yerYok} tanesi tetiklendi ama yer olmadığı için aktive edilmedi` : ''].filter(Boolean).join(', ') + '.' : '';
     for (const t of kapanan) {
       const tr = E('tr'); const a = E('td'); a.append(E('span', '', `${t.ad} ${t.yon === 1 ? '↑' : '↓'}`), E('span', 'k', `${t.strateji} · ${tarihK(t.acilis)}–${tarihK(t.kapanis.tarih)} · ${t.kapanis.sebep}`));
       const n = E('td', 'num'); n.append(E('span', '', tlS(t.net)), E('span', 'k', `spread ${Math.round(t.spread_tl)} · taşıma ${Math.round(t.tasima_tl || 0)}`)); renk(n, t.net);
