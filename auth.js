@@ -75,7 +75,8 @@
     yoklama = setInterval(async () => { if (await onayliMi()) { clearInterval(yoklama); localStorage.removeItem(ONAY_ANAHTAR); ac(session); } }, 3000);
   }
 
-  // 1. adım şifre; 2. adım e-postaya gelen bağlantıyla onay (bağlantı herhangi bir cihazda açılabilir)
+  // 1. adım şifre; 2. adım e-postaya gelen 6 haneli kod
+  let bekleyenEposta = '', bekleyenIstek = '';
   async function sifreAdimi() {
     const email = $g('#g-email').value.trim().toLowerCase(), sifre = $g('#g-sifre').value;
     if (!email || !sifre) return mesaj('E-posta ve şifreyi yaz.', true);
@@ -83,13 +84,22 @@
     const r1 = await sb.auth.signInWithPassword({ email, password: sifre });
     if (r1.error) return mesaj(mesajCevir(r1.error), true);
     const r2 = await sb.rpc('onay_iste', { cihaz: cihazAdi() });
-    if (r2.error) { await sb.auth.signOut({ scope: 'local' }); return mesaj(mesajCevir(r2.error), true); }
-    const istek = r2.data; localStorage.setItem(ONAY_ANAHTAR, istek);
-    const r3 = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname + '?onay=' + istek } });
-    if (r3.error) { await sb.auth.signOut({ scope: 'local' }); localStorage.removeItem(ONAY_ANAHTAR); return mesaj(mesajCevir(r3.error), true); }
-    $g('#g-sifre').value = '';
-    kutuGoster('kod'); $g('#g-kod-bilgi').textContent = `${email} adresine bir onay e-postası gönderildi. İçindeki "Sign in" bağlantısına bas (telefonda, bilgisayarda, fark etmez). Onaylanınca bu ekran kendiliğinden açılacak. Bağlantı 15 dakika geçerli.`;
-    bekle(r1.data.session);
+    await sb.auth.signOut({ scope: 'local' });
+    if (r2.error) return mesaj(mesajCevir(r2.error), true);
+    const r3 = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+    if (r3.error) return mesaj(mesajCevir(r3.error), true);
+    bekleyenEposta = email; bekleyenIstek = r2.data; $g('#g-sifre').value = '';
+    kutuGoster('kod'); $g('#g-kod-bilgi').textContent = `${email} adresine 6 haneli bir kod gönderildi. 15 dakika içinde gir.`; $g('#g-kodu').focus();
+  }
+  async function kodAdimi() {
+    const token = $g('#g-kodu').value.replace(/\D/g, '');
+    if (token.length < 6) return mesaj('E-postadaki 6 haneli kodu yaz.', true);
+    mesaj('Doğrulanıyor…');
+    const r1 = await sb.auth.verifyOtp({ email: bekleyenEposta, token, type: 'email' });
+    if (r1.error) return mesaj(mesajCevir(r1.error), true);
+    const r2 = await sb.rpc('onay_ver', { istek: bekleyenIstek, bu_oturum: true });
+    if (r2.error) { await sb.auth.signOut({ scope: 'local' }); kutuGoster('giris'); return mesaj(/süresi doldu|bulunamadı/.test(r2.error.message) ? 'Süre doldu; şifreyle baştan gir.' : mesajCevir(r2.error), true); }
+    $g('#g-kodu').value = ''; ac(r1.data.session);
   }
   async function kayit() {
     const email = $g('#k-email').value.trim().toLowerCase(), s1 = $g('#k-sifre').value, s2 = $g('#k-sifre2').value;
@@ -136,7 +146,8 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     $g('#g-devam').onclick = sifreAdimi; $g('#g-sifre').addEventListener('keydown', (e) => { if (e.key === 'Enter') sifreAdimi(); });
-    $g('#g-tekrar').onclick = async () => { clearInterval(yoklama); localStorage.removeItem(ONAY_ANAHTAR); await sb.auth.signOut({ scope: 'local' }); kutuGoster('giris'); mesaj('Şifreni tekrar gir; yeni onay e-postası gönderilecek.'); };
+    $g('#g-dogrula').onclick = kodAdimi; $g('#g-kodu').addEventListener('keydown', (e) => { if (e.key === 'Enter') kodAdimi(); });
+    $g('#g-tekrar').onclick = async () => { kutuGoster('giris'); $g('#g-email').value = bekleyenEposta; mesaj('Güvenlik için şifreni tekrar gir; yeni kod gönderilecek.'); };
     $g('#g-kayit-ac').onclick = () => kutuGoster('kayit'); $g('#g-kayit-geri').onclick = () => kutuGoster('giris');
     $g('#k-olustur').onclick = kayit;
     $g('#cihaz-yenile').onclick = cihazlariCiz; $g('#cihaz-digerleri').onclick = digerleriniKapat; $g('#cikis-yap').onclick = cikis;
