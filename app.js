@@ -32,6 +32,7 @@ function guncel(D) {
     if (x.varlik === 'nakit') d = x.tutar_tl;
     else if (x.varlik === 'mevduat') d = x.tutar_tl * mevduatCarpan(p.mevduat_net_yillik, gun);
     else d = net / fiyatTL(x.varlik, bas) * fiyatTL(x.varlik, son);
+    if (x.kaldirac && typeof window !== 'undefined' && window.kasaKZ) d += window.kasaKZ();
     d = Math.round(d);
     return { ...x, deger: d, kar: d - x.tutar_tl, kar_pct: r1((d / x.tutar_tl - 1) * 100) };
   });
@@ -526,6 +527,7 @@ function git(ad) {
   window.scrollTo(0, 0);
   if (ad === 'portfoy' && window._D) cizGrafik(backtest(window._D, pencere).seri);
   if (ad === 'piyasa') piyasaBaslat().catch(() => {});
+  if (ad === 'islem' && window.islemBaslat) islemBaslat().catch((e) => { $('#i-veri').textContent = 'Yüklenemedi: ' + e.message; });
 }
 
 async function yukle() {
@@ -549,7 +551,7 @@ async function yukle() {
 document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => git(b.dataset.go)));
 
 // ---------- Başlık: ayarlar, yenile, ana ekran ipucu ----------
-const SURUM = 'v10';
+const SURUM = 'v11';
 function ayarAc(ac) { $('#ayarlar').hidden = !ac; document.body.style.overflow = ac ? 'hidden' : ''; }
 $('#ayar-btn').onclick = () => ayarAc(true);
 $('#durum-pil').onclick = () => ayarAc(true);
@@ -570,8 +572,8 @@ $('#surum').textContent = `Sürüm ${SURUM} · Yatırım tavsiyesi değildir; t�
 })();
 const tvSembol = new URLSearchParams(location.search).get('tvwidgetsymbol');
 if (tvSembol) { history.replaceState(null, '', location.pathname + '#piyasa'); setTimeout(() => piyasaBaslat(tvSembol).catch(() => {}), 0); }
-window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['portfoy', 'analiz', 'piyasa', 'sohbet'].includes(h)) git(h); });
-git(['portfoy', 'analiz', 'piyasa', 'sohbet'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'portfoy');
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['portfoy', 'analiz', 'piyasa', 'islem', 'sohbet'].includes(h)) git(h); });
+git(['portfoy', 'analiz', 'piyasa', 'islem', 'sohbet'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'portfoy');
 yukle().catch((e) => { $('#top-sub').textContent = 'Veri yüklenemedi: ' + e.message; });
 if ('serviceWorker' in navigator) {
   // Yeni sürüm devreye girince sayfayı bir kez yenile, böylece güncelleme hemen görünür.

@@ -1,0 +1,47 @@
+{
+  "baslangic": "2026-11-30",
+  "degerlendirme_ay": 3,
+  "kasa_tl": 5000,
+  "kurallar": {
+    "risk_tl": 50,
+    "buyukluk_tavan_tl": 25000,
+    "max_acik": 2,
+    "haftalik_zarar_tl": 150,
+    "ust_uste_kayip": 4,
+    "mola_gun": 7,
+    "kural_degisikligi_min_islem": 20,
+    "strateji_yargi_min_islem": 15,
+    "deney_bitis_kova_tl": 7500
+  },
+  "stratejiler": {
+    "A": { "ad": "Trend takibi", "stop_atr": 1.5, "hedef_r": 2, "basabas_r": 1, "zaman_gun": 15 },
+    "B": { "ad": "Ortalamaya dönüş", "stop_atr": 1, "zaman_gun": 5 },
+    "C": { "ad": "Kırılım", "stop_atr": 2, "cikis_gun": 10, "zaman_gun": 20 }
+  },
+  "enstrumanlar": [
+    { "kod": "EURUSD", "ad": "EUR/USD", "tip": "fx", "baz": "EUR", "kotasyon": "USD", "spread": 0.0001, "ondalik": 5, "tv": "FX:EURUSD" },
+    { "kod": "GBPUSD", "ad": "GBP/USD", "tip": "fx", "baz": "GBP", "kotasyon": "USD", "spread": 0.00015, "ondalik": 5, "tv": "FX:GBPUSD" },
+    { "kod": "USDJPY", "ad": "USD/JPY", "tip": "fx", "baz": "USD", "kotasyon": "JPY", "spread": 0.01, "ondalik": 3, "tv": "FX:USDJPY" },
+    { "kod": "AUDUSD", "ad": "AUD/USD", "tip": "fx", "baz": "AUD", "kotasyon": "USD", "spread": 0.00012, "ondalik": 5, "tv": "FX:AUDUSD" },
+    { "kod": "USDCAD", "ad": "USD/CAD", "tip": "fx", "baz": "USD", "kotasyon": "CAD", "spread": 0.00015, "ondalik": 5, "tv": "FX:USDCAD" },
+    { "kod": "EURGBP", "ad": "EUR/GBP", "tip": "fx", "baz": "EUR", "kotasyon": "GBP", "spread": 0.00012, "ondalik": 5, "tv": "FX:EURGBP" },
+    { "kod": "GLD", "ad": "Altın", "veri": "GLD", "tip": "emtia", "para": "USD", "spread_pct": 0.01, "ondalik": 2, "tv": "AMEX:GLD" },
+    { "kod": "SPY", "ad": "S&P 500", "veri": "SPY", "tip": "endeks", "para": "USD", "spread_pct": 0.008, "ondalik": 2, "tv": "AMEX:SPY" },
+    { "kod": "QQQ", "ad": "Nasdaq 100", "veri": "QQQ", "tip": "endeks", "para": "USD", "spread_pct": 0.006, "ondalik": 2, "tv": "NASDAQ:QQQ" },
+    { "kod": "EWG", "ad": "DAX", "veri": "EWG", "tip": "endeks", "para": "EUR", "spread_pct": 0.01, "ondalik": 2, "tv": "AMEX:EWG" },
+    { "kod": "BTC", "ad": "Bitcoin", "tip": "kripto", "para": "USD", "spread_pct": 0.06, "ondalik": 0, "tv": "BITSTAMP:BTCUSD" }
+  ],
+  "faiz": {
+    "tarih": "2026-11-28",
+    "oranlar": {
+      "USD": { "oran": 3.875, "kaynak": "Fed hedef aralığı %3,75–4,00 (16 Eyl 2026 artırımı)" },
+      "EUR": { "oran": 2.5, "kaynak": "ECB mevduat faizi %2,50 (29 Eki 2026 sabit)" },
+      "GBP": { "oran": 4.0, "kaynak": "BoE %4,00 (5 Kas 2026 artırımı)" },
+      "JPY": { "oran": 1.25, "kaynak": "BoJ ~%1,25 (Eyl 2026 artırımı, Ekim'de sabit)" },
+      "AUD": { "oran": 4.85, "kaynak": "RBA %4,85 (3 Kas 2026 artırımı)" },
+      "CAD": { "oran": 2.5, "kaynak": "BoC %2,50 (28 Eki 2026 artırımı)" }
+    },
+    "pay": { "fx": 1.0, "emtia": 1.0, "endeks": 2.5, "kripto": 10.5 },
+    "aciklama": "Yıllık % olarak. Forex alış maliyeti = kotasyon faizi − baz faizi + pay; satış tersi. Altın alış = USD faizi + pay. Endeks alış = gösterge faiz + pay, satış = pay − gösterge faiz. Kripto her iki yönde ~%10,5. Negatif maliyet = swap geliri. Kurumdan kuruma değişir; gerçek hesabın swap tablosuyla değiştir."
+  }
+}

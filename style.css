@@ -90,7 +90,7 @@ button.primary { background: var(--accent); color: #fff; }
 .msg.sen { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
 .msg.claude { align-self: flex-start; background: var(--panel); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
 #acik { padding-left: 18px; line-height: 1.6; font-size: 14px; }
-.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--panel); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); height: calc(var(--tabbar) + env(safe-area-inset-bottom)); }
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--panel); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); height: calc(var(--tabbar) + env(safe-area-inset-bottom)); }
 .tabbar button { font: inherit; font-size: 11px; background: none; border: 0; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
 .tabbar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tabbar button[aria-current="page"] { color: var(--accent); }
@@ -172,3 +172,34 @@ button.yak { font: inherit; text-align: left; background: var(--bg); border: 1px
 .sheet details { margin: 8px 0; }
 .ayar-liste { padding-left: 18px; line-height: 1.6; margin: 0 0 10px; }
 @media (min-width: 700px) { .sheet-arka { align-items: center; } .sheet { border-radius: 18px; } }
+
+/* --- v11: İşlemler sekmesi --- */
+.i-mini { margin: 12px 0 8px; }
+.i-mini .card { background: color-mix(in srgb, var(--bg) 55%, transparent); }
+.i-mini .big { font-size: 18px; }
+.fren-liste { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.fren { font-size: 13px; line-height: 1.4; border-radius: 10px; padding: 7px 10px; border: 1px solid var(--line); }
+.fren.ok { border-color: color-mix(in srgb, var(--ok) 50%, var(--line)); color: var(--ok); }
+.fren.dur { border-color: color-mix(in srgb, var(--bad) 55%, var(--line)); color: var(--bad); }
+.fren.uyari { border-color: color-mix(in srgb, var(--c2) 55%, var(--line)); color: var(--c2); }
+.sinyal { border-left: 4px solid var(--accent); }
+.sinyal.al { border-left-color: var(--ok); }
+.sinyal.sat { border-left-color: var(--bad); }
+.sinyal-bas { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.sinyal-sayi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 10px; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+.sinyal-sayi div { display: flex; flex-direction: column; min-width: 0; }
+.sinyal-sayi b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.box.islem { border-left: 4px solid var(--line); }
+td.durum { white-space: normal; font-size: 13px; color: var(--muted); min-width: 150px; }
+td.durum.good, td.durum.bad { font-weight: 600; }
+.uyari-metin { color: var(--c2); }
+.is-form { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.alan { display: flex; flex-direction: column; gap: 4px; }
+.alan input, .alan select { font: inherit; font-size: 16px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; min-width: 0; }
+.is-ozet { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; }
+.is-satir { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 4px 0; font-variant-numeric: tabular-nums; }
+.is-satir b { font-weight: 600; text-align: right; }
+td.kaynak { white-space: normal; }
+label.btn { cursor: pointer; }
+.tabbar button { font-size: 10.5px; }
+.is-ozet:empty { display: none; }

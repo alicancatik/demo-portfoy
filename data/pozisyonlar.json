@@ -1,1 +1,66 @@
-[{"kova": "Düşük risk", "varlik": "mevduat", "ad": "TL mevduat (32 gün, net)", "tutar_tl": 20000, "giris_maliyeti_pct": 0}, {"kova": "Düşük risk", "varlik": "gold", "ad": "Altın (ons, TL)", "tutar_tl": 15000, "giris_maliyeti_pct": 1.0}, {"kova": "Düşük risk", "varlik": "usd", "ad": "Dolar (USD)", "tutar_tl": 10000, "giris_maliyeti_pct": 0.2}, {"kova": "Orta risk", "varlik": "spy", "ad": "S&P 500 ETF (SPY)", "tutar_tl": 25000, "giris_maliyeti_pct": 0.25}, {"kova": "Orta risk", "varlik": "qqq", "ad": "Nasdaq 100 ETF (QQQ)", "tutar_tl": 10000, "giris_maliyeti_pct": 0.25}, {"kova": "Yüksek risk", "varlik": "btc", "ad": "Bitcoin", "tutar_tl": 6000, "giris_maliyeti_pct": 0.5}, {"kova": "Yüksek risk", "varlik": "eth", "ad": "Ethereum", "tutar_tl": 4000, "giris_maliyeti_pct": 0.5}, {"kova": "Yüksek risk", "varlik": "nakit", "ad": "Forex için bekleyen TL", "tutar_tl": 5000, "giris_maliyeti_pct": 0}, {"kova": "Nakit rezerv", "varlik": "nakit", "ad": "Nakit rezerv (TL)", "tutar_tl": 5000, "giris_maliyeti_pct": 0}]
+[
+ {
+  "kova": "Düşük risk",
+  "varlik": "mevduat",
+  "ad": "TL mevduat (32 gün, net)",
+  "tutar_tl": 20000,
+  "giris_maliyeti_pct": 0
+ },
+ {
+  "kova": "Düşük risk",
+  "varlik": "gold",
+  "ad": "Altın (ons, TL)",
+  "tutar_tl": 15000,
+  "giris_maliyeti_pct": 1.0
+ },
+ {
+  "kova": "Düşük risk",
+  "varlik": "usd",
+  "ad": "Dolar (USD)",
+  "tutar_tl": 10000,
+  "giris_maliyeti_pct": 0.2
+ },
+ {
+  "kova": "Orta risk",
+  "varlik": "spy",
+  "ad": "S&P 500 ETF (SPY)",
+  "tutar_tl": 25000,
+  "giris_maliyeti_pct": 0.25
+ },
+ {
+  "kova": "Orta risk",
+  "varlik": "qqq",
+  "ad": "Nasdaq 100 ETF (QQQ)",
+  "tutar_tl": 10000,
+  "giris_maliyeti_pct": 0.25
+ },
+ {
+  "kova": "Yüksek risk",
+  "varlik": "btc",
+  "ad": "Bitcoin",
+  "tutar_tl": 6000,
+  "giris_maliyeti_pct": 0.5
+ },
+ {
+  "kova": "Yüksek risk",
+  "varlik": "eth",
+  "ad": "Ethereum",
+  "tutar_tl": 4000,
+  "giris_maliyeti_pct": 0.5
+ },
+ {
+  "kova": "Yüksek risk",
+  "varlik": "nakit",
+  "ad": "Kaldıraçlı işlemler kasası",
+  "tutar_tl": 5000,
+  "giris_maliyeti_pct": 0,
+  "kaldirac": true
+ },
+ {
+  "kova": "Nakit rezerv",
+  "varlik": "nakit",
+  "ad": "Nakit rezerv (TL)",
+  "tutar_tl": 5000,
+  "giris_maliyeti_pct": 0
+ }
+]

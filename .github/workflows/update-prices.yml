@@ -3,6 +3,12 @@ on:
   schedule:
     - cron: "17 4 * * *"   # her gün 07:17 (Türkiye saati)
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["scripts/update_ohlc.py"]
+concurrency:
+  group: veri-guncelleme
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
@@ -14,14 +20,20 @@ jobs:
         with:
           python-version: "3.12"
       - name: Fiyatları çek
+        if: github.event_name != 'push'
         env:
           ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
         run: python scripts/update_prices.py
+      - name: Kaldıraçlı işlemler için günlük mumları çek
+        env:
+          ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
+        run: python scripts/update_ohlc.py
       - name: Değişiklik varsa kaydet
         run: |
-          if git diff --quiet; then echo "Değişiklik yok"; exit 0; fi
+          git add data/fiyatlar.json data/ohlc.json 2>/dev/null || true
+          if git diff --cached --quiet; then echo "Değişiklik yok"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add data/fiyatlar.json
           git commit -m "Fiyatlar güncellendi"
+          git pull --rebase origin main
           git push
