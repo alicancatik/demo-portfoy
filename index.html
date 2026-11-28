@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 <header class="top">
@@ -75,13 +75,31 @@
       <tbody id="t-olcut"></tbody>
     </table></div>
 
+
+    <h2 id="simulator">Dağılım simülatörü</h2>
+    <p class="small muted">Oranları değiştir; bu dağılımla geçmişte kurulmuş bir 100.000 TL'nin bugün ne olacağını gör. Kalan pay otomatik olarak nakde gider.</p>
+    <div class="chips sec" id="sim-sablon"></div>
+    <div class="sim-kutu" id="sim-kaydirici"></div>
+    <div class="row sim-secim">
+      <div class="seg" id="sim-sure" role="group" aria-label="Süre"><button type="button" data-p="6" aria-pressed="false">6 ay</button><button type="button" data-p="12" aria-pressed="false">1 yıl</button><button type="button" data-p="24" aria-pressed="true">2 yıl</button></div>
+      <div class="seg" id="sim-denge" role="group" aria-label="Yeniden dengeleme"><button type="button" data-d="yok" aria-pressed="true">Dengeleme yok</button><button type="button" data-d="aylik" aria-pressed="false">Aylık</button><button type="button" data-d="ceyrek" aria-pressed="false">Çeyreklik</button></div>
+    </div>
+    <div class="tablewrap"><table>
+      <thead><tr><th></th><th class="num">Getiri</th><th class="num">Reel</th><th class="num">Düşüş</th><th class="num">Oynak.</th></tr></thead>
+      <tbody id="sim-tablo"></tbody>
+    </table></div>
+    <p class="small muted" id="sim-not"></p>
+    <div class="legend"><span><i class="c0"></i>Senin dağılımın</span><span><i class="c2"></i>Mevcut</span><span><i class="c1"></i>TÜFE</span><span><i class="c3"></i>Mevduat</span></div>
+    <div class="chart" id="sim-chart"></div>
+    <div class="note small">Bu bir tahmin değil. Veri yalnızca son 2 yılı kapsıyor; simülatör bu iki yılın koşullarını (örneğin TL mevduatın yüksek reel faizi, liranın yavaş değer kaybı) ödüllendirir ve bunlar tekrarlanmayabilir. Bir dağılımı burada en iyi göründüğü için seçmek, geçmişe uydurmadır. Asıl bakılması gereken: düşüşü ve oynaklığı taşıyabilir misin, ve dağılım farklı dönemlerde (6 ay, 1 yıl, 2 yıl) tutarlı mı? Oynaklık haftalık getirilerin yıllıklandırılmış standart sapmasıdır.</div>
+
     <details>
       <summary>Varsayımlar ve sınırlar</summary>
       <ul class="small muted">
         <li>Fiyatlar Alpha Vantage'dan günde bir kez alınır; anlık değil, günlük kapanıştır. Geriye dönük test haftalık kapanışlarla yapılır.</li>
         <li>Dolar bazlı varlıklar o günün USD/TRY kuruyla TL'ye çevrilir. SPY ve QQQ temettüsüzdür; gerçek getiri yılda yaklaşık 1 puan daha yüksek olur.</li>
         <li>Giriş maliyetleri: altın %1, dolar %0,2, ETF %0,25, kripto %0,5. Çıkış maliyeti düşülmüyor.</li>
-        <li>Mevduat bugünkü net oranla (%29 yıllık basit, 32 günlük vadede bileşik) işletilir. 2025'te faizler daha yüksekti; test mevduatı olduğundan düşük gösterir.</li>
+        <li>Mevduat, TCMB'nin 1–3 ay vadeli ortalama TL mevduat faizinin aylık geçmişiyle (stopaj düşülmüş, 32 günlük vadede bileşik) işletilir; seri yaklaşık değerlerdir. Bankaların kampanyalı oranları genelde ortalamanın üstündedir.</li>
         <li>TÜFE, TÜİK aylık değişimleridir ve ay içinde eşit dağıtılır.</li>
         <li>BIST ve TEFAS fonları veri kaynağında yok. Kaldıraçlı işlemler kasası yalnızca kapanan işlemlerin kâr/zararını yansıtır (İşlemler sekmesi).</li>
       </ul>
@@ -330,7 +348,7 @@
 </div>
 
 <div class="tip" id="tip" hidden></div>
-<script src="app.js?v=13"></script>
-<script src="islem.js?v=13"></script>
+<script src="app.js?v=14"></script>
+<script src="islem.js?v=14"></script>
 </body>
 </html>

@@ -18,6 +18,16 @@ const r1 = (v) => Math.round(v * 10) / 10;
 // ---------- Hesaplar ----------
 const fiyatTL = (v, r) => ({ gold: r.gold * r.usdtry, usd: r.usdtry, spy: r.spy * r.usdtry, qqq: r.qqq * r.usdtry, btc: r.btc * r.usdtry, eth: r.eth * r.usdtry }[v]);
 const mevduatCarpan = (oran, gun) => Math.pow(1 + oran * 32 / 365, gun / 32);
+// Mevduat: aylık tarihi net faizle (data/mevduat_faiz.json), seride olmayan aylar için parametredeki güncel oran.
+// 32 günlük vadenin yenilendiği varsayımıyla günlük bileşik endeks.
+let MEV_ORAN = new Map(), MEV_E = null, MEV_YEDEK = 0.29;
+function mevKur(json, yedek) {
+  MEV_YEDEK = yedek;
+  MEV_ORAN = new Map((json?.aylar || []).map(([ay, brut]) => [ay, brut / 100 * (1 - (ay < '2025-07' ? 0.15 : 0.175))]));
+  MEV_E = new Map(); let v = 1; const d = new Date('2024-01-01T00:00:00Z');
+  while (d.getUTCFullYear() < 2029) { const s = d.toISOString().slice(0, 10); MEV_E.set(s, v); v *= Math.pow(1 + (MEV_ORAN.get(s.slice(0, 7)) ?? MEV_YEDEK) * 32 / 365, 1 / 32); d.setUTCDate(d.getUTCDate() + 1); }
+}
+const mevduatBuyume = (a, b) => (MEV_E && MEV_E.has(a) && MEV_E.has(b) ? MEV_E.get(b) / MEV_E.get(a) : mevduatCarpan(MEV_YEDEK, gunFarki(a, b)));
 const gunFarki = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 const KOVALAR = ['Düşük risk', 'Orta risk', 'Yüksek risk', 'Nakit rezerv'];
 
@@ -30,7 +40,7 @@ function guncel(D) {
     const net = x.tutar_tl * (1 - x.giris_maliyeti_pct / 100);
     let d;
     if (x.varlik === 'nakit') d = x.tutar_tl;
-    else if (x.varlik === 'mevduat') d = x.tutar_tl * mevduatCarpan(p.mevduat_net_yillik, gun);
+    else if (x.varlik === 'mevduat') d = x.tutar_tl * mevduatBuyume(bas.tarih, son.tarih);
     else d = net / fiyatTL(x.varlik, bas) * fiyatTL(x.varlik, son);
     if (x.kaldirac && typeof window !== 'undefined' && window.kasaKZ) d += window.kasaKZ();
     d = Math.round(d);
@@ -77,12 +87,12 @@ function backtest(D, ay) {
   const out = seri.map((r) => {
     const gun = gunFarki(b.tarih, r.tarih);
     const o = { tarih: r.tarih, dusuk: 0, orta: 0, yuksek: 0, rezerv: 0 };
-    for (const x of birim) o[x.k] += x.v === 'nakit' ? x.tutar : x.v === 'mevduat' ? x.tutar * mevduatCarpan(p.mevduat_net_yillik, gun) : x.adet * fiyatTL(x.v, r);
+    for (const x of birim) o[x.k] += x.v === 'nakit' ? x.tutar : x.v === 'mevduat' ? x.tutar * mevduatBuyume(b.tarih, r.tarih) : x.adet * fiyatTL(x.v, r);
     o.portfoy = o.dusuk + o.orta + o.yuksek + o.rezerv;
     const [ii, tahmin] = endeks(r.tarih);
     o.tufe = 100000 * ii / i0; o.tahmin = tahmin;
     o.sp500 = 100000 * fiyatTL('spy', r) / fiyatTL('spy', b);
-    o.mevduat = 100000 * mevduatCarpan(p.mevduat_net_yillik, gun);
+    o.mevduat = 100000 * mevduatBuyume(b.tarih, r.tarih);
     return o;
   });
   const a = out[0], z = out[out.length - 1];
@@ -172,9 +182,8 @@ function cizTest(D, G) {
   cizGrafik(B.seri);
 }
 
-function cizGrafik(rows) {
-  const box = $('#chart'); const W = box.clientWidth || 340, H = box.clientHeight || 280;
-  const keys = ['portfoy', 'tufe', 'sp500', 'mevduat'], ad = { portfoy: 'Portföy', tufe: 'TÜFE', sp500: 'S&P 500 (TL)', mevduat: 'Mevduat' };
+function cizGrafik(rows, box = $('#chart'), keys = ['portfoy', 'tufe', 'sp500', 'mevduat'], ad = { portfoy: 'Portföy', tufe: 'TÜFE', sp500: 'S&P 500 (TL)', mevduat: 'Mevduat' }, renk = ['c0', 'c1', 'c2', 'c3']) {
+  const W = box.clientWidth || 340, H = box.clientHeight || 280;
   const vals = rows.flatMap((r) => keys.map((k) => r[k]));
   let lo = Math.min(...vals), hi = Math.max(...vals); const step = niceStep((hi - lo) / 4); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
   const ml = 52, mr = 10, mt = 10, mb = 24;
@@ -195,16 +204,16 @@ function cizGrafik(rows) {
     add('text', { x: x(r.tarih), y: H - 6, 'text-anchor': i === 0 ? 'start' : i === nT - 1 ? 'end' : 'middle' }, d.toLocaleDateString('tr-TR', { month: 'short', year: '2-digit', timeZone: 'UTC' })); }
   const path = (rs, k) => rs.map((r, i) => (i ? 'L' : 'M') + x(r.tarih).toFixed(1) + ',' + y(r[k]).toFixed(1)).join('');
   keys.forEach((k, i) => {
-    const col = `var(--c${i})`;
+    const col = `var(--${renk[i]})`;
     if (k === 'tufe') {
       const fe = rows.findIndex((r) => r.tahmin);
       const solid = fe === -1 ? rows : rows.slice(0, Math.max(1, fe));
       add('path', { d: path(solid, k), fill: 'none', stroke: col, 'stroke-width': 1.8 });
       if (fe > -1) add('path', { d: path(rows.slice(Math.max(0, fe - 1)), k), fill: 'none', stroke: col, 'stroke-width': 1.8, 'stroke-dasharray': '4 3' });
-    } else add('path', { d: path(rows, k), fill: 'none', stroke: col, 'stroke-width': k === 'portfoy' ? 2.6 : 1.6 });
+    } else add('path', { d: path(rows, k), fill: 'none', stroke: col, 'stroke-width': i === 0 ? 2.6 : 1.6 });
   });
   const cur = add('line', { y1: mt, y2: H - mb, stroke: 'var(--muted)', opacity: 0 });
-  const dots = keys.map((k, i) => add('circle', { r: 3.5, fill: `var(--c${i})`, opacity: 0 }));
+  const dots = keys.map((k, i) => add('circle', { r: 3.5, fill: `var(--${renk[i]})`, opacity: 0 }));
   box.replaceChildren(svg);
   const tip = $('#tip');
   const show = (ev) => {
@@ -214,7 +223,7 @@ function cizGrafik(rows) {
     cur.setAttribute('x1', x(r.tarih)); cur.setAttribute('x2', x(r.tarih)); cur.setAttribute('opacity', 1);
     dots.forEach((c, i) => { c.setAttribute('cx', x(r.tarih)); c.setAttribute('cy', y(r[keys[i]])); c.setAttribute('opacity', 1); });
     tip.replaceChildren(el('b', '', fmt.tarih(r.tarih)));
-    keys.forEach((k, i) => { const line = el('div'); const s = el('span', '', '● '); s.style.color = `var(--c${i})`; line.append(s, document.createTextNode(`${ad[k]}: ${fmt.tl(r[k])} TL${k === 'tufe' && r.tahmin ? ' (tahmini)' : ''}`)); tip.append(line); });
+    keys.forEach((k, i) => { const line = el('div'); const s = el('span', '', '● '); s.style.color = `var(--${renk[i]})`; line.append(s, document.createTextNode(`${ad[k]}: ${fmt.tl(r[k])} TL${k === 'tufe' && r.tahmin ? ' (tahmini)' : ''}`)); tip.append(line); });
     tip.hidden = false;
     const tw = tip.offsetWidth; let left = ev.clientX + 14; if (left + tw > window.innerWidth - 8) left = ev.clientX - tw - 14;
     tip.style.left = Math.max(8, left) + 'px'; tip.style.top = Math.max(8, rect.top + 8) + 'px';
@@ -519,6 +528,93 @@ document.querySelectorAll('#piyasa-mod button').forEach((b) => b.addEventListene
   if (y) yatBaslat().catch((e) => { $('#ortak-liste').textContent = 'Veri yüklenemedi: ' + e.message; });
 }));
 
+
+// ---------- Dağılım simülatörü ----------
+const SIM_VARLIK = [
+  { k: 'mevduat', ad: 'TL mevduat', maliyet: 0 }, { k: 'gold', ad: 'Altın', maliyet: 1 }, { k: 'usd', ad: 'Dolar', maliyet: 0.2 },
+  { k: 'spy', ad: 'S&P 500 (SPY)', maliyet: 0.25 }, { k: 'qqq', ad: 'Nasdaq 100 (QQQ)', maliyet: 0.25 },
+  { k: 'btc', ad: 'Bitcoin', maliyet: 0.5 }, { k: 'eth', ad: 'Ethereum', maliyet: 0.5 }, { k: 'nakit', ad: 'Nakit (faizsiz)', maliyet: 0 },
+];
+const SIM_SABLON = {
+  'Mevcut': { mevduat: 20, gold: 15, usd: 10, spy: 25, qqq: 10, btc: 6, eth: 4, nakit: 10 },
+  'Temkinli': { mevduat: 50, gold: 20, usd: 15, spy: 10, qqq: 0, btc: 0, eth: 0, nakit: 5 },
+  'Dengeli': { mevduat: 30, gold: 15, usd: 10, spy: 25, qqq: 10, btc: 5, eth: 0, nakit: 5 },
+  'Agresif': { mevduat: 10, gold: 10, usd: 0, spy: 35, qqq: 25, btc: 12, eth: 5, nakit: 3 },
+  'Tamamı mevduat': { mevduat: 100, gold: 0, usd: 0, spy: 0, qqq: 0, btc: 0, eth: 0, nakit: 0 },
+};
+const simFiyat = (k, r, b) => (k === 'nakit' ? 1 : k === 'mevduat' ? mevduatBuyume(b.tarih, r.tarih) : fiyatTL(k, r));
+function simule(D, w, ay, denge) {
+  const rows = D.fiyat; const s0 = new Date(rows[rows.length - 1].tarih + 'T00:00:00Z'); s0.setUTCMonth(s0.getUTCMonth() - ay);
+  const seri = rows.filter((r) => r.tarih >= s0.toISOString().slice(0, 10)); const b = seri[0];
+  const V0 = 100000; let u = {}, maliyet = 0;
+  for (const a of SIM_VARLIK) { const t = V0 * (w[a.k] || 0) / 100; const c = t * a.maliyet / 100; maliyet += c; u[a.k] = (t - c) / simFiyat(a.k, b, b); }
+  let sonDenge = b.tarih.slice(0, 7), dengeSay = 0;
+  const out = seri.map((r, i) => {
+    let V = SIM_VARLIK.reduce((t, a) => t + u[a.k] * simFiyat(a.k, r, b), 0);
+    const ayS = r.tarih.slice(0, 7);
+    const zaman = denge === 'aylik' ? ayS !== sonDenge : denge === 'ceyrek' ? (ayS !== sonDenge && gunFarki(sonDenge + '-01', ayS + '-01') >= 89) : false;
+    if (i > 0 && zaman && i < seri.length - 1) {
+      let c = 0; for (const a of SIM_VARLIK) c += Math.abs(V * (w[a.k] || 0) / 100 - u[a.k] * simFiyat(a.k, r, b)) * a.maliyet / 100;
+      maliyet += c; V -= c; for (const a of SIM_VARLIK) u[a.k] = V * (w[a.k] || 0) / 100 / simFiyat(a.k, r, b);
+      sonDenge = ayS; dengeSay++;
+    }
+    return { tarih: r.tarih, v: V };
+  });
+  let tepe = 0, dd = 0, enKotu = 0; const getiriler = [];
+  out.forEach((o, i) => { tepe = Math.max(tepe, o.v); dd = Math.min(dd, o.v / tepe - 1); if (i) { const g = o.v / out[i - 1].v - 1; getiriler.push(g); enKotu = Math.min(enKotu, g); } });
+  const ort = getiriler.reduce((t, x) => t + x, 0) / Math.max(1, getiriler.length);
+  const sd = Math.sqrt(getiriler.reduce((t, x) => t + (x - ort) ** 2, 0) / Math.max(1, getiriler.length - 1));
+  return { seri: out, son: out[out.length - 1].v, dd: dd * 100, oynak: sd * Math.sqrt(52) * 100, enKotu: enKotu * 100, maliyet, dengeSay, bas: b.tarih };
+}
+let simW = null, simAy = 24, simDenge = 'yok';
+function simCiz(D) {
+  const w = simW, m = SIM_SABLON['Mevcut'];
+  const S = simule(D, w, simAy, simDenge), M = simule(D, m, simAy, simDenge), B = backtest(D, simAy);
+  const tufe = B.seri.map((r) => r.tufe), tufeG = tufe[tufe.length - 1] / tufe[0] - 1;
+  const satir = (ad, son, dd, oy, alt) => {
+    const g = son / 100000 - 1, reel = ((1 + g) / (1 + tufeG) - 1) * 100; const tr = el('tr'); const a = el('td'); a.append(el('span', '', ad)); if (alt) a.append(el('span', 'k', alt));
+    const gc = el('td', 'num'); gc.append(el('span', '', fmt.pct(g * 100)), el('span', 'k', fmt.tl(son) + ' TL')); tone(gc, g);
+    const rc = el('td', 'num', fmt.pct(reel)); tone(rc, reel);
+    tr.append(a, gc, rc, el('td', 'num', dd === null ? '—' : fmt.pct(dd)), el('td', 'num', oy === null ? '—' : '%' + fmt.num(oy, 0))); return tr;
+  };
+  const mevSon = B.seri[B.seri.length - 1].mevduat * 100000 / B.seri[0].mevduat;
+  $('#sim-tablo').replaceChildren(
+    satir('Senin', S.son, S.dd, S.oynak),
+    satir('Mevcut', M.son, M.dd, M.oynak),
+    satir('Mevduat', mevSon, 0, 0), satir('TÜFE', 100000 * (1 + tufeG), null, null));
+  $('#sim-not').textContent = `${fmt.tarih(S.bas)} kapanışından bugüne, haftalık kapanışlarla. En kötü hafta: seninki ${fmt.pct(S.enKotu)}, mevcut ${fmt.pct(M.enKotu)}. İşlem maliyeti: ${fmt.tl(S.maliyet)} TL. ` + (simDenge === 'yok' ? 'Yeniden dengeleme yok.' : `${S.dengeSay} kez yeniden dengelendi; her seferinde alınıp satılan tutara giriş maliyeti uygulandı.`);
+  const rows = S.seri.map((r, i) => ({ tarih: r.tarih, sen: r.v, mevcut: M.seri[i].v, tufe: B.seri[i]?.tufe ?? null, mevduat: B.seri[i]?.mevduat ?? null, tahmin: B.seri[i]?.tahmin }));
+  cizGrafik(rows.filter((r) => r.tufe !== null), $('#sim-chart'), ['sen', 'tufe', 'mevcut', 'mevduat'], { sen: 'Senin dağılımın', tufe: 'TÜFE', mevcut: 'Mevcut dağılım', mevduat: 'Mevduat' }, ['c0', 'c1', 'c2', 'c3']);
+}
+function simBaslat(D) {
+  try { simW = JSON.parse(depo.get('sim_w') || 'null'); } catch (e) { simW = null; }
+  if (!simW || SIM_VARLIK.some((a) => typeof simW[a.k] !== 'number')) simW = { ...SIM_SABLON['Mevcut'] };
+  const kap = $('#sim-kaydirici'); kap.replaceChildren(); const deger = {};
+  for (const a of SIM_VARLIK) {
+    const r = el('div', 'sim-satir'); const l = el('label', '', a.ad); l.htmlFor = 'sim-' + a.k;
+    const i = el('input'); i.type = 'range'; i.min = 0; i.max = 100; i.step = 1; i.id = 'sim-' + a.k; i.value = simW[a.k];
+    if (a.k === 'nakit') { i.disabled = true; i.title = 'Kalan pay otomatik nakde gider'; }
+    const v = el('span', 'sim-deger', '%' + simW[a.k]); deger[a.k] = { i, v };
+    i.oninput = () => {
+      const digerleri = SIM_VARLIK.filter((x) => x.k !== a.k && x.k !== 'nakit').reduce((t, x) => t + simW[x.k], 0);
+      let n = Math.min(+i.value, 100 - digerleri); i.value = n; simW[a.k] = n; simW.nakit = 100 - digerleri - n;
+      v.textContent = '%' + n; deger.nakit.i.value = simW.nakit; deger.nakit.v.textContent = '%' + simW.nakit;
+      document.querySelectorAll('#sim-sablon button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+      depo.set('sim_w', JSON.stringify(simW)); clearTimeout(simBaslat.t); simBaslat.t = setTimeout(() => simCiz(D), 60);
+    };
+    r.append(l, i, v); kap.append(r);
+  }
+  const sab = $('#sim-sablon'); sab.replaceChildren();
+  for (const ad of Object.keys(SIM_SABLON)) {
+    const b = el('button', '', ad); b.type = 'button'; b.setAttribute('aria-pressed', String(SIM_VARLIK.every((a) => SIM_SABLON[ad][a.k] === simW[a.k])));
+    b.onclick = () => { simW = { ...SIM_SABLON[ad] }; for (const a of SIM_VARLIK) { deger[a.k].i.value = simW[a.k]; deger[a.k].v.textContent = '%' + simW[a.k]; } sab.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); depo.set('sim_w', JSON.stringify(simW)); simCiz(D); };
+    sab.append(b);
+  }
+  const seg = (sel, attr, setter) => document.querySelectorAll(sel + ' button').forEach((b) => b.addEventListener('click', () => { setter(b.dataset[attr]); document.querySelectorAll(sel + ' button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); simCiz(D); }));
+  seg('#sim-sure', 'p', (v) => { simAy = +v; }); seg('#sim-denge', 'd', (v) => { simDenge = v; });
+  simCiz(D);
+}
+
 // ---------- Haftalık rapor ----------
 async function raporBaslat() {
   let L; try { L = await fetch('data/raporlar/index.json', { cache: 'no-cache' }).then((r) => r.json()); } catch (e) { return; }
@@ -568,19 +664,20 @@ function git(ad) {
   document.querySelectorAll('.tabbar button').forEach((b) => { if (b.dataset.go === ad) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   if (location.hash.slice(1) !== ad) history.replaceState(null, '', '#' + ad);
   window.scrollTo(0, 0);
-  if (ad === 'portfoy' && window._D) cizGrafik(backtest(window._D, pencere).seri);
+  if (ad === 'portfoy' && window._D) { cizGrafik(backtest(window._D, pencere).seri); if (simW) simCiz(window._D); }
   if (ad === 'piyasa') piyasaBaslat().catch(() => {});
   if (ad === 'islem' && window.islemBaslat) islemBaslat().catch((e) => { $('#i-veri').textContent = 'Yüklenemedi: ' + e.message; });
 }
 
 async function yukle() {
   const get = (f) => fetch('data/' + f, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });
-  const [fiyat, tufe, poz, par, analiz, sohbet] = await Promise.all(['fiyatlar.json', 'tufe.json', 'pozisyonlar.json', 'parametreler.json', 'analiz.json', 'sohbet.json'].map(get));
+  const [fiyat, tufe, poz, par, analiz, sohbet, mevf] = await Promise.all(['fiyatlar.json', 'tufe.json', 'pozisyonlar.json', 'parametreler.json', 'analiz.json', 'sohbet.json', 'mevduat_faiz.json'].map((f) => (f === 'mevduat_faiz.json' ? get(f).catch(() => null) : get(f))));
   const param = Object.fromEntries(par.map((r) => [r.ad, r.deger]));
+  mevKur(mevf, param.mevduat_net_yillik);
   const base = fiyat.sort((a, b) => (a.tarih < b.tarih ? -1 : 1));
   const D = { base, fiyat: base, tufe, poz, param };
   window._D = D;
-  const G = cizPortfoy(D); cizTest(D, G); cizAnaliz(analiz, D); cizSohbet(sohbet); raporBaslat();
+  const G = cizPortfoy(D); cizTest(D, G); cizAnaliz(analiz, D); cizSohbet(sohbet); raporBaslat(); simBaslat(D);
   document.querySelectorAll('.seg [data-p]').forEach((b) => b.addEventListener('click', () => {
     pencere = +b.dataset.p; document.querySelectorAll('.seg [data-p]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); cizTest(D, guncel(D));
   }));
@@ -588,13 +685,13 @@ async function yukle() {
   document.querySelectorAll('#ulke-filtre button').forEach((b) => b.addEventListener('click', () => {
     ulke = b.dataset.u; document.querySelectorAll('#ulke-filtre button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); cizTakvim(analiz);
   }));
-  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => cizGrafik(backtest(D, pencere).seri), 150); });
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { cizGrafik(backtest(D, pencere).seri); simCiz(D); }, 150); });
 }
 
 document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => git(b.dataset.go)));
 
 // ---------- Başlık: ayarlar, yenile, ana ekran ipucu ----------
-const SURUM = 'v13';
+const SURUM = 'v14';
 function ayarAc(ac) { $('#ayarlar').hidden = !ac; document.body.style.overflow = ac ? 'hidden' : ''; }
 $('#ayar-btn').onclick = () => ayarAc(true);
 $('#durum-pil').onclick = () => ayarAc(true);

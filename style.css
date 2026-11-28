@@ -215,3 +215,10 @@ label.btn { cursor: pointer; }
 .rapor-tam { margin: 8px 0 0; padding: 8px 10px; background: var(--bg); }
 .rapor-tam h4 { font-size: 14px; margin: 14px 0 4px; color: var(--accent); }
 .rapor-tam p, .rapor-tam li { font-size: 14px; line-height: 1.5; }
+.sim-kutu { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; display: grid; gap: 2px; }
+.sim-satir { display: grid; grid-template-columns: 118px 1fr 44px; align-items: center; gap: 8px; font-size: 14px; min-height: 36px; }
+.sim-satir input[type=range] { width: 100%; accent-color: var(--accent); }
+.sim-satir input[disabled] { opacity: .55; }
+.sim-deger { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.sim-secim { margin: 8px 0; gap: 6px; }
+#sim-chart { margin-top: 4px; }

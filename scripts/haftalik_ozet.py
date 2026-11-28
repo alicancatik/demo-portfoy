@@ -18,10 +18,20 @@ def tl(v, r):
     return {"gold": r["gold"] * r["usdtry"], "usd": r["usdtry"], "spy": r["spy"] * r["usdtry"], "qqq": r["qqq"] * r["usdtry"],
             "btc": r["btc"] * r["usdtry"], "eth": r["eth"] * r["usdtry"]}[v]
 
-def mev(gun):
-    return (1 + par["mevduat_net_yillik"] * 32 / 365) ** (gun / 32)
+MEVF = {ay: brut / 100 * (1 - (0.15 if ay < "2025-07" else 0.175)) for ay, brut in L("mevduat_faiz.json")["aylar"]}
+
+def mev_buyume(a, b):
+    """Tarihi aylık net faizle, 32 günlük vade yenilemesi varsayımıyla günlük bileşik (uygulamayla aynı)."""
+    v, d = 1.0, D(a)
+    while d < D(b):
+        v *= (1 + MEVF.get(d.isoformat()[:7], par["mevduat_net_yillik"]) * 32 / 365) ** (1 / 32)
+        d += dt.timedelta(days=1)
+    return v
 
 bas = next(r for r in fiyat if r["tarih"] >= par["baslangic"])
+mev = lambda gun: mev_buyume(bas["tarih"], (D(bas["tarih"]) + dt.timedelta(days=gun)).isoformat())
+
+D = lambda s: dt.date.fromisoformat(s)
 
 def deger(r):
     gun = max(0, (D(r["tarih"]) - D(bas["tarih"])).days)

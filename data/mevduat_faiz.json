@@ -1,0 +1,10 @@
+{
+  "aciklama": "1–3 ay vadeli ortalama TL mevduat faizi (brüt, basit, yıllık %), TCMB haftalık verilerinin basında yer alan değerlerinden aylık ortalama olarak yaklaşık çıkarılmıştır; ara aylar komşu verilerden doğrusal tahmindir. Stopaj: 2025 Temmuz öncesi %15, sonrası %17,5 varsayılmıştır. Bankaların kampanyalı 32 günlük oranları genelde bu ortalamanın üstündedir.",
+  "kaynaklar": ["Bloomberg HT, Forbes Türkiye, Bigpara: TCMB haftalık para ve banka istatistikleri haberleri (Ağustos 2025 – Ekim 2026)"],
+  "aylar": [
+    ["2024-12", 47.0], ["2025-01", 46.0], ["2025-02", 45.0], ["2025-03", 45.5], ["2025-04", 48.0], ["2025-05", 48.0],
+    ["2025-06", 48.0], ["2025-07", 46.5], ["2025-08", 43.0], ["2025-09", 41.0], ["2025-10", 40.5], ["2025-11", 40.0],
+    ["2025-12", 39.5], ["2026-01", 39.0], ["2026-02", 38.5], ["2026-03", 39.0], ["2026-04", 40.6], ["2026-05", 40.8],
+    ["2026-06", 40.9], ["2026-07", 39.8], ["2026-08", 38.0], ["2026-09", 37.1], ["2026-10", 36.4], ["2026-11", 36.0]
+  ]
+}
