@@ -290,3 +290,5 @@ button.lnk.acik { color: var(--accent); }
 .cihaz b { font-size: 14px; font-weight: 600; }
 .bekle-ikon { font-size: 34px; margin: 4px 0; text-align: center; }
 #g-kodu { font-size: 24px; letter-spacing: 8px; text-align: center; font-variant-numeric: tabular-nums; }
+
+.pil.rozet-uyari { color: #fff; background: #b45309; border-color: #b45309; cursor: pointer; }

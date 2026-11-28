@@ -130,9 +130,9 @@ const KD = (() => {
   }
 
   // ---------- Bekleyen emir: ilk geçerli mumda tetik görüldü mü? Emir tek mum geçerlidir. ----------
-  // Akşam verilen emir ertesi günün mumunda, sabah 10:00'dan önce verilen emir o günün mumunda geçerli sayılır.
+  // Emir, sinyal mumundan sonraki ilk işlem gününün mumunda geçerlidir (gecerli_mum). Eski kayıtlar: sabah/akşam kuralı.
   function dolum(t, X) {
-    const i = X.d.findIndex((d) => (t.sabah ? d >= t.emir_tarih : d > t.emir_tarih));
+    const i = X.d.findIndex((d) => (t.gecerli_mum ? d >= t.gecerli_mum : t.sabah ? d >= t.emir_tarih : d > t.emir_tarih));
     if (i < 0) return null;
     const o = X.o[i], h = X.h[i], l = X.l[i];
     const vur = t.bacaklar.map((b) => (b.yon === 1 ? (h >= b.tetik ? { b, fiyat: Math.max(b.tetik, o) } : null) : (l <= b.tetik ? { b, fiyat: Math.min(b.tetik, o) } : null))).filter(Boolean);
@@ -184,9 +184,9 @@ const KD = (() => {
       const bitS = bit.toISOString().slice(0, 10);
       if (bugun < bitS) F.push({ tur: 'dur', metin: `Üst üste ${k.ust_uste_kayip} kayıp: ${bitS.split('-').reverse().join('.')} tarihine kadar mola.` });
     }
-    const yarin = new Date(bd); yarin.setUTCDate(bd.getUTCDate() + 1); const yarinS = yarin.toISOString().slice(0, 10);
-    const olay = (olaylar || []).filter((e) => e.onem === 3 && e.tarih === yarinS);
-    if (olay.length) F.push({ tur: 'dur', metin: `Yarın ●●● olay: ${olay.map((e) => e.baslik).join(', ')}. Bu akşam yeni işlem yok.` });
+    const ig = new Date(bd); while ([0, 6].includes(ig.getUTCDay())) ig.setUTCDate(ig.getUTCDate() + 1); const igS = ig.toISOString().slice(0, 10);
+    const olay = (olaylar || []).filter((e) => e.onem === 3 && e.tarih === igS);
+    if (olay.length) F.push({ tur: 'dur', metin: `${igS === bugun ? 'Bugün' : 'Pazartesi'} ●●● olay: ${olay.map((e) => e.baslik).join(', ')}. O gün için yeni emir yok.` });
     if (acik.length >= k.max_acik) F.push({ tur: 'dolu', metin: `${acik.length} açık işlem var (en fazla ${k.max_acik}). Emir verebilirsin, ama bir işlem kapanmadan tetiklenen emir aktive edilmez.` });
     return { liste: F, haftaKZ, acik: acik.length, yeniIslem: !F.some((f) => f.tur === 'dur' || f.tur === 'bitti') };
   }
@@ -207,7 +207,65 @@ const KD = (() => {
     return { genel: { ...ozet(k), dusus: dd }, A: ozet(k.filter((t) => t.strateji === 'A')), B: ozet(k.filter((t) => t.strateji === 'B')), C: ozet(k.filter((t) => t.strateji === 'C')) };
   }
 
-  return { sma, ema, rsi, atrAdx, stdev, hesapla, tara, buyukluk, spreadTL, tasimaYillik, sonuc, dolum, yonet, frenler, sec, degerlendir, gunFark };
+  // ---------- Emir penceresi ----------
+  // Sinyal mumundan sonraki ilk işlem günü (kriptoda hafta sonu da işlem günü).
+  function gecerliGun(sinyalTarih, kripto) {
+    const d = new Date(sinyalTarih + 'T12:00:00Z');
+    do { d.setUTCDate(d.getUTCDate() + 1); } while (!kripto && [0, 6].includes(d.getUTCDay()));
+    return d.toISOString().slice(0, 10);
+  }
+  // Emir, geçerli mumun günü gelmeden veya o gün saat 10:00'dan (TR) önce verilebilir. Sonrası ileriye bakmak olur.
+  function pencere(sinyalTarih, kripto, bugun, saat) {
+    const gun = gecerliGun(sinyalTarih, kripto);
+    if (bugun < gun || (bugun === gun && saat < 10)) return { acik: true, gun };
+    return { acik: false, gun, bayat: bugun > gun };
+  }
+
+  // ---------- Defteri mumlarla işle: emir dolumları ve kural kapanışları (uygulama ve haftalık rapor aynı fonksiyonu kullanır) ----------
+  function maruziyet(K, kod, yon) {
+    const ins = K.enstrumanlar.find((x) => x.kod === kod); if (!ins) return {};
+    if (ins.tip === 'fx') return { [ins.baz]: yon, [ins.kotasyon]: -yon };
+    if (ins.tip === 'emtia') return { XAU: yon, USD: -yon };
+    if (ins.tip === 'endeks') return { [kod === 'EWG' ? 'Alman hisse' : 'ABD hisse']: yon };
+    return { [ins.ad]: yon };
+  }
+  function isle(L, XS, K, zaman) {
+    const yaz = new Set();
+    const kapanisGunu = (t) => t.kapanis?.tarih ?? (XS[t.kod] ? yonet(t, XS[t.kod], K).kapat?.tarih : undefined);
+    const acikMi = (t, gun) => t.durum !== 'bekliyor' && t.durum !== 'iptal' && t.acilis && t.acilis <= gun && !((kapanisGunu(t) ?? '9999') < gun);
+    const acikSayisi = (gun) => L.filter((t) => acikMi(t, gun)).length;
+    const paraAsimi = (kod, yon, gun) => {
+      const say = {};
+      for (const t of L) if (acikMi(t, gun)) for (const [k, v] of Object.entries(maruziyet(K, t.kod, t.yon))) say[k + v] = (say[k + v] || 0) + 1;
+      for (const [k, v] of Object.entries(maruziyet(K, kod, yon))) if ((say[k + v] || 0) >= K.kurallar.ayni_para_ayni_yon) return k;
+      return null;
+    };
+    const adaylar = [];
+    for (const t of L) { if (t.durum !== 'bekliyor' || !XS[t.kod]) continue; const r = dolum(t, XS[t.kod]); if (r) adaylar.push({ t, r }); }
+    const gunu = (a) => a.r.dolum?.tarih || a.r.iptal.tarih;
+    adaylar.sort((x, y) => (gunu(x) < gunu(y) ? -1 : gunu(x) > gunu(y) ? 1 : (y.t.adx || 0) - (x.t.adx || 0)));
+    for (const { t, r } of adaylar) {
+      if (r.iptal) t.iptal = { tarih: r.iptal.tarih, sebep: 'süresi doldu (tetik gelmedi)' };
+      else if (acikSayisi(r.dolum.tarih) >= K.kurallar.max_acik) t.iptal = { tarih: r.dolum.tarih, sebep: `tetiklendi ama ${K.kurallar.max_acik} açık işlem vardı; aktive edilmedi` };
+      else { const pa = paraAsimi(t.kod, r.dolum.bacak.yon, r.dolum.tarih);
+        if (pa) t.iptal = { tarih: r.dolum.tarih, sebep: `tetiklendi ama ${pa} tarafında aynı yönde ${K.kurallar.ayni_para_ayni_yon} işlem vardı; aktive edilmedi` };
+        else { const b = r.dolum.bacak, risk = b.notional * Math.abs(r.dolum.fiyat - b.stop) / r.dolum.fiyat;
+          Object.assign(t, { durum: 'acik', yon: b.yon, giris: r.dolum.fiyat, stop: b.stop, hedef: b.hedef, acilis: r.dolum.tarih, dolum: { tarih: r.dolum.tarih, fiyat: r.dolum.fiyat, bosluk: r.dolum.bosluk }, notional: b.notional, risk, spread_tl: b.spread_tl, tasima_yillik: b.tasima_yillik }); } }
+      if (t.iptal) t.durum = 'iptal';
+      t.degisti = zaman; yaz.add(t);
+    }
+    // Kural kapanışları otomatik işlenir (stop, hedef, orta bant, karşı uç, zaman).
+    for (const t of L) {
+      if (t.kapanis || t.durum !== 'acik' || !XS[t.kod]) continue;
+      const y = yonet(t, XS[t.kod], K); if (!y.kapat) continue;
+      const r = sonuc(t, y.kapat.fiyat, y.kapat.tarih);
+      t.kapanis = { tarih: y.kapat.tarih, fiyat: y.kapat.fiyat, sebep: y.kapat.sebep, otomatik: true };
+      Object.assign(t, { net: r.net, R: r.R, brut: r.brut, tasima_tl: r.tasima, degisti: zaman }); yaz.add(t);
+    }
+    return [...yaz];
+  }
+
+  return { sma, ema, rsi, atrAdx, stdev, hesapla, tara, buyukluk, spreadTL, tasimaYillik, sonuc, dolum, yonet, frenler, sec, degerlendir, gunFark, gecerliGun, pencere, maruziyet, isle };
 })();
 if (typeof module !== 'undefined') module.exports = KD;
 
@@ -226,22 +284,54 @@ if (typeof document !== 'undefined') {
     islemler: { oku: () => defterOku(), yaz: (L) => defterYaz(L) },
     portfoy_islemleri: { oku: () => window.pdOku(), yaz: (L) => window.pdYaz(L) },
   };
-  async function bulutYaz(t, silindi, tablo = 'islemler') {
-    if (!sb || !oturum) return;
-    const { error } = await sb.from(tablo).upsert({ id: t.id, veri: t, silindi: !!silindi, degisti: t.degisti || simdi() }, { onConflict: 'user_id,id' });
-    bulutDurum(error ? 'Buluta yazılamadı: ' + error.message : 'Eşitlendi · ' + new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }), !!error);
+  // Her değişiklik önce kuyruğa yazılır, sonra gönderilir. İnternet yoksa kuyrukta bekler; bağlantı gelince gider.
+  const KUYRUK = 'bulut_kuyruk';
+  const kOku = () => { try { return JSON.parse(localStorage.getItem(KUYRUK) || '{}'); } catch (e) { return {}; } };
+  const kYaz = (Q) => { try { localStorage.setItem(KUYRUK, JSON.stringify(Q)); } catch (e) { /* yok */ } rozet(); };
+  function rozet() {
+    const n = Object.keys(kOku()).length, el = document.querySelector('#esitle-rozet'); if (!el) return;
+    el.hidden = !n; el.textContent = `⚠ ${n} kayıt buluta gitmedi`;
   }
-  window.bulutYaz = bulutYaz;
+  let gonderim = null;
+  async function kuyrukGonder() {
+    if (!sb || !oturum) return false;
+    if (gonderim) { await gonderim; }
+    gonderim = (async () => {
+      let hata = null;
+      for (let tur = 0; tur < 3 && !hata; tur++) {
+        const Q = kOku(), anahtarlar = Object.keys(Q); if (!anahtarlar.length) break;
+        for (const k of anahtarlar) {
+          const r = Q[k];
+          const { error } = await sb.from(r.tablo).upsert({ id: r.id, veri: r.veri, silindi: r.silindi, degisti: r.degisti }, { onConflict: 'user_id,id' });
+          if (error) { hata = error; break; }
+          const Q2 = kOku(); if (Q2[k] && Q2[k].degisti === r.degisti) { delete Q2[k]; kYaz(Q2); }
+        }
+      }
+      bulutDurum(hata ? 'Buluta yazılamadı (kuyrukta bekliyor): ' + hata.message : 'Eşitlendi · ' + new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }), !!hata);
+      return !hata;
+    })();
+    try { return await gonderim; } catch (e) { bulutDurum('Buluta yazılamadı (kuyrukta bekliyor): ' + e.message, true); return false; } finally { gonderim = null; rozet(); }
+  }
+  async function bulutYaz(t, silindi, tablo = 'islemler') {
+    const Q = kOku(); Q[tablo + ':' + t.id] = { tablo, id: t.id, veri: t, silindi: !!silindi, degisti: t.degisti || simdi() }; kYaz(Q);
+    return kuyrukGonder();
+  }
+  window.bulutYaz = bulutYaz; window.kuyrukGonder = kuyrukGonder;
+  window.addEventListener('online', () => { kuyrukGonder(); });
+  // İşlemler sekmesi açılmasa da bekleyen kayıtlar giriş yapılınca gönderilir.
+  const kuyrukBaslat = async () => { try { await sbYukle(); rozet(); if (Object.keys(kOku()).length) await kuyrukGonder(); } catch (e) { /* yok */ } };
+  if (window.OTURUM) kuyrukBaslat(); else window.addEventListener('oturum-hazir', kuyrukBaslat, { once: true });
   async function esitleTablo(tablo) {
     const C = KOLEKSIYON[tablo];
     const { data, error } = await sb.from(tablo).select('id, veri, silindi, degisti');
     if (error) throw new Error(error.message);
-    const yerel = C.oku(), harita = new Map(yerel.map((t) => [t.id, t])), sunucu = new Map(data.map((r) => [r.id, r]));
+    const yerel = C.oku(), harita = new Map(yerel.map((t) => [t.id, t])), sunucu = new Map(data.map((r) => [r.id, r])), Q = kOku();
     for (const r of data) {
+      if (Q[tablo + ':' + r.id]) continue; // gönderilmeyi bekleyen yerel değişiklik (silme dahil) sunucudakinden önceliklidir
       const l = harita.get(r.id), sd = r.degisti, ld = l?.degisti || '';
       if (r.silindi) { if (l && ld <= sd) harita.delete(r.id); } else if (!l || ld < sd) harita.set(r.id, { ...r.veri, degisti: sd });
     }
-    const gonder = [...harita.values()].filter((t) => { const r = sunucu.get(t.id); return !r || (t.degisti || '') > r.degisti; });
+    const gonder = [...harita.values()].filter((t) => { if (Q[tablo + ':' + t.id]) return false; const r = sunucu.get(t.id); return !r || (t.degisti || '') > r.degisti; });
     for (const t of gonder) { if (!t.degisti) t.degisti = simdi(); }
     C.yaz([...harita.values()]);
     if (gonder.length) { const { error: e2 } = await sb.from(tablo).upsert(gonder.map((t) => ({ id: t.id, veri: t, silindi: false, degisti: t.degisti })), { onConflict: 'user_id,id' }); if (e2) throw new Error(e2.message); }
@@ -251,6 +341,7 @@ if (typeof document !== 'undefined') {
     if (!sb || !oturum) return;
     bulutDurum('Eşitleniyor…');
     try {
+      await kuyrukGonder();
       const n1 = await esitleTablo('islemler'), n2 = await esitleTablo('portfoy_islemleri');
       bulutDurum(`Eşitlendi · ${n1} kaldıraçlı, ${n2} portföy işlemi · ` + new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }));
     } catch (e) { bulutDurum('Eşitleme hatası: ' + e.message, true); return; }
@@ -267,9 +358,27 @@ if (typeof document !== 'undefined') {
     if (window.OTURUM) await hazirla();
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && oturum) esitle(); });
     document.querySelector('#b-esitle').onclick = () => esitle();
+    const rz = document.querySelector('#esitle-rozet'); if (rz) rz.onclick = () => esitle(); rozet();
   }
 
   const trBugun = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
+  const trSaat = () => { const p = new Date().toLocaleString('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', hour12: false }).split(':'); return +p[0] + +p[1] / 60; };
+  const kriptoMu = (kod) => insBul(kod)?.tip === 'kripto';
+  // Emir anında canlı kontrol: geçerli mumun günü başladıysa ve fiyat tetiğe zaten geldiyse emir verilmez (ileriye bakma olur).
+  const tdSembol = (ins) => (ins.tip === 'fx' ? ins.kod.slice(0, 3) + '/' + ins.kod.slice(3) : ins.tip === 'kripto' ? ins.kod + '/USD' : ins.kod);
+  async function canliTetik(ins, bacaklar, gun) {
+    let key = null; try { key = localStorage.getItem('td_key'); } catch (e) { /* yok */ }
+    if (!key) return { durum: 'yok', metin: 'Canlı fiyat anahtarı yok; tetiğin bugün görülüp görülmediği kontrol edilemedi.' };
+    try {
+      const q = await (await fetch('https://api.twelvedata.com/quote?symbol=' + encodeURIComponent(tdSembol(ins)) + '&apikey=' + encodeURIComponent(key), { cache: 'no-store' })).json();
+      if (q.status === 'error' || !q.datetime) throw new Error(q.message || 'yanıt yok');
+      const qGun = String(q.datetime).slice(0, 10), hi = parseFloat(q.high), lo = parseFloat(q.low), son = parseFloat(q.close);
+      if (qGun < gun) return { durum: 'ok', metin: `Geçerli mum (${tarihK(gun)}) henüz başlamadı; son fiyat ${fiyatYaz(son, ins)}.` };
+      const gecen = bacaklar.filter((b) => (b.yon === 1 ? hi >= b.tetik : lo <= b.tetik));
+      if (gecen.length) return { durum: 'gecti', metin: `Fiyat bugün tetiğe zaten geldi (gün içi ${gecen[0].yon === 1 ? 'tepe ' + fiyatYaz(hi, ins) : 'dip ' + fiyatYaz(lo, ins)}). Bu emri vermek ileriye bakmak olur; bu sinyal atlanır.` };
+      return { durum: 'ok', metin: `Canlı kontrol: tetik bugün henüz görülmedi (gün içi aralık ${fiyatYaz(lo, ins)}–${fiyatYaz(hi, ins)}).` };
+    } catch (e) { return { durum: 'yok', metin: 'Canlı fiyat kontrol edilemedi (' + e.message + '); emri verirken grafiğe bak: fiyat tetiği bugün geçtiyse verme.' }; }
+  }
   const fiyatYaz = (v, ins) => (v === null || v === undefined ? '—' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: ins.ondalik, maximumFractionDigits: ins.ondalik }));
   const tl = (v) => Math.round(v).toLocaleString('tr-TR') + ' TL';
   const tlS = (v) => (v > 0.5 ? '+' : v < -0.5 ? '−' : '') + Math.abs(Math.round(v)).toLocaleString('tr-TR') + ' TL';
@@ -341,18 +450,24 @@ if (typeof document !== 'undefined') {
       return out;
     };
     f.addEventListener('input', hesap); hesap();
-    const sabah = +new Date().toLocaleString('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', hour12: false }) < 10;
+    const P = KD.pencere(tarih, kriptoMu(kod), trBugun(), trSaat());
+    const canliP = E('p', 'small muted', 'Canlı fiyat kontrol ediliyor…'); f.append(canliP);
+    const kontrol = canliTetik(ins, e.bacaklar, P.gun).then((c) => { canliP.textContent = c.metin; canliP.className = 'small ' + (c.durum === 'gecti' ? 'bad' : c.durum === 'ok' ? 'good' : 'uyari-metin'); return c; });
     const kaydet = E('button', 'primary', 'Emri ver'); kaydet.type = 'button';
-    kaydet.onclick = () => {
+    kaydet.onclick = async () => {
       const L0 = hesap(); if (!L0) return;
-      const t = { id: Date.now().toString(36), kod, ad: ins.ad, strateji: e.strateji, adx: e.adx, durum: 'bekliyor', emir_tarih: trBugun(), sabah, sinyal_tarih: tarih,
+      const P2 = KD.pencere(tarih, kriptoMu(kod), trBugun(), trSaat());
+      if (!P2.acik) { canliP.className = 'small bad'; canliP.textContent = `Karar penceresi kapandı: bu sinyalin mumu (${tarihK(P2.gun)}) başladı.`; return; }
+      kaydet.disabled = true; const c = await kontrol; kaydet.disabled = false;
+      if (c.durum === 'gecti') return;
+      const t = { id: Date.now().toString(36), kod, ad: ins.ad, strateji: e.strateji, adx: e.adx, durum: 'bekliyor', emir_tarih: trBugun(), gecerli_mum: P2.gun, sinyal_tarih: tarih, canli_kontrol: c.durum,
         bacaklar: L0.map(({ yon, tetik, stop, hedef, notional, risk, spread_tl, tasima_yillik }) => ({ yon, tetik, stop, hedef, notional, risk, spread_tl, tasima_yillik })),
         gerekce: e.gerekce, not: f.querySelector('[name=not]').value.trim(), degisti: simdi() };
       const L = defterOku(); L.push(t); defterYaz(L); sheetKapat(); ciz(); bulutYaz(t);
     };
     const vaz = E('button', 'btn', 'Vazgeç'); vaz.type = 'button'; vaz.onclick = sheetKapat;
     const r = E('div', 'row'); r.append(kaydet, vaz); f.append(r);
-    f.append(E('p', 'small muted', `Emir ${sabah ? 'bugünün' : 'bir sonraki işlem gününün'} günlük mumu boyunca geçerli. Fiyat tetiğe gelirse dolar (boşlukla açılırsa açılış fiyatından); gelmezse süresi dolar, ertesi tarama yeniden bakar. Gerçek hesapta bunu bekleyen emir olarak, stop ve hedefiyle birlikte gir. Endeks ve altında seviyeler ETF muadilinin (SPY, QQQ, EWG, GLD) fiyatıdır.`));
+    f.append(E('p', 'small muted', `Emir ${P.gun === trBugun() ? 'bugünün' : tarihK(P.gun) + ' gününün'} günlük mumu boyunca geçerli. Fiyat tetiğe gelirse dolar (boşlukla açılırsa açılış fiyatından); gelmezse süresi dolar, ertesi tarama yeniden bakar. Gerçek hesapta bunu bekleyen emir olarak, stop ve hedefiyle birlikte gir. Endeks ve altında seviyeler ETF muadilinin (SPY, QQQ, EWG, GLD) fiyatıdır.`));
     sheet(`${ins.ad} · bekleyen emir`, [f]);
   }
 
@@ -383,7 +498,7 @@ if (typeof document !== 'undefined') {
     kaydet.onclick = () => {
       const h = hesap(); if (!h) return;
       const L = defterOku(); const x = L.find((y) => y.id === t.id); if (!x) return;
-      x.kapanis = { tarih: ti.value || trBugun(), fiyat: h.c, sebep: se.value }; x.net = h.r.net; x.R = h.r.R; x.brut = h.r.brut; x.tasima_tl = h.r.tasima; x.degisti = simdi();
+      x.kapanis = { tarih: ti.value || trBugun(), fiyat: h.c, sebep: se.value, kural_disi: se.value.startsWith('elle') }; x.net = h.r.net; x.R = h.r.R; x.brut = h.r.brut; x.tasima_tl = h.r.tasima; x.degisti = simdi();
       defterYaz(L); bulutYaz(x); sheetKapat(); ciz(); if (window._D && typeof cizPortfoy === 'function') cizPortfoy(window._D);
     };
     const sil = E('button', 'btn', 'Yanlış girildi, sil'); sil.type = 'button';
@@ -395,46 +510,10 @@ if (typeof document !== 'undefined') {
   // ---------- Çizim ----------
   // Bekleyen emirleri mumlarla karşılaştır: dolduysa işleme çevir, dolmadıysa süresini bitir.
   function emirleriIsle() {
-    const L = defterOku(); const yaz = [];
-    // Açık işlemlerin kapanış günü: deftere işlendiyse o gün, işlenmediyse kuralın gösterdiği gün
-    const kapanisGunu = (t) => t.kapanis?.tarih ?? (X[t.kod] ? KD.yonet(t, X[t.kod], K).kapat?.tarih : undefined);
-    const acikSayisi = (gun) => L.filter((t) => t.durum !== 'bekliyor' && t.durum !== 'iptal' && t.acilis && t.acilis <= gun && !((kapanisGunu(t) ?? '9999') < gun)).length;
-    const adaylar = [];
-    for (const t of L) {
-      if (t.durum !== 'bekliyor' || !X[t.kod]) continue;
-      const r = KD.dolum(t, X[t.kod]); if (r) adaylar.push({ t, r });
-    }
-    // Aynı gün birden çok emir tetiklenirse ADX'i yüksek olan önce aktive edilir
-    adaylar.sort((x, y) => ((x.r.dolum?.tarih || x.r.iptal.tarih) < (y.r.dolum?.tarih || y.r.iptal.tarih) ? -1 : (x.r.dolum?.tarih || x.r.iptal.tarih) > (y.r.dolum?.tarih || y.r.iptal.tarih) ? 1 : (y.t.adx || 0) - (x.t.adx || 0)));
-    for (const { t, r } of adaylar) {
-      if (r.iptal) t.iptal = { tarih: r.iptal.tarih, sebep: 'süresi doldu (tetik gelmedi)' };
-      else if (acikSayisi(r.dolum.tarih) >= K.kurallar.max_acik) t.iptal = { tarih: r.dolum.tarih, sebep: `tetiklendi ama ${K.kurallar.max_acik} açık işlem vardı; aktive edilmedi` };
-      else if (paraAsimi(L, kapanisGunu, t.kod, r.dolum.bacak.yon, r.dolum.tarih)) t.iptal = { tarih: r.dolum.tarih, sebep: `tetiklendi ama ${paraAsimi(L, kapanisGunu, t.kod, r.dolum.bacak.yon, r.dolum.tarih)} tarafında aynı yönde ${K.kurallar.ayni_para_ayni_yon} işlem vardı; aktive edilmedi` };
-      else {
-        const b = r.dolum.bacak, risk = b.notional * Math.abs(r.dolum.fiyat - b.stop) / r.dolum.fiyat;
-        Object.assign(t, { durum: 'acik', yon: b.yon, giris: r.dolum.fiyat, stop: b.stop, hedef: b.hedef, acilis: r.dolum.tarih, dolum: { tarih: r.dolum.tarih, fiyat: r.dolum.fiyat, bosluk: r.dolum.bosluk }, notional: b.notional, risk, spread_tl: b.spread_tl, tasima_yillik: b.tasima_yillik });
-      }
-      if (t.iptal) t.durum = 'iptal';
-      t.degisti = simdi(); yaz.push(t);
-    }
-    if (yaz.length) { defterYaz(L); yaz.forEach((t) => bulutYaz(t)); }
+    const L = defterOku(); const yaz = KD.isle(L, X, K, simdi());
+    if (yaz.length) { defterYaz(L); yaz.forEach((t) => bulutYaz(t)); if (window._D && typeof cizPortfoy === 'function') cizPortfoy(window._D); }
   }
-  // Para birimi / varlık maruziyeti: forex alışı baz +, kotasyon −; altın XAU + USD −; S&P ve Nasdaq aynı grup (ABD hisse).
-  function maruziyet(kod, yon) {
-    const ins = insBul(kod); if (!ins) return {};
-    if (ins.tip === 'fx') return { [ins.baz]: yon, [ins.kotasyon]: -yon };
-    if (ins.tip === 'emtia') return { XAU: yon, USD: -yon };
-    if (ins.tip === 'endeks') return { [kod === 'EWG' ? 'Alman hisse' : 'ABD hisse']: yon };
-    return { [ins.ad]: yon };
-  }
-  function paraAsimi(L, kapanisGunu, kod, yon, gun) {
-    const say = {};
-    for (const t of L) if (t.durum !== 'bekliyor' && t.durum !== 'iptal' && t.acilis && t.acilis <= gun && !((kapanisGunu(t) ?? '9999') < gun))
-      for (const [k, v] of Object.entries(maruziyet(t.kod, t.yon))) say[k + v] = (say[k + v] || 0) + 1;
-    for (const [k, v] of Object.entries(maruziyet(kod, yon))) if ((say[k + v] || 0) >= K.kurallar.ayni_para_ayni_yon) return k;
-    return null;
-  }
-  const gecerliMum = (t) => { const d = new Date(t.emir_tarih + 'T12:00:00Z'); if (!t.sabah) { const kripto = insBul(t.kod)?.tip === 'kripto'; do { d.setUTCDate(d.getUTCDate() + 1); } while (!kripto && [0, 6].includes(d.getUTCDay())); } return d.toISOString().slice(0, 10); };
+  const gecerliMum = (t) => { if (t.gecerli_mum) return t.gecerli_mum; const d = new Date(t.emir_tarih + 'T12:00:00Z'); if (!t.sabah) { const kripto = insBul(t.kod)?.tip === 'kripto'; do { d.setUTCDate(d.getUTCDate() + 1); } while (!kripto && [0, 6].includes(d.getUTCDay())); } return d.toISOString().slice(0, 10); };
   const seviyeMetni = (b, ins) => `${b.yon === 1 ? 'Buy Stop' : 'Sell Stop'} ${fiyatYaz(b.tetik, ins)} · SL ${fiyatYaz(b.stop, ins)}` + (b.hedef ? ` · TP ${fiyatYaz(b.hedef, ins)}` : '');
 
   function ciz() {
@@ -459,7 +538,7 @@ if (typeof document !== 'undefined') {
     const emirler = satirlar.filter((r) => r.s.emir).map((r) => ({ kod: r.ins.kod, adx: r.s.adx }));
     const SC = KD.sec(emirler, aktif.map((t) => t.kod));
     const sonTarih = satirlar.map((r) => r.s.tarih).filter(Boolean).sort().pop();
-    $('#i-veri').textContent = sonTarih ? `Son tamamlanan günlük mumlar (${tarihK(sonTarih)}) · Kontrol saati 21:00–23:00 · Emirler bir sonraki işlem günü için` : 'Günlük mum verisi henüz yok; ilk otomatik güncellemeden sonra dolacak.';
+    $('#i-veri').textContent = sonTarih ? `Son tamamlanan günlük mumlar (${tarihK(sonTarih)}) · Karar saati sabah 07:30–10:00 · Emir o günün mumu için geçerli` : 'Günlük mum verisi henüz yok; ilk otomatik güncellemeden sonra dolacak.';
 
     const kartlar = $('#i-sinyaller'); kartlar.replaceChildren();
     for (const r of satirlar.filter((x) => x.s.emir)) {
@@ -472,13 +551,15 @@ if (typeof document !== 'undefined') {
       kutu('Son kapanış', fiyatYaz(r.s.kapanis, ins)); kutu('Tetiğe uzaklık', e.bacaklar.map((b) => '%' + Math.abs((b.tetik / r.s.kapanis - 1) * 100).toLocaleString('tr-TR', { maximumFractionDigits: 2 })).join(' / '));
       kutu('Büyüklük', b0 ? tl(b0.notional) : '—'); kutu('Risk', b0 ? tl(b0.risk) : '—'); const tg = b0 ? b0.notional * b0.tasima_yillik / 100 / 365 : null; kutu('Taşıma/gün', tg === null ? '—' : (tg < 0 ? 'gelir ' : '') + Math.abs(tg).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' TL');
       kart.append(dl, E('p', 'small', e.gerekce));
-      const durum = !FR.yeniIslem ? 'Fren devrede: bu akşam yeni emir yok.' : !SC.secilen.includes(ins.kod) ? 'Bu enstrümanda zaten açık işlem veya bekleyen emir var.' : null;
+      const PW = KD.pencere(r.s.tarih, ins.tip === 'kripto', bugun, trSaat());
+      const durum = !FR.yeniIslem ? 'Fren devrede: bu işlem günü için yeni emir yok.' : !SC.secilen.includes(ins.kod) ? 'Bu enstrümanda zaten açık işlem veya bekleyen emir var.'
+        : !PW.acik ? (PW.bayat ? `Veri güncel değil: bu sinyalin günü (${tarihK(PW.gun)}) geçti. Sabahki güncellemeyi bekle.` : `Karar penceresi kapandı: bu sinyalin mumu (${tarihK(PW.gun)}) başladı. Yeni tarama yarın sabah.`) : null;
       if (!durum && acik.length >= K.kurallar.max_acik) kart.append(E('p', 'small uyari-metin', `Şu an ${acik.length} açık işlem var: emir tetiklense bile o gün yer yoksa aktive edilmez.`));
       if (durum) kart.append(E('p', 'small muted', durum));
       else { const btn = E('button', 'primary', 'Emri ver'); btn.type = 'button'; btn.onclick = () => emirForm(ins.kod, { ...e, adx: r.s.adx }, r.s.tarih); kart.append(btn); }
       kartlar.append(kart);
     }
-    if (!emirler.length) kartlar.append(E('p', 'muted small', sonTarih ? 'Bu akşam kurallara uyan emir yok. İşlem açmamak da sistemin parçası.' : ''));
+    if (!emirler.length) kartlar.append(E('p', 'muted small', sonTarih ? 'Bugün kurallara uyan emir yok. İşlem açmamak da sistemin parçası.' : ''));
 
     const tb = $('#i-tarama'); tb.replaceChildren();
     for (const { ins, s } of satirlar) {
@@ -496,7 +577,7 @@ if (typeof document !== 'undefined') {
       const ins = insBul(t.kod), Xi = X[t.kod], son = Xi ? Xi.c[Xi.L - 1] : null; const k = E('div', 'box islem bekliyor');
       const bas = E('div', 'sinyal-bas'); bas.append(E('b', '', `${t.ad} · bekleyen emir`), E('span', 'chip', `${t.strateji} · ${tarihK(t.emir_tarih)}`)); k.append(bas);
       for (const b of t.bacaklar) k.append(E('p', 'seviye ' + (b.yon === 1 ? 'good' : 'bad'), seviyeMetni(b, ins) + (son ? ` · uzaklık %${Math.abs((b.tetik / son - 1) * 100).toLocaleString('tr-TR', { maximumFractionDigits: 2 })}` : '')));
-      k.append(E('p', 'small muted', `Geçerli olduğu mum: ${tarihK(gecerliMum(t))}. O günün verisi gelince (ertesi sabah) dolup dolmadığı otomatik işlenir.` + (t.bacaklar.length > 1 ? ' Biri dolunca diğeri iptal olur (OCO).' : '')));
+      k.append(E('p', 'small muted', `Geçerli olduğu mum: ${tarihK(gecerliMum(t))}. O günün verisi gelince (ertesi sabah) dolup dolmadığı otomatik işlenir; kapanışlar da kurala göre otomatik işlenir.` + (t.bacaklar.length > 1 ? ' Biri dolunca diğeri iptal olur (OCO).' : '')));
       const row = E('div', 'row');
       const tv = E('button', 'btn', 'Grafikte aç'); tv.type = 'button'; tv.onclick = () => { git('piyasa'); piyasaBaslat(ins.tv).catch(() => {}); };
       const ipt = E('button', 'btn', 'Emri iptal et'); ipt.type = 'button';
@@ -513,9 +594,9 @@ if (typeof document !== 'undefined') {
       if (t.dolum) k.append(E('p', 'small muted', `Emir ${tarihK(t.dolum.tarih)} günü ${fiyatYaz(t.dolum.fiyat, ins)} fiyatından doldu` + (t.dolum.bosluk ? ' (fiyat tetiğin ötesinde açıldığı için kayma oldu).' : '.')));
       if (t.hedef && t.strateji === 'A') k.append(E('p', 'small muted', `Hedef (TP): ${fiyatYaz(t.hedef, ins)}`));
       if (y?.acik?.basabas) k.append(E('p', 'small good', '1R görüldü: stop giriş fiyatına çekildi. Broker\'daki SL emrini de güncelle.'));
-      if (t.strateji === 'C' && y?.acik) k.append(E('p', 'small muted', 'Çıkış: 10 günlük karşı uç. SL emrini her akşam bu seviyeye göre güncelle (yalnızca lehine).'));
+      if (t.strateji === 'C' && y?.acik) k.append(E('p', 'small muted', 'Çıkış: 10 günlük karşı uç. SL emrini her sabah bu seviyeye göre güncelle (yalnızca lehine).'));
       if (y?.kapat) k.append(E('p', 'small uyari-metin', `Kural kapanışı: ${y.kapat.sebep}, ${tarihK(y.kapat.tarih)} (${fiyatYaz(y.kapat.fiyat, ins)}). Deftere işle.`));
-      const btn = E('button', y?.kapat ? 'primary' : 'btn', y?.kapat ? 'Kapanışı işle' : 'Elle kapat'); btn.type = 'button'; btn.onclick = () => islemKapatForm(t, y?.kapat || null, y?.acik?.fiyat); k.append(btn);
+      const btn = E('button', 'btn', 'Elle kapat (kural dışı)'); btn.type = 'button'; btn.onclick = () => islemKapatForm(t, y?.kapat || null, y?.acik?.fiyat); k.append(btn);
       ak.append(k);
     }
 

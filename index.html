@@ -14,12 +14,13 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 </head>
 <body class="kilitli">
 <header class="top">
   <h1>Demo Portföy</h1>
   <button type="button" class="pil" id="durum-pil" aria-label="Fiyat durumu ve ayarlar"><span class="live-dot" id="canli-nokta"></span><span id="top-sub">Yükleniyor…</span></button>
+  <button type="button" class="pil rozet-uyari" id="esitle-rozet" hidden aria-label="Eşitlenmeyen kayıtları gönder"></button>
   <span class="bosluk"></span>
   <button type="button" class="ikon" id="yenile-btn" aria-label="Verileri yenile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg></button>
   <button type="button" class="ikon" id="ayar-btn" aria-label="Ayarlar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -236,7 +237,7 @@
     </div>
 
 
-    <h2>Bu akşamın taraması</h2>
+    <h2>Bugünün taraması</h2>
     <p class="small muted" id="i-veri">Yükleniyor…</p>
     <div id="i-sinyaller"></div>
     <div class="tablewrap"><table>
@@ -272,14 +273,14 @@
     <details>
       <summary>Kurallar</summary>
       <ul class="small">
-        <li>Günde bir kez, akşam 21:00–23:00 arası; yalnızca son tamamlanmış günlük mum.</li>
-        <li><b>Giriş her zaman bekleyen emirle:</b> akşam taramasında seviye belirlenir, emir stop ve hedefiyle birlikte verilir. Emir bir sonraki işlem gününün mumu boyunca geçerlidir; fiyat tetiğe gelmezse süresi dolar. Fiyat tetiğin ötesinde açılırsa açılış fiyatından dolar (kayma).</li>
+        <li>Günde bir kez, sabah 07:30–10:00 arası (veri 07:17'de gelir); yalnızca son tamamlanmış günlük mum. 10:00'dan sonra o günün emri verilemez: sinyalin mumu çoktan başlamıştır.</li>
+        <li><b>Giriş her zaman bekleyen emirle:</b> sabah taramasında seviye belirlenir, emir stop ve hedefiyle birlikte verilir. Emir sinyal mumundan sonraki işlem gününün mumu boyunca geçerlidir (hafta sonu verilen emir pazartesi için). Emir anında canlı fiyata bakılır: tetik o gün zaten görüldüyse emir verilmez; fiyat tetiğe gelmezse süresi dolar. Fiyat tetiğin ötesinde açılırsa açılış fiyatından dolar (kayma).</li>
         <li><b>A · Trend:</b> ADX ≥ 25, 50/200 günlük ortalama yönünde ve kapanış 200 günlük ortalamanın trend tarafında; son 5 günde 20 EMA'ya geri çekilme. Emir: son mumun tepesine al-stop (satışta dibine sat-stop). Stop 1,5 ATR, hedef 2R, 1R'de stop başa baş, 15 gün zaman stopu.</li>
         <li><b>B · Ortalamaya dönüş:</b> ADX ≤ 20; kapanış alt bandın altında ve RSI &lt; 30 ise son mumun tepesine al-stop (dönüş teyidi); üst bant ve RSI &gt; 70 ise son mumun dibine sat-stop. Stop 1 ATR, hedef orta bant, 5 gün.</li>
         <li><b>C · Kırılım:</b> Bollinger bant genişliği son 5 günde 120 günün en dar %10'unda. İki yönlü emir: 20 günlük tepeye al-stop, 20 günlük dibe sat-stop; biri dolunca diğeri iptal. Stop 2 ATR, çıkış 10 günlük karşı uç, 20 gün.</li>
         <li>ADX 20–25 arası: emir yok.</li>
         <li>Risk işlem başı 50 TL; işlem büyüklüğü en fazla 25.000 TL (5 kat). Bir enstrümanda tek işlem.</li>
-        <li>●●● olaydan önceki akşam yeni işlem yok. Haftalık 250 TL zararda hafta sonuna kadar dur; üst üste 4 kayıpta 1 hafta mola. Yüksek risk kovası 7.500 TL'nin altına inerse deney biter.</li>
+        <li>●●● olay günü için yeni emir yok. Stop, hedef ve süre kapanışları otomatik işlenir; elle kapatma kural dışı sayılır. Haftalık 250 TL zararda hafta sonuna kadar dur; üst üste 4 kayıpta 1 hafta mola. Yüksek risk kovası 7.500 TL'nin altına inerse deney biter.</li>
         <li>Kural değişikliği en az 20 işlemden sonra; strateji bazında yargı için en az 15 işlem. Değerlendirme 3 ay sonunda mevduata karşı.</li>
         <li>Zaman stopu işlem günüyle sayılır ve emrin dolduğu mumdan başlar. Dolum mumunda gün içi sıra bilinmediği için stop veya hedef yalnızca kapanış o seviyenin ötesindeyse sayılır.</li>
         <li>Emir sayısı sınırsız (bir enstrümanda aynı anda tek emir veya işlem). En fazla 5 açık işlem: bir emir tetiklendiği gün 5 açık işlem varsa aktive edilmez. Aynı para birimine (veya ABD hisselerine) aynı yönde en fazla 2 işlem; üçüncüsü aktive edilmez. Aynı gün birden çok emir tetiklenirse ADX'i yüksek olan önce aktive edilir.</li>
@@ -446,8 +447,8 @@
 </div>
 
 <div class="tip" id="tip" hidden></div>
-<script src="auth.js?v=26"></script>
-<script src="app.js?v=26"></script>
-<script src="islem.js?v=26"></script>
+<script src="auth.js?v=27"></script>
+<script src="app.js?v=27"></script>
+<script src="islem.js?v=27"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 // yalnızca iki adımı tamamlanmış oturumlara açılır; kural veritabanında (RLS) uygulanır.
 (() => {
   const SB_URL = 'https://kwnbqivkkdnsbgxnwylv.supabase.co', SB_KEY = 'sb_publishable_udSb1h21vAED71clTUG_Lw_RfnhKqeB';
-  const KISISEL = ['kaldirac_defter_v1', 'portfoy_defter_v1', 'td_key', 'td_son'];
+  const KISISEL = ['kaldirac_defter_v1', 'portfoy_defter_v1', 'td_key', 'td_son', 'bulut_kuyruk'];
   const $g = (s) => document.querySelector(s);
   let sb = null;
 
@@ -136,10 +136,18 @@
   window.cihazlariCiz = cihazlariCiz;
 
   // Oturum başka cihazdan kapatıldıysa: veriyi temizle, kapıya dön
+  // Oturum denetimi: yalnızca sunucu açıkça "oturum yok" veya "onaysız" derse çıkış yapılır.
+  // İnternet yoksa veya istek hata verirse hiçbir şey yapılmaz (metroda, asansörde oturum düşmez).
   async function denetle() {
-    if (!window.OTURUM || !sb) return;
-    const { data } = await sb.auth.getSession();
-    if (!data.session || !(await onayliMi())) { await sb.auth.signOut({ scope: 'local' }); kisiselTemizle(); window.OTURUM = null; location.reload(); }
+    if (!window.OTURUM || !sb || !navigator.onLine) return;
+    try {
+      const { data: s, error: e1 } = await sb.auth.getSession(); if (e1) return;
+      let onayli = false;
+      if (s.session) { const { data, error } = await sb.rpc('iki_adim'); if (error) return; onayli = data === true; }
+      if (onayli) return;
+      try { if (s.session && window.kuyrukGonder) await window.kuyrukGonder(); } catch (e) { /* yok */ }
+      await sb.auth.signOut({ scope: 'local' }); kisiselTemizle(); window.OTURUM = null; location.reload();
+    } catch (e) { /* ağ hatası: bekle */ }
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') denetle(); });
   setInterval(denetle, 10 * 60 * 1000);
