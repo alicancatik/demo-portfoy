@@ -99,25 +99,54 @@ function backtest(D, ay) {
 }
 
 // ---------- Portföy çizimi ----------
+function gunlukDegisim(D, x) {
+  // Son iki fiyat satırı arasındaki değişim (fiyat bazlı varlıklar için)
+  const n = D.fiyat.length; if (n < 2) return null;
+  const a = D.fiyat[n - 2], b = D.fiyat[n - 1];
+  if (['nakit', 'mevduat'].includes(x.varlik)) return 0;
+  return (fiyatTL(x.varlik, b) / fiyatTL(x.varlik, a) - 1) * 100;
+}
+const KOVA_RENK = { 'Düşük risk': 'var(--c3)', 'Orta risk': 'var(--c0)', 'Yüksek risk': 'var(--c1)', 'Nakit rezerv': 'var(--c2)' };
+function cizDonut(kovalar) {
+  const R = 34, C = 2 * Math.PI * R; let ofs = 0;
+  const ns = 'http://www.w3.org/2000/svg'; const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', '0 0 90 90'); svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', kovalar.map((k) => `${k.kova} %${fmt.num(k.pay, 0)}`).join(', '));
+  for (const k of kovalar) {
+    const c = document.createElementNS(ns, 'circle'); const uz = C * k.pay / 100;
+    c.setAttribute('cx', 45); c.setAttribute('cy', 45); c.setAttribute('r', R); c.setAttribute('fill', 'none'); c.setAttribute('stroke-width', 12);
+    c.setAttribute('stroke-dasharray', `${Math.max(0, uz - 1.5)} ${C}`); c.setAttribute('stroke-dashoffset', -ofs); c.setAttribute('transform', 'rotate(-90 45 45)');
+    c.style.stroke = KOVA_RENK[k.kova] || 'var(--muted)'; svg.append(c); ofs += uz;
+  }
+  $('#donut').replaceChildren(svg);
+  const ul = $('#donut-leg'); ul.replaceChildren();
+  kovalar.forEach((k) => { const li = el('li'); const i = el('i'); i.style.background = KOVA_RENK[k.kova]; li.append(i, el('span', '', k.kova), el('b', '', '%' + fmt.num(k.pay, 0))); ul.append(li); });
+}
 function cizPortfoy(D) {
   const G = guncel(D);
   $('#k-deger').textContent = fmt.tl(G.toplam) + ' TL';
   const kz = $('#k-kar'); kz.textContent = fmt.tlS(G.kar); tone(kz, G.kar);
-  const kp = $('#k-kar-pct'); kp.textContent = fmt.pct(G.kar_pct); tone(kp, G.kar_pct);
-  $('#k-gun').textContent = G.gun + ' gün';
-  $('#k-tarih').textContent = `${fmt.tarih(G.bas)} → ${fmt.tarih(G.son)}`;
-  $('#top-sub').textContent = `Fiyatlar: ${fmt.tarih(G.son)} kapanışı`;
+  $('#k-kar-pct').textContent = '(' + fmt.pct(G.kar_pct) + ')';
+  // Bugünkü değişim: demo bugün açıldıysa anlamlı değil
+  let gunluk = null;
+  if (G.gun > 0) gunluk = G.poz.reduce((t, x) => { const p = gunlukDegisim(D, x); return t + (p ? x.deger * (1 - 1 / (1 + p / 100)) : 0); }, 0);
+  const kg = $('#k-gunluk'); kg.textContent = gunluk === null ? '' : fmt.tlS(gunluk); tone(kg, gunluk || 0);
+  kg.parentElement.querySelector('.bugun-et').hidden = gunluk === null; kg.hidden = gunluk === null;
+  $('#k-tarih').textContent = `Demo ${G.gun} gündür açık · ${fmt.tarih(G.bas)} kapanışıyla başladı · başlangıç 100.000 TL`;
+  if (!D.canli) $('#top-sub').textContent = `Kapanış ${fmt.tarih(G.son).split('.').slice(0, 2).join('.')}`;
+  cizDonut(G.kovalar);
 
   const tk = $('#t-kova'); tk.replaceChildren();
   for (const r of G.kovalar) {
-    const tr = el('tr'); tr.append(el('td', '', r.kova), el('td', 'num', '%' + fmt.num(r.pay, 1)), el('td', 'num', fmt.tl(r.tutar)), el('td', 'num', fmt.tl(r.deger)));
+    const tr = el('tr'); const a = el('td'); const i = el('i', 'nokta'); i.style.background = KOVA_RENK[r.kova]; a.append(i, document.createTextNode(r.kova));
+    tr.append(a, el('td', 'num', '%' + fmt.num(r.pay, 1)), el('td', 'num', fmt.tl(r.deger)));
     const c = el('td', 'num', fmt.pct(r.kar_pct)); tone(c, r.kar_pct); tr.append(c); tk.append(tr);
   }
   const tp = $('#t-poz'); tp.replaceChildren();
-  for (const r of G.poz) {
+  for (const r of [...G.poz].sort((x, y) => y.deger - x.deger)) {
     const tr = el('tr'); const a = el('td'); a.append(el('span', '', r.ad), el('span', 'k', r.kova));
+    const p = gunlukDegisim(D, r); const g = el('td', 'num', p === null || p === 0 ? '—' : fmt.pct(Math.round(p * 10) / 10)); if (p) tone(g, p);
     const c = el('td', 'num'); c.append(el('span', '', fmt.pct(r.kar_pct)), el('span', 'k', fmt.tlS(r.kar))); tone(c, r.kar);
-    tr.append(a, el('td', 'num', fmt.tl(r.tutar_tl)), el('td', 'num', fmt.tl(r.deger)), c); tp.append(tr);
+    tr.append(a, el('td', 'num', fmt.tl(r.deger)), g, c); tp.append(tr);
   }
   return G;
 }
@@ -133,7 +162,7 @@ function cizTest(D, G) {
   set('#b-mev', B.ozet.mevduat.g); set('#b-mev-reel', B.ozet.mevduat.reel, 'reel ');
   const ad = { 6: 'son 6 ayda', 12: 'son 1 yılda', 24: 'son 2 yılda' }[pencere];
   const reel = B.ozet.portfoy.reel;
-  $('#lead').textContent = `Portföy şu an ${fmt.tl(G.toplam)} TL. Aynı dağılım ${ad} kurulsaydı nominal ${fmt.pct(B.ozet.portfoy.g)}, TÜFE'ye göre reel ${fmt.pct(reel)} getiri sağlardı; mevduat ${fmt.pct(B.ozet.mevduat.g)} ile ${B.ozet.mevduat.g > B.ozet.portfoy.g ? 'portföyü geçti' : 'portföyün gerisinde kaldı'}.`;
+  $('#lead').textContent = `Bu dağılım ${ad} ${fmt.pct(B.ozet.portfoy.g)} getirirdi; enflasyondan arındırınca ${fmt.pct(reel)}. Aynı dönemde mevduat ${fmt.pct(B.ozet.mevduat.g)} ile ${B.ozet.mevduat.g > B.ozet.portfoy.g ? 'portföyü geçti' : 'geride kaldı'}.`;
   const to = $('#t-olcut'); to.replaceChildren();
   for (const r of B.olcut) {
     const tr = el('tr'); const g = el('td', 'num', fmt.pct(r.g)); tone(g, r.g); const f = el('td', 'num', fmt.puan(r.fark)); tone(f, r.fark);
@@ -200,7 +229,8 @@ function cizAnaliz(A, D) {
   $('#a-ozet').textContent = A.ozet;
   $('#a-tarih').textContent = fmt.tarih(A.guncelleme);
   $('#okuma-notu').textContent = A.okuma_notu;
-  cizTakvim(A);
+  cizTakvim(A); cizYaklasan(A);
+  $('#onemli-filtre').onchange = (ev) => { sadeceOnemli = ev.target.checked; cizTakvim(A); };
   const g = $('#gelismeler'); g.replaceChildren();
   for (const x of A.gelismeler) {
     const b = el('div', 'box'); b.append(el('h3', '', x.baslik), el('p', '', x.durum));
@@ -218,14 +248,32 @@ function cizAnaliz(A, D) {
   cizTeknik(D);
 }
 
+let sadeceOnemli = false;
+function goreceGun(tarih) {
+  const bugun = new Date(); bugun.setHours(0, 0, 0, 0);
+  const g = Math.round((new Date(tarih + 'T00:00:00') - bugun) / 864e5);
+  return g === 0 ? 'bugün' : g === 1 ? 'yarın' : g < 0 ? `${-g} gün önce` : `${g} gün sonra`;
+}
+function cizYaklasan(A) {
+  const bugun = new Date().toISOString().slice(0, 10);
+  const L = A.takvim.filter((e) => e.tarih >= bugun && e.onem === 3).slice(0, 4);
+  const box = $('#yaklasan-liste'); box.replaceChildren();
+  for (const e of L) {
+    const d = el('button', 'yak'); d.type = 'button';
+    d.append(el('span', 'yak-ne', e.baslik), el('span', 'yak-ne-zaman', `${goreceGun(e.tarih)} · ${fmt.gunAy(e.tarih).gun} ${fmt.gunAy(e.tarih).ay} ${e.saat}`));
+    d.onclick = () => { ulke = ''; sadeceOnemli = false; $('#onemli-filtre').checked = false; cizTakvim(A); const hedef = [...document.querySelectorAll('#takvim details')].find((x) => x.dataset.k === e.tarih + e.baslik); if (hedef) { hedef.open = true; hedef.scrollIntoView({ behavior: 'smooth', block: 'center' }); } };
+    box.append(d);
+  }
+  if (!L.length) box.append(el('p', 'small muted', 'Yakında önemli bir olay yok.'));
+}
 function cizTakvim(A) {
   const t = $('#takvim'); t.replaceChildren();
   const bugun = new Date().toISOString().slice(0, 10);
-  for (const e of A.takvim.filter((x) => !ulke || x.ulke === ulke)) {
-    const d = el('details', 'ev' + (e.tarih < bugun ? ' past' : ''));
+  for (const e of A.takvim.filter((x) => (!ulke || x.ulke === ulke) && (!sadeceOnemli || x.onem === 3))) {
+    const d = el('details', 'ev' + (e.tarih < bugun ? ' past' : '')); d.dataset.k = e.tarih + e.baslik;
     const s = el('summary'); const g = fmt.gunAy(e.tarih);
     const dd = el('div', 'd'); dd.append(el('b', '', g.gun + ' ' + g.ay), document.createTextNode(g.hafta + ' ' + e.saat));
-    const tt = el('div'); tt.append(el('div', 't', e.baslik), el('div', 'u', e.ulke + (e.tarih < bugun ? ' · geçti' : '')));
+    const tt = el('div'); tt.append(el('div', 't', e.baslik), el('div', 'u', e.ulke + ' · ' + goreceGun(e.tarih)));
     s.append(dd, tt, el('span', 'dots', '●'.repeat(e.onem) + '○'.repeat(3 - e.onem)));
     const body = el('div', 'body');
     if (e.onceki) body.append(el('p', 'small muted', 'Önceki: ' + e.onceki));
@@ -283,7 +331,7 @@ function canliUygula(D, canli) {
   const G = cizPortfoy(D); cizTest(D, G); cizTeknik(D);
   const saat = new Date(canli.zaman).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
   const eksik = Object.keys(CANLI_SEMBOL).filter((k) => canli.fiyat[k] === undefined).map((k) => CANLI_SEMBOL[k]);
-  $('#top-sub').textContent = `Canlı fiyat: ${saat}`;
+  D.canli = true; $('#top-sub').textContent = `Canlı ${saat}`;
   $('#canli-durum').textContent = `Canlı fiyatlar · ${saat}` + (eksik.length ? ` (${eksik.join(', ')} günlük kapanıştan)` : '');
   $('#canli-nokta').className = 'live-dot on';
 }
@@ -315,7 +363,7 @@ function canliBaslat(D) {
   $('#canli-yenile').hidden = !var_;
   if (!var_) { $('#canli-durum').textContent = 'Günlük kapanış fiyatları · canlı fiyat için aşağıdan anahtar ekle'; $('#canli-nokta').className = 'live-dot'; }
   $('#canli-kaydet').onclick = () => { const v = $('#canli-anahtar').value.trim(); if (!v) return; depo.set('td_key', v); $('#canli-anahtar').value = ''; $('#canli-ayar').open = false; canliBaslat(D); canliCek(D, true); };
-  $('#canli-sil').onclick = () => { depo.set('td_key', null); depo.set('td_son', null); D.fiyat = D.base; const G = cizPortfoy(D); cizTest(D, G); cizTeknik(D); canliBaslat(D); };
+  $('#canli-sil').onclick = () => { depo.set('td_key', null); depo.set('td_son', null); D.fiyat = D.base; D.canli = false; const G = cizPortfoy(D); cizTest(D, G); cizTeknik(D); canliBaslat(D); };
   $('#canli-yenile').onclick = () => canliCek(D, true);
   clearInterval(canliZamanlayici);
   if (var_) {
@@ -339,7 +387,7 @@ const formulMu = (s) => /[\/\-*+]/.test(s.split(':').slice(1).join(':'));
 const disarida = (s) => (IZ.tv_uygulama || []).includes(s);
 const tvLink = (s) => 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(s);
 function piyasaListe(i) {
-  aktifListe = i; const L = IZ.listeler[i];
+  aktifListe = i; depo.set('piyasa_liste', String(i)); const L = IZ.listeler[i];
   document.querySelectorAll('#liste-sec button').forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
   const not = $('#liste-not'); not.hidden = !L.not; not.textContent = L.not || '';
   const fiyatli = L.semboller.filter(([s]) => !formulMu(s) && !disarida(s));
@@ -376,7 +424,8 @@ async function piyasaBaslat(acilacak) {
     tvWidget($('#tv-bant'), 'embed-widget-ticker-tape.js', { symbols: IZ.bant.map((s) => ({ proName: s })), showSymbolLogo: true, isTransparent: false, displayMode: 'compact', colorTheme: 'dark', locale: 'tr', largeChartUrl: uygulamaUrl() });
     const sec = $('#liste-sec');
     IZ.listeler.forEach((L, i) => { const b = el('button', '', L.ad); b.type = 'button'; b.onclick = () => piyasaListe(i); sec.append(b); });
-    piyasaListe(0);
+    const kayitli = +(depo.get('piyasa_liste') || 0); piyasaListe(kayitli < IZ.listeler.length ? kayitli : 0);
+    if (depo.get('piyasa_mod') === 'yatirimci') document.querySelector('#piyasa-mod button[data-m=yatirimci]').click();
   }
   if (acilacak) { piyasaGrafik(acilacak, acilacak); $('#grafik-baslik').scrollIntoView({ behavior: 'smooth' }); }
 }
@@ -396,7 +445,7 @@ function yatGrafik(t, ad) {
     allow_symbol_change: true, hide_side_toolbar: true, withdateranges: true, backgroundColor: 'rgba(23,33,44,1)', gridColor: 'rgba(38,50,62,0.6)', support_host: 'https://www.tradingview.com' });
 }
 function yatCiz(i) {
-  aktifYat = i; const Y = YT.yatirimcilar[i];
+  aktifYat = i; depo.set('yat_secim', String(i)); const Y = YT.yatirimcilar[i];
   document.querySelectorAll('#yat-sec button').forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
   $('#y-ad').textContent = Y.ad; $('#y-yon').textContent = Y.yonetici; $('#y-tarz').textContent = Y.tarz;
   $('#y-toplam').textContent = usd(Y.toplam_usd); $('#y-poz').textContent = Y.pozisyon; $('#y-donem').textContent = ayAd(Y.donem);
@@ -445,7 +494,7 @@ async function yatBaslat() {
   if (YT) return;
   YT = await fetch('data/yatirimcilar.json', { cache: 'no-cache' }).then((r) => r.json());
   const sec = $('#yat-sec'); YT.yatirimcilar.forEach((Y, i) => { const b = el('button', '', Y.yonetici.split(' (')[0].replace("Ray Dalio'nun kurduğu fon", 'Bridgewater')); b.type = 'button'; b.onclick = () => yatCiz(i); sec.append(b); });
-  ortakSinyal(); yatCiz(0); yeniBildirimKontrol();
+  const ys = +(depo.get('yat_secim') || 0); ortakSinyal(); yatCiz(ys < YT.yatirimcilar.length ? ys : 0); yeniBildirimKontrol();
 }
 // SEC'te daha yeni 13F var mı? (data.sec.gov tarayıcıdan okunabiliyor; bildirimin içeriği okunamadığı için güncellemeyi Claude yapar)
 async function yeniBildirimKontrol() {
@@ -465,7 +514,7 @@ async function yeniBildirimKontrol() {
 }
 document.querySelectorAll('#piyasa-mod button').forEach((b) => b.addEventListener('click', () => {
   document.querySelectorAll('#piyasa-mod button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-  const y = b.dataset.m === 'yatirimci'; $('#panel-izleme').hidden = y; $('#panel-yatirimci').hidden = !y;
+  const y = b.dataset.m === 'yatirimci'; $('#panel-izleme').hidden = y; $('#panel-yatirimci').hidden = !y; depo.set('piyasa_mod', b.dataset.m);
   if (y) yatBaslat().catch((e) => { $('#ortak-liste').textContent = 'Veri yüklenemedi: ' + e.message; });
 }));
 
@@ -498,6 +547,27 @@ async function yukle() {
 }
 
 document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => git(b.dataset.go)));
+
+// ---------- Başlık: ayarlar, yenile, ana ekran ipucu ----------
+const SURUM = 'v10';
+function ayarAc(ac) { $('#ayarlar').hidden = !ac; document.body.style.overflow = ac ? 'hidden' : ''; }
+$('#ayar-btn').onclick = () => ayarAc(true);
+$('#durum-pil').onclick = () => ayarAc(true);
+$('#ayar-kapat').onclick = () => ayarAc(false);
+$('#ayarlar').addEventListener('click', (e) => { if (e.target.id === 'ayarlar') ayarAc(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') ayarAc(false); });
+$('#yenile-btn').onclick = async () => {
+  $('#yenile-btn').classList.add('donuyor');
+  try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); } catch (e) { /* yok */ }
+  location.reload();
+};
+$('#surum').textContent = `Sürüm ${SURUM} · Yatırım tavsiyesi değildir; tüm işlemler sanaldır.`;
+(() => {
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const kurulu = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  if (ios && !kurulu && !depo.get('ipucu_kapali')) $('#kur-ipucu').hidden = false;
+  $('#ipucu-kapat').onclick = () => { $('#kur-ipucu').hidden = true; depo.set('ipucu_kapali', '1'); };
+})();
 const tvSembol = new URLSearchParams(location.search).get('tvwidgetsymbol');
 if (tvSembol) { history.replaceState(null, '', location.pathname + '#piyasa'); setTimeout(() => piyasaBaslat(tvSembol).catch(() => {}), 0); }
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['portfoy', 'analiz', 'piyasa', 'sohbet'].includes(h)) git(h); });

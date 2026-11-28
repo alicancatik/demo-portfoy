@@ -14,56 +14,44 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <header class="top">
   <h1>Demo Portföy</h1>
-  <span class="top-sub" id="top-sub">Yükleniyor…</span>
+  <button type="button" class="pil" id="durum-pil" aria-label="Fiyat durumu ve ayarlar"><span class="live-dot" id="canli-nokta"></span><span id="top-sub">Yükleniyor…</span></button>
+  <span class="bosluk"></span>
+  <button type="button" class="ikon" id="yenile-btn" aria-label="Verileri yenile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg></button>
+  <button type="button" class="ikon" id="ayar-btn" aria-label="Ayarlar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
+<div class="ipucu" id="kur-ipucu" hidden><span>Uygulama gibi kullanmak için Safari'de <b>Paylaş → Ana Ekrana Ekle</b>.</span><button type="button" class="ikon" id="ipucu-kapat" aria-label="Kapat">✕</button></div>
 
 <main>
   <!-- PORTFÖY -->
   <section class="tab" id="tab-portfoy" data-tab="portfoy">
-    <p class="lead" id="lead">—</p>
-
-    <div class="live" id="canli">
-      <div class="live-row">
-        <span class="live-dot" id="canli-nokta"></span>
-        <span id="canli-durum">Günlük kapanış fiyatları</span>
-        <button type="button" class="btn sm" id="canli-yenile" hidden>Yenile</button>
-      </div>
-      <details id="canli-ayar">
-        <summary>Canlı fiyat ayarı</summary>
-        <p class="small muted">Canlı fiyat için ücretsiz bir Twelve Data anahtarı gir (twelvedata.com/register). Anahtar yalnızca bu cihazda saklanır, GitHub'a gitmez. Uygulama açıkken fiyatlar 5 dakikada bir yenilenir; ücretsiz plan günde 800 istek tanır, her yenileme 6 istek harcar.</p>
-        <div class="row">
-          <input id="canli-anahtar" type="password" autocomplete="off" placeholder="API anahtarı" aria-label="Twelve Data API anahtarı">
-          <button type="button" class="primary" id="canli-kaydet">Kaydet</button>
-          <button type="button" class="btn" id="canli-sil">Sil</button>
-        </div>
-      </details>
+    <div class="hero" id="ozet">
+      <span class="lbl">Toplam değer</span>
+      <div class="hero-deger" id="k-deger">—</div>
+      <div class="hero-alt"><span id="k-gunluk">—</span> <span class="muted bugun-et">bugün · </span><span id="k-kar">—</span> <span id="k-kar-pct" class="muted">—</span> <span class="muted">başlangıçtan beri</span></div>
+      <div class="donut-satir"><div id="donut" aria-label="Kova dağılımı"></div><ul id="donut-leg" class="donut-leg"></ul></div>
+      <p class="small muted" id="k-tarih">—</p>
     </div>
-
-    <div class="cards">
-      <div class="card"><span class="lbl">Güncel değer</span><span class="big" id="k-deger">—</span><span class="sub muted">Başlangıç 100.000 TL</span></div>
-      <div class="card"><span class="lbl">Kâr / zarar</span><span class="big" id="k-kar">—</span><span class="sub" id="k-kar-pct">—</span></div>
-      <div class="card"><span class="lbl">Demo süresi</span><span class="big" id="k-gun">—</span><span class="sub muted" id="k-tarih">—</span></div>
-    </div>
+    <p class="ozetcumle" id="lead">—</p>
 
     <h2>Kovalar</h2>
     <div class="tablewrap"><table>
-      <thead><tr><th>Kova</th><th class="num">Pay</th><th class="num">Yatırılan</th><th class="num">Güncel</th><th class="num">K/Z</th></tr></thead>
+      <thead><tr><th>Kova</th><th class="num">Pay</th><th class="num">Güncel</th><th class="num">K/Z</th></tr></thead>
       <tbody id="t-kova"></tbody>
     </table></div>
 
     <h2>Pozisyonlar</h2>
     <div class="tablewrap"><table>
-      <thead><tr><th>Varlık</th><th class="num">Yatırılan</th><th class="num">Güncel</th><th class="num">K/Z</th></tr></thead>
+      <thead><tr><th>Varlık</th><th class="num">Güncel</th><th class="num">Bugün</th><th class="num">K/Z</th></tr></thead>
       <tbody id="t-poz"></tbody>
     </table></div>
 
     <h2>Geriye dönük test</h2>
-    <p class="muted">Demo hesabın geçmişi henüz kısa. Aynı dağılımı seçilen tarihte, aynı maliyetlerle kurup al-tut işletir; TÜFE, S&amp;P 500 (TL) ve mevduatla karşılaştırır. Başlangıç: <span id="test-bas">—</span>.</p>
+    <p class="small muted">Bu dağılım <span id="test-bas">—</span> tarihinde kurulsaydı ne olurdu? Aynı maliyetlerle al-tut; TÜFE, S&amp;P 500 (TL) ve mevduatla karşılaştırma.</p>
     <div class="seg" role="group" aria-label="Test süresi">
       <button type="button" data-p="6" aria-pressed="false">6 ay</button>
       <button type="button" data-p="12" aria-pressed="true">1 yıl</button>
@@ -102,7 +90,9 @@
 
   <!-- ANALİZ -->
   <section class="tab" id="tab-analiz" data-tab="analiz" hidden>
-    <p class="lead" id="a-ozet">—</p>
+    <div class="box" id="yaklasan"><h3>Yaklaşan önemli olaylar</h3><div id="yaklasan-liste"></div></div>
+
+    <p class="ozetcumle" id="a-ozet">—</p>
     <p class="muted small">Son güncelleme: <span id="a-tarih">—</span>. Yorumlar bilgilendirme amaçlıdır, yatırım tavsiyesi değildir.</p>
 
     <nav class="subnav" aria-label="Analiz bölümleri">
@@ -116,6 +106,7 @@
       <button type="button" data-u="ABD" aria-pressed="false">ABD</button>
       <button type="button" data-u="AB" aria-pressed="false">Avrupa</button>
     </div>
+    <label class="anahtar"><input type="checkbox" id="onemli-filtre"> Sadece en önemliler (●●●)</label>
     <p class="muted small">Saatler Türkiye saatidir. Bir olaya dokun: beklenti ve iki yönlü etki açılır.</p>
     <div id="takvim"></div>
 
@@ -210,7 +201,32 @@
   <button type="button" data-go="sohbet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Sohbet</button>
 </nav>
 
+<div class="sheet-arka" id="ayarlar" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ayar-baslik">
+    <div class="sheet-bas"><h2 id="ayar-baslik">Ayarlar</h2><button type="button" class="ikon" id="ayar-kapat" aria-label="Kapat">✕</button></div>
+    <h3>Fiyatlar</h3>
+    <div class="live-row"><span id="canli-durum">Günlük kapanış fiyatları</span><button type="button" class="btn sm" id="canli-yenile" hidden>Şimdi yenile</button></div>
+    <details id="canli-ayar">
+      <summary>Canlı fiyat anahtarı</summary>
+      <p class="small muted">Ücretsiz bir Twelve Data anahtarı girersen fiyatlar uygulama açıkken 5 dakikada bir yenilenir. Anahtar yalnızca bu cihazda saklanır. Ücretsiz plan günde 800 istek tanır, her yenileme 6 istek harcar.</p>
+      <div class="row">
+        <input id="canli-anahtar" type="password" autocomplete="off" placeholder="API anahtarı" aria-label="Twelve Data API anahtarı">
+        <button type="button" class="primary" id="canli-kaydet">Kaydet</button>
+        <button type="button" class="btn" id="canli-sil">Sil</button>
+      </div>
+    </details>
+    <h3>Veriler</h3>
+    <ul class="small muted ayar-liste">
+      <li>Günlük kapanışlar her sabah 07:17'de otomatik güncellenir.</li>
+      <li>Yatırımcı portföyleri (13F) yeni bildirim çıkınca Yatırımcılar bölümünde uyarı verir.</li>
+      <li>Analiz ve takvim, Claude'a "analizi güncelle" dediğinde yenilenir.</li>
+    </ul>
+    <div class="row"><a class="btn" href="https://github.com/alicancatik/demo-portfoy" target="_blank" rel="noopener">GitHub deposu</a><a class="btn" href="https://github.com/alicancatik/demo-portfoy/actions" target="_blank" rel="noopener">Güncelleme geçmişi</a></div>
+    <p class="small muted" id="surum">—</p>
+  </div>
+</div>
+
 <div class="tip" id="tip" hidden></div>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
