@@ -519,6 +519,49 @@ document.querySelectorAll('#piyasa-mod button').forEach((b) => b.addEventListene
   if (y) yatBaslat().catch((e) => { $('#ortak-liste').textContent = 'Veri yüklenemedi: ' + e.message; });
 }));
 
+// ---------- Haftalık rapor ----------
+async function raporBaslat() {
+  let L; try { L = await fetch('data/raporlar/index.json', { cache: 'no-cache' }).then((r) => r.json()); } catch (e) { return; }
+  if (!Array.isArray(L) || !L.length) return;
+  $('#rapor').hidden = false;
+  const sec = $('#r-sec'); sec.replaceChildren();
+  L.forEach((r) => { const o = el('option', '', fmt.tarih(r.tarih)); o.value = r.tarih; sec.append(o); });
+  sec.hidden = L.length < 2;
+  sec.onchange = () => raporCiz(sec.value);
+  raporCiz(L[0].tarih);
+}
+async function raporCiz(tarih) {
+  const R = await fetch(`data/raporlar/${tarih}.json`, { cache: 'no-cache' }).then((r) => r.json());
+  $('#r-baslik').textContent = R.baslik || 'Haftalık rapor';
+  $('#r-hafta').textContent = `${R.hafta} · ${fmt.tarih(R.tarih)} raporu`;
+  $('#r-ozet').textContent = R.ozet || '';
+  const p = R.rakamlar?.portfoy, k = R.rakamlar?.kiyas_baslangictan, S = $('#r-sayi'); S.replaceChildren();
+  const kutu = (a, v, ton) => { const d = el('div'); const b = el('b', '', v); if (ton !== undefined) tone(b, ton); d.append(el('span', 'lbl', a), b); S.append(d); };
+  if (p) { kutu('Hafta', fmt.tlS(p.haftalik_tl), p.haftalik_tl); kutu('Başlangıçtan', fmt.pct(p.baslangic_pct), p.baslangic_pct); }
+  if (k) kutu('Mevduat', fmt.pct(k.mevduat_pct));
+  // Defterdeki haftanın işlemleri bu cihazdan okunur (rapor görevi defteri görmez)
+  try {
+    const D = JSON.parse(localStorage.getItem('kaldirac_defter_v1') || '[]');
+    const bit = R.tarih, bas = new Date(Date.parse(bit) - 6 * 864e5).toISOString().slice(0, 10);
+    const kap = D.filter((t) => t.kapanis && t.kapanis.tarih >= bas && t.kapanis.tarih <= bit), acilan = D.filter((t) => t.acilis >= bas && t.acilis <= bit);
+    const n = $('#r-defter'); n.hidden = !(kap.length || acilan.length);
+    const net = kap.reduce((s, t) => s + t.net, 0), Rt = kap.reduce((s, t) => s + t.R, 0);
+    n.textContent = `Defterinde bu hafta: ${acilan.length} işlem açıldı, ${kap.length} kapandı` + (kap.length ? ` (net ${fmt.tlS(net)}, ${Rt >= 0 ? '+' : '−'}${fmt.num(Math.abs(Rt), 2)}R).` : '.');
+  } catch (e) { /* defter yok */ }
+  const G = $('#r-govde'); G.replaceChildren();
+  for (const b of R.bolumler || []) { G.append(el('h4', '', b.baslik)); String(b.metin).split(/\n\n+/).forEach((par) => G.append(el('p', '', par))); }
+  if (R.gelecek_hafta?.length) {
+    G.append(el('h4', '', 'Önümüzdeki haftanın takvimi')); const ul = el('ul');
+    for (const e of R.gelecek_hafta) ul.append(el('li', '', `${fmt.tarih(e.tarih)} · ${e.baslik}` + (e.onem ? ' ' + '●'.repeat(e.onem) : '')));
+    G.append(ul);
+  }
+  if (R.kaynaklar?.length) {
+    G.append(el('h4', '', 'Kaynaklar')); const ul = el('ul', 'small');
+    for (const s of R.kaynaklar) { const li = el('li'); const a = el('a', '', s.ad); if (/^https?:\/\//.test(s.url)) { a.href = s.url; a.target = '_blank'; a.rel = 'noopener'; } li.append(a); ul.append(li); }
+    G.append(ul);
+  }
+}
+
 // ---------- Sekmeler ----------
 function git(ad) {
   document.querySelectorAll('.tab').forEach((t) => { t.hidden = t.dataset.tab !== ad; });
@@ -537,7 +580,7 @@ async function yukle() {
   const base = fiyat.sort((a, b) => (a.tarih < b.tarih ? -1 : 1));
   const D = { base, fiyat: base, tufe, poz, param };
   window._D = D;
-  const G = cizPortfoy(D); cizTest(D, G); cizAnaliz(analiz, D); cizSohbet(sohbet);
+  const G = cizPortfoy(D); cizTest(D, G); cizAnaliz(analiz, D); cizSohbet(sohbet); raporBaslat();
   document.querySelectorAll('.seg [data-p]').forEach((b) => b.addEventListener('click', () => {
     pencere = +b.dataset.p; document.querySelectorAll('.seg [data-p]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); cizTest(D, guncel(D));
   }));
@@ -551,7 +594,7 @@ async function yukle() {
 document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => git(b.dataset.go)));
 
 // ---------- Başlık: ayarlar, yenile, ana ekran ipucu ----------
-const SURUM = 'v12';
+const SURUM = 'v13';
 function ayarAc(ac) { $('#ayarlar').hidden = !ac; document.body.style.overflow = ac ? 'hidden' : ''; }
 $('#ayar-btn').onclick = () => ayarAc(true);
 $('#durum-pil').onclick = () => ayarAc(true);

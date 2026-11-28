@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <header class="top">
@@ -90,6 +90,14 @@
 
   <!-- ANALİZ -->
   <section class="tab" id="tab-analiz" data-tab="analiz" hidden>
+    <div class="box rapor" id="rapor" hidden>
+      <div class="rapor-bas"><h3 id="r-baslik">Haftalık rapor</h3><select id="r-sec" aria-label="Rapor seç"></select></div>
+      <p class="small muted" id="r-hafta">—</p>
+      <div class="rapor-sayi" id="r-sayi"></div>
+      <p id="r-ozet"></p>
+      <p class="small" id="r-defter" hidden></p>
+      <details class="rapor-tam"><summary>Raporun tamamı</summary><div id="r-govde"></div></details>
+    </div>
     <div class="box" id="yaklasan"><h3>Yaklaşan önemli olaylar</h3><div id="yaklasan-liste"></div></div>
 
     <p class="ozetcumle" id="a-ozet">—</p>
@@ -322,7 +330,7 @@
 </div>
 
 <div class="tip" id="tip" hidden></div>
-<script src="app.js?v=12"></script>
-<script src="islem.js?v=12"></script>
+<script src="app.js?v=13"></script>
+<script src="islem.js?v=13"></script>
 </body>
 </html>

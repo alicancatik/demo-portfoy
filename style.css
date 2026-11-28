@@ -206,3 +206,12 @@ label.btn { cursor: pointer; }
 .hesap { margin-top: 4px; }
 .hesap summary { color: var(--fg); }
 .hesap input[type=email], .hesap input[type=password] { font: inherit; font-size: 16px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; }
+.rapor { border-left: 4px solid var(--accent); }
+.rapor-bas { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.rapor-bas select { font: inherit; font-size: 13px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; }
+.rapor-sayi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; font-variant-numeric: tabular-nums; }
+.rapor-sayi div { display: flex; flex-direction: column; }
+.rapor-sayi b { font-size: 16px; }
+.rapor-tam { margin: 8px 0 0; padding: 8px 10px; background: var(--bg); }
+.rapor-tam h4 { font-size: 14px; margin: 14px 0 4px; color: var(--accent); }
+.rapor-tam p, .rapor-tam li { font-size: 14px; line-height: 1.5; }
