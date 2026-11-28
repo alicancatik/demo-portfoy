@@ -350,7 +350,8 @@ if (typeof document !== 'undefined') {
       kutu('Giriş', fiyatYaz(s.giris, ins)); kutu('Stop', fiyatYaz(s.stop, ins)); kutu('Hedef', s.hedef ? fiyatYaz(s.hedef, ins) : s.strateji === 'C' ? '10g karşı uç' : '—');
       kutu('Büyüklük', b ? tl(b.notional) : '—'); kutu('Risk', b ? tl(b.risk) : '—'); kutu('Taşıma/gün', b ? (b.notional * ty / 100 / 365).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' TL' : '—');
       kart.append(dl, E('p', 'small', s.gerekce));
-      const durum = SC.secilen.includes(ins.kod) ? null : acik.some((t) => t.kod === ins.kod) ? 'Bu enstrümanda zaten açık işlem var.' : !FR.yeniIslem ? 'Fren devrede: bu akşam yeni işlem yok.' : 'Yer yok: aynı akşam ADX\'i daha yüksek sinyal seçildi.';
+      const haftaSonu = [0, 6].includes(new Date(bugun + 'T12:00:00Z').getUTCDay()) && ins.tip !== 'kripto';
+      const durum = haftaSonu ? 'Hafta sonu piyasa kapalı; pazartesi akşamı tarama yeni mumla tekrarlanır.' : SC.secilen.includes(ins.kod) ? null : acik.some((t) => t.kod === ins.kod) ? 'Bu enstrümanda zaten açık işlem var.' : !FR.yeniIslem ? 'Fren devrede: bu akşam yeni işlem yok.' : 'Yer yok: aynı akşam ADX\'i daha yüksek sinyal seçildi.';
       if (durum) kart.append(E('p', 'small muted', durum));
       else { const btn = E('button', 'primary', 'İşlemi aç'); btn.type = 'button'; btn.onclick = () => islemAcForm(ins.kod, s); kart.append(btn); }
       kartlar.append(kart);
