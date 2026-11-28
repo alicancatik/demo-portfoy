@@ -288,3 +288,4 @@ button.lnk.acik { color: var(--accent); }
 .cihaz { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
 .cihaz > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cihaz b { font-size: 14px; font-weight: 600; }
+.bekle-ikon { font-size: 34px; margin: 4px 0; text-align: center; }
