@@ -1,0 +1,18 @@
+{
+  "link": "https://claude.ai/code/session_018FsVE3GeNDBYioS1xvuHjN",
+  "guncelleme": "2026-11-28",
+  "mesajlar": [
+    {"kim": "sen", "metin": "Bana hayali bir demo hesap oluştur. 100.000 TL sanal bakiyemiz olsun. Bakiyeyi düşük riskli uzun vade, orta risk orta vade, yüksek risk kısa süreli (Forex vb.) olarak bölelim. Başka önerin varsa sun."},
+    {"kim": "claude", "metin": "Dağılım önerisi: düşük risk 45.000 TL (altın, döviz, mevduat), orta risk 35.000 TL (S&P 500 ve büyük hisseler), yüksek risk 15.000 TL (forex, kripto), nakit rezerv 5.000 TL. Ek kurallar: her kovaya kıyas ölçütü, işlemden önce yazılı kural, baştan tanımlı maliyet modeli, aylık değerlendirme ve yüksek risk kovası için 7.500 TL'de durdurma kriteri."},
+    {"kim": "sen", "metin": "Bana bir uygulama geliştir: anlık portföyü görebileyim, geçmiş performansı enflasyon ve endeksle karşılaştırsın."},
+    {"kim": "claude", "metin": "Hesap 27 Kasım 2026 kapanışıyla açıldı; giriş maliyetleri düşüldü (başlangıç 99.693 TL). Geriye dönük testte bu dağılım son 1 yılda nominal %16 kazandırırken TÜFE %31,7, mevduat %33,1 arttı: reel getiri −%11,9. Önemli düzeltme: yüksek risk kovasının ölçütü 'nakitte beklemek' değil mevduat olmalı, çünkü %30 enflasyonda nakit her yıl değer kaybeder. 10.000 TL'nin faizsiz durması da yılda yaklaşık 3 puan kayıp."},
+    {"kim": "sen", "metin": "Uygulamayı telefon ve tablet ana ekranına eklenebilir yap. Analiz sekmesi olsun: finansal takvim, beklentiler, etkiler, küresel gelişmeler, kısa/orta/uzun vade temel, teknik ve politik bilgiler. Sohbetimizi de oraya ekle, GitHub'a yükle."},
+    {"kim": "claude", "metin": "Uygulama GitHub Pages'te yayında; Portföy, Analiz ve Sohbet sekmeleri var. Claude oturumu dış sitelere açılamadığı için sohbet buradan Claude'a açılan bir butonla devam ediyor."}
+  ],
+  "acik_konular": [
+    "Forex kovası için işlem kurallarını yaz: giriş koşulu, stop, hedef, pozisyon büyüklüğü.",
+    "Yüksek risk kovasının ölçütü uygulamada mevduat olarak değiştirildi; onaylarsan böyle kalsın.",
+    "Nakit rezerv ve forex bekleyen TL'yi mevduat veya para piyasası fonuna almayı düşün.",
+    "Günlük fiyat güncellemesi için Alpha Vantage anahtarını GitHub'a ekle."
+  ]
+}

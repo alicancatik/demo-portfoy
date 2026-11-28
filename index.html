@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Demo Portföy</title>
+<meta name="description" content="100.000 TL'lik demo portföy, piyasa takvimi ve analiz">
+<meta name="theme-color" content="#0f1720" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Portföy">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Demo Portföy</h1>
+  <span class="top-sub" id="top-sub">Yükleniyor…</span>
+</header>
+
+<main>
+  <!-- PORTFÖY -->
+  <section class="tab" id="tab-portfoy" data-tab="portfoy">
+    <p class="lead" id="lead">—</p>
+
+    <div class="cards">
+      <div class="card"><span class="lbl">Güncel değer</span><span class="big" id="k-deger">—</span><span class="sub muted">Başlangıç 100.000 TL</span></div>
+      <div class="card"><span class="lbl">Kâr / zarar</span><span class="big" id="k-kar">—</span><span class="sub" id="k-kar-pct">—</span></div>
+      <div class="card"><span class="lbl">Demo süresi</span><span class="big" id="k-gun">—</span><span class="sub muted" id="k-tarih">—</span></div>
+    </div>
+
+    <h2>Kovalar</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Kova</th><th class="num">Pay</th><th class="num">Yatırılan</th><th class="num">Güncel</th><th class="num">K/Z</th></tr></thead>
+      <tbody id="t-kova"></tbody>
+    </table></div>
+
+    <h2>Pozisyonlar</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Varlık</th><th class="num">Yatırılan</th><th class="num">Güncel</th><th class="num">K/Z</th></tr></thead>
+      <tbody id="t-poz"></tbody>
+    </table></div>
+
+    <h2>Geriye dönük test</h2>
+    <p class="muted">Demo hesabın geçmişi henüz kısa. Aynı dağılımı seçilen tarihte, aynı maliyetlerle kurup al-tut işletir; TÜFE, S&amp;P 500 (TL) ve mevduatla karşılaştırır. Başlangıç: <span id="test-bas">—</span>.</p>
+    <div class="seg" role="group" aria-label="Test süresi">
+      <button type="button" data-p="6" aria-pressed="false">6 ay</button>
+      <button type="button" data-p="12" aria-pressed="true">1 yıl</button>
+      <button type="button" data-p="24" aria-pressed="false">2 yıl</button>
+    </div>
+    <div class="cards four">
+      <div class="card"><span class="lbl">Portföy</span><span class="big" id="b-portfoy">—</span><span class="sub" id="b-portfoy-reel">—</span></div>
+      <div class="card"><span class="lbl">TÜFE</span><span class="big" id="b-tufe">—</span><span class="sub muted">enflasyon</span></div>
+      <div class="card"><span class="lbl">S&amp;P 500 (TL)</span><span class="big" id="b-sp">—</span><span class="sub" id="b-sp-reel">—</span></div>
+      <div class="card"><span class="lbl">TL mevduat</span><span class="big" id="b-mev">—</span><span class="sub" id="b-mev-reel">—</span></div>
+    </div>
+    <div class="legend">
+      <span><i class="c0"></i>Portföy</span><span><i class="c1"></i>TÜFE</span><span><i class="c2"></i>S&amp;P 500 (TL)</span><span><i class="c3"></i>Mevduat</span>
+    </div>
+    <div class="chart" id="chart"></div>
+    <p class="muted small">Kesikli TÜFE çizgisi henüz açıklanmamış ayları son ayın oranıyla tahmin eder.</p>
+
+    <h2>Her kova kendi ölçütünü geçti mi?</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Kova</th><th class="num">Getiri</th><th>Ölçüt</th><th class="num">Ölçüt</th><th class="num">Fark</th></tr></thead>
+      <tbody id="t-olcut"></tbody>
+    </table></div>
+
+    <details>
+      <summary>Varsayımlar ve sınırlar</summary>
+      <ul class="small muted">
+        <li>Fiyatlar Alpha Vantage'dan günde bir kez alınır; anlık değil, günlük kapanıştır. Geriye dönük test haftalık kapanışlarla yapılır.</li>
+        <li>Dolar bazlı varlıklar o günün USD/TRY kuruyla TL'ye çevrilir. SPY ve QQQ temettüsüzdür; gerçek getiri yılda yaklaşık 1 puan daha yüksek olur.</li>
+        <li>Giriş maliyetleri: altın %1, dolar %0,2, ETF %0,25, kripto %0,5. Çıkış maliyeti düşülmüyor.</li>
+        <li>Mevduat bugünkü net oranla (%29 yıllık basit, 32 günlük vadede bileşik) işletilir. 2025'te faizler daha yüksekti; test mevduatı olduğundan düşük gösterir.</li>
+        <li>TÜFE, TÜİK aylık değişimleridir ve ay içinde eşit dağıtılır.</li>
+        <li>BIST ve TEFAS fonları veri kaynağında yok. Forex kovası henüz işlem açmadı.</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- ANALİZ -->
+  <section class="tab" id="tab-analiz" data-tab="analiz" hidden>
+    <p class="lead" id="a-ozet">—</p>
+    <p class="muted small">Son güncelleme: <span id="a-tarih">—</span>. Yorumlar bilgilendirme amaçlıdır, yatırım tavsiyesi değildir.</p>
+
+    <nav class="subnav" aria-label="Analiz bölümleri">
+      <a href="#a-takvim">Takvim</a><a href="#a-gelisme">Gelişmeler</a><a href="#a-vade">Vadeler</a><a href="#a-teknik">Teknik</a>
+    </nav>
+
+    <h2 id="a-takvim">Finansal takvim</h2>
+    <div class="seg" id="ulke-filtre" role="group" aria-label="Ülke filtresi">
+      <button type="button" data-u="" aria-pressed="true">Tümü</button>
+      <button type="button" data-u="TR" aria-pressed="false">Türkiye</button>
+      <button type="button" data-u="ABD" aria-pressed="false">ABD</button>
+      <button type="button" data-u="AB" aria-pressed="false">Avrupa</button>
+    </div>
+    <p class="muted small">Saatler Türkiye saatidir. Bir olaya dokun: beklenti ve iki yönlü etki açılır.</p>
+    <div id="takvim"></div>
+
+    <h2 id="a-gelisme">Küresel gelişmeler ve senaryolar</h2>
+    <div id="gelismeler"></div>
+
+    <h2 id="a-vade">Kısa, orta ve uzun vade</h2>
+    <div id="vadeler"></div>
+
+    <h2 id="a-teknik">Teknik görünüm</h2>
+    <p class="muted small">Uygulamanın fiyat verisinden haftalık olarak hesaplanır. Trend: fiyat 40 haftalık ortalamanın üstünde mi altında mı. RSI 70 üstü aşırı alım, 30 altı aşırı satım bölgesidir.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Varlık</th><th class="num">Son</th><th class="num">4 hf</th><th class="num">Zirveden</th><th class="num">RSI</th><th>Trend</th></tr></thead>
+      <tbody id="t-teknik"></tbody>
+    </table></div>
+
+    <div class="note" id="okuma-notu">—</div>
+
+    <details>
+      <summary>Kaynaklar</summary>
+      <ul class="small" id="kaynaklar"></ul>
+    </details>
+  </section>
+
+  <!-- SOHBET -->
+  <section class="tab" id="tab-sohbet" data-tab="sohbet" hidden>
+    <div class="chat-cta">
+      <p>Sohbet Claude'da duruyor. Aşağıdan yaz, bastığında mesajın kopyalanır ve bu sohbet Claude'da açılır; yapıştırıp gönder.</p>
+      <textarea id="soru" rows="3" placeholder="Örn. Forex kovası için işlem kurallarını yazalım"></textarea>
+      <div class="row">
+        <button type="button" class="primary" id="gonder">Kopyala ve sohbete git</button>
+        <a class="btn" id="sohbet-link" href="#" target="_blank" rel="noopener">Sohbeti aç</a>
+      </div>
+      <p class="small muted" id="kopya-durum" hidden>Mesaj kopyalandı. Claude'da yapıştırıp gönder.</p>
+    </div>
+
+    <h2>Açık konular</h2>
+    <ul id="acik"></ul>
+
+    <h2>Konuşmanın özeti</h2>
+    <div id="mesajlar" class="chat"></div>
+  </section>
+</main>
+
+<nav class="tabbar" aria-label="Sekmeler">
+  <button type="button" data-go="portfoy" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9m6 10V5m6 14v-7m4 7H2" /></svg>Portföy</button>
+  <button type="button" data-go="analiz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v3M17 3v3M4 8h16M5 5h14v15H5z M8 12h3M8 16h6"/></svg>Analiz</button>
+  <button type="button" data-go="sohbet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Sohbet</button>
+</nav>
+
+<div class="tip" id="tip" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

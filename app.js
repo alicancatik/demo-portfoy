@@ -1,0 +1,302 @@
+'use strict';
+// Demo Portföy — Portföy, Analiz ve Sohbet sekmeleri. Veriler data/ klasöründeki JSON dosyalarından okunur.
+
+const $ = (s) => document.querySelector(s);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const fmt = {
+  tl: (v) => Math.round(v).toLocaleString('tr-TR'),
+  tlS: (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v)).toLocaleString('tr-TR') + ' TL',
+  pct: (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + '%' + Math.abs(v).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+  puan: (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+  num: (v, d = 2) => v.toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d }),
+  tarih: (s) => { const [y, m, d] = s.split('-'); return `${+d}.${m}.${y}`; },
+  gunAy: (s) => { const d = new Date(s + 'T00:00:00Z'); return { gun: d.getUTCDate(), ay: d.toLocaleDateString('tr-TR', { month: 'short', timeZone: 'UTC' }), hafta: d.toLocaleDateString('tr-TR', { weekday: 'short', timeZone: 'UTC' }) }; },
+};
+const tone = (node, v) => { node.classList.toggle('good', v > 0); node.classList.toggle('bad', v < 0); };
+const r1 = (v) => Math.round(v * 10) / 10;
+
+// ---------- Hesaplar ----------
+const fiyatTL = (v, r) => ({ gold: r.gold * r.usdtry, usd: r.usdtry, spy: r.spy * r.usdtry, qqq: r.qqq * r.usdtry, btc: r.btc * r.usdtry, eth: r.eth * r.usdtry }[v]);
+const mevduatCarpan = (oran, gun) => Math.pow(1 + oran * 32 / 365, gun / 32);
+const gunFarki = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+const KOVALAR = ['Düşük risk', 'Orta risk', 'Yüksek risk', 'Nakit rezerv'];
+
+function guncel(D) {
+  const p = D.param; const rows = D.fiyat;
+  const bas = rows.find((r) => r.tarih >= p.baslangic) || rows[rows.length - 1];
+  const son = rows[rows.length - 1];
+  const gun = Math.max(0, gunFarki(bas.tarih, son.tarih));
+  const poz = D.poz.map((x) => {
+    const net = x.tutar_tl * (1 - x.giris_maliyeti_pct / 100);
+    let d;
+    if (x.varlik === 'nakit') d = x.tutar_tl;
+    else if (x.varlik === 'mevduat') d = x.tutar_tl * mevduatCarpan(p.mevduat_net_yillik, gun);
+    else d = net / fiyatTL(x.varlik, bas) * fiyatTL(x.varlik, son);
+    d = Math.round(d);
+    return { ...x, deger: d, kar: d - x.tutar_tl, kar_pct: r1((d / x.tutar_tl - 1) * 100) };
+  });
+  const toplam = poz.reduce((s, r) => s + r.deger, 0);
+  const tutar = poz.reduce((s, r) => s + r.tutar_tl, 0);
+  const kovalar = KOVALAR.map((k) => {
+    const rs = poz.filter((r) => r.kova === k);
+    const t = rs.reduce((s, r) => s + r.tutar_tl, 0), d = rs.reduce((s, r) => s + r.deger, 0);
+    return { kova: k, tutar: t, deger: d, pay: r1(d / toplam * 100), kar_pct: r1((d / t - 1) * 100) };
+  }).filter((r) => r.tutar > 0);
+  return { poz, kovalar, toplam, kar: toplam - tutar, kar_pct: r1((toplam / tutar - 1) * 100), bas: bas.tarih, son: son.tarih, gun };
+}
+
+function tufeEndeks(tufe) {
+  const oran = new Map(tufe.map((t) => [t.ay, t.aylik_pct / 100]));
+  const aylar = [...oran.keys()].sort();
+  const sonOran = oran.get(aylar[aylar.length - 1]);
+  return (ds) => {
+    const y = +ds.slice(0, 4), m = +ds.slice(5, 7), d = +ds.slice(8, 10);
+    let v = 1, tahmin = false, cy = 2024, cm = 12;
+    while (cy < y || (cy === y && cm < m)) {
+      let r = oran.get(`${cy}-${String(cm).padStart(2, '0')}`);
+      if (r === undefined) { r = sonOran; tahmin = true; }
+      v *= 1 + r; cm += 1; if (cm > 12) { cm = 1; cy += 1; }
+    }
+    let r = oran.get(`${y}-${String(m).padStart(2, '0')}`);
+    if (r === undefined) { r = sonOran; tahmin = true; }
+    v *= Math.pow(1 + r, d / new Date(Date.UTC(y, m, 0)).getUTCDate());
+    return [v, tahmin];
+  };
+}
+
+function backtest(D, ay) {
+  const p = D.param; const rows = D.fiyat;
+  const s = new Date(rows[rows.length - 1].tarih + 'T00:00:00Z'); s.setUTCMonth(s.getUTCMonth() - ay);
+  const basIso = s.toISOString().slice(0, 10);
+  const seri = rows.filter((r) => r.tarih >= basIso); const b = seri[0];
+  const endeks = tufeEndeks(D.tufe); const [i0] = endeks(b.tarih);
+  const anahtar = { 'Düşük risk': 'dusuk', 'Orta risk': 'orta', 'Yüksek risk': 'yuksek', 'Nakit rezerv': 'rezerv' };
+  const birim = D.poz.map((x) => ({ k: anahtar[x.kova], v: x.varlik, tutar: x.tutar_tl,
+    adet: ['nakit', 'mevduat'].includes(x.varlik) ? null : x.tutar_tl * (1 - x.giris_maliyeti_pct / 100) / fiyatTL(x.varlik, b) }));
+  const out = seri.map((r) => {
+    const gun = gunFarki(b.tarih, r.tarih);
+    const o = { tarih: r.tarih, dusuk: 0, orta: 0, yuksek: 0, rezerv: 0 };
+    for (const x of birim) o[x.k] += x.v === 'nakit' ? x.tutar : x.v === 'mevduat' ? x.tutar * mevduatCarpan(p.mevduat_net_yillik, gun) : x.adet * fiyatTL(x.v, r);
+    o.portfoy = o.dusuk + o.orta + o.yuksek + o.rezerv;
+    const [ii, tahmin] = endeks(r.tarih);
+    o.tufe = 100000 * ii / i0; o.tahmin = tahmin;
+    o.sp500 = 100000 * fiyatTL('spy', r) / fiyatTL('spy', b);
+    o.mevduat = 100000 * mevduatCarpan(p.mevduat_net_yillik, gun);
+    return o;
+  });
+  const a = out[0], z = out[out.length - 1];
+  const tufeG = z.tufe / a.tufe - 1;
+  const ozet = {};
+  for (const k of ['portfoy', 'tufe', 'sp500', 'mevduat']) { const g = z[k] / 100000 - 1; ozet[k] = { g: r1(g * 100), reel: r1(((1 + g) / (1 + tufeG) - 1) * 100) }; }
+  const tut = (kova) => D.poz.filter((x) => x.kova === kova).reduce((s2, x) => s2 + x.tutar_tl, 0);
+  const olcut = [
+    ['Düşük risk', 'dusuk', 'TL mevduat', z.mevduat / a.mevduat - 1],
+    ['Orta risk', 'orta', 'S&P 500 (TL)', z.sp500 / a.sp500 - 1],
+    ['Yüksek risk', 'yuksek', 'TL mevduat', z.mevduat / a.mevduat - 1],
+    ['Nakit rezerv', 'rezerv', 'TÜFE', tufeG],
+  ].map(([kova, k, ad, og]) => { const g = r1((z[k] / tut(kova) - 1) * 100), o = r1(og * 100); return { kova, g, ad, o, fark: r1(g - o) }; });
+  return { seri: out, ozet, olcut, bas: b.tarih };
+}
+
+// ---------- Portföy çizimi ----------
+function cizPortfoy(D) {
+  const G = guncel(D);
+  $('#k-deger').textContent = fmt.tl(G.toplam) + ' TL';
+  const kz = $('#k-kar'); kz.textContent = fmt.tlS(G.kar); tone(kz, G.kar);
+  const kp = $('#k-kar-pct'); kp.textContent = fmt.pct(G.kar_pct); tone(kp, G.kar_pct);
+  $('#k-gun').textContent = G.gun + ' gün';
+  $('#k-tarih').textContent = `${fmt.tarih(G.bas)} → ${fmt.tarih(G.son)}`;
+  $('#top-sub').textContent = `Fiyatlar: ${fmt.tarih(G.son)} kapanışı`;
+
+  const tk = $('#t-kova'); tk.replaceChildren();
+  for (const r of G.kovalar) {
+    const tr = el('tr'); tr.append(el('td', '', r.kova), el('td', 'num', '%' + fmt.num(r.pay, 1)), el('td', 'num', fmt.tl(r.tutar)), el('td', 'num', fmt.tl(r.deger)));
+    const c = el('td', 'num', fmt.pct(r.kar_pct)); tone(c, r.kar_pct); tr.append(c); tk.append(tr);
+  }
+  const tp = $('#t-poz'); tp.replaceChildren();
+  for (const r of G.poz) {
+    const tr = el('tr'); const a = el('td'); a.append(el('span', '', r.ad), el('span', 'k', r.kova));
+    const c = el('td', 'num'); c.append(el('span', '', fmt.pct(r.kar_pct)), el('span', 'k', fmt.tlS(r.kar))); tone(c, r.kar);
+    tr.append(a, el('td', 'num', fmt.tl(r.tutar_tl)), el('td', 'num', fmt.tl(r.deger)), c); tp.append(tr);
+  }
+  return G;
+}
+
+let pencere = 12;
+function cizTest(D, G) {
+  const B = backtest(D, pencere);
+  $('#test-bas').textContent = fmt.tarih(B.bas);
+  const set = (id, v, t) => { const n = $(id); n.textContent = (t || '') + fmt.pct(v); if (t !== undefined || id !== '#b-tufe') tone(n, v); };
+  set('#b-portfoy', B.ozet.portfoy.g); set('#b-portfoy-reel', B.ozet.portfoy.reel, 'reel ');
+  $('#b-tufe').textContent = fmt.pct(B.ozet.tufe.g);
+  set('#b-sp', B.ozet.sp500.g); set('#b-sp-reel', B.ozet.sp500.reel, 'reel ');
+  set('#b-mev', B.ozet.mevduat.g); set('#b-mev-reel', B.ozet.mevduat.reel, 'reel ');
+  const ad = { 6: 'son 6 ayda', 12: 'son 1 yılda', 24: 'son 2 yılda' }[pencere];
+  const reel = B.ozet.portfoy.reel;
+  $('#lead').textContent = `Portföy şu an ${fmt.tl(G.toplam)} TL. Aynı dağılım ${ad} kurulsaydı nominal ${fmt.pct(B.ozet.portfoy.g)}, TÜFE'ye göre reel ${fmt.pct(reel)} getiri sağlardı; mevduat ${fmt.pct(B.ozet.mevduat.g)} ile ${B.ozet.mevduat.g > B.ozet.portfoy.g ? 'portföyü geçti' : 'portföyün gerisinde kaldı'}.`;
+  const to = $('#t-olcut'); to.replaceChildren();
+  for (const r of B.olcut) {
+    const tr = el('tr'); const g = el('td', 'num', fmt.pct(r.g)); tone(g, r.g); const f = el('td', 'num', fmt.puan(r.fark)); tone(f, r.fark);
+    tr.append(el('td', '', r.kova), g, el('td', 'muted', r.ad), el('td', 'num', fmt.pct(r.o)), f); to.append(tr);
+  }
+  cizGrafik(B.seri);
+}
+
+function cizGrafik(rows) {
+  const box = $('#chart'); const W = box.clientWidth || 340, H = box.clientHeight || 280;
+  const keys = ['portfoy', 'tufe', 'sp500', 'mevduat'], ad = { portfoy: 'Portföy', tufe: 'TÜFE', sp500: 'S&P 500 (TL)', mevduat: 'Mevduat' };
+  const vals = rows.flatMap((r) => keys.map((k) => r[k]));
+  let lo = Math.min(...vals), hi = Math.max(...vals); const step = niceStep((hi - lo) / 4); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  const ml = 52, mr = 10, mt = 10, mb = 24;
+  const t0 = Date.parse(rows[0].tarih), t1 = Date.parse(rows[rows.length - 1].tarih);
+  const x = (s) => ml + (Date.parse(s) - t0) / Math.max(1, t1 - t0) * (W - ml - mr);
+  const y = (v) => mt + (hi - v) / (hi - lo) * (H - mt - mb);
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', 'Portföy, TÜFE, S&P 500 (TL) ve mevduatın 100.000 TL başlangıçtan değeri');
+  const add = (tag, attrs, text) => { const n = document.createElementNS(ns, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (text) n.textContent = text; svg.append(n); return n; };
+  for (let v = lo; v <= hi + 1; v += step) {
+    add('line', { x1: ml, x2: W - mr, y1: y(v), y2: y(v), stroke: 'var(--line)' });
+    add('text', { x: ml - 6, y: y(v) + 4, 'text-anchor': 'end' }, Math.round(v / 1000) + ' bin');
+  }
+  add('line', { x1: ml, x2: W - mr, y1: y(100000), y2: y(100000), stroke: 'var(--muted)', 'stroke-dasharray': '2 3' });
+  const nT = Math.max(2, Math.floor((W - ml) / 90));
+  for (let i = 0; i < nT; i++) { const r = rows[Math.round(i * (rows.length - 1) / (nT - 1))]; const d = new Date(r.tarih + 'T00:00:00Z');
+    add('text', { x: x(r.tarih), y: H - 6, 'text-anchor': i === 0 ? 'start' : i === nT - 1 ? 'end' : 'middle' }, d.toLocaleDateString('tr-TR', { month: 'short', year: '2-digit', timeZone: 'UTC' })); }
+  const path = (rs, k) => rs.map((r, i) => (i ? 'L' : 'M') + x(r.tarih).toFixed(1) + ',' + y(r[k]).toFixed(1)).join('');
+  keys.forEach((k, i) => {
+    const col = `var(--c${i})`;
+    if (k === 'tufe') {
+      const fe = rows.findIndex((r) => r.tahmin);
+      const solid = fe === -1 ? rows : rows.slice(0, Math.max(1, fe));
+      add('path', { d: path(solid, k), fill: 'none', stroke: col, 'stroke-width': 1.8 });
+      if (fe > -1) add('path', { d: path(rows.slice(Math.max(0, fe - 1)), k), fill: 'none', stroke: col, 'stroke-width': 1.8, 'stroke-dasharray': '4 3' });
+    } else add('path', { d: path(rows, k), fill: 'none', stroke: col, 'stroke-width': k === 'portfoy' ? 2.6 : 1.6 });
+  });
+  const cur = add('line', { y1: mt, y2: H - mb, stroke: 'var(--muted)', opacity: 0 });
+  const dots = keys.map((k, i) => add('circle', { r: 3.5, fill: `var(--c${i})`, opacity: 0 }));
+  box.replaceChildren(svg);
+  const tip = $('#tip');
+  const show = (ev) => {
+    const rect = svg.getBoundingClientRect(); const px = (ev.clientX - rect.left) * W / rect.width;
+    let best = 0, bd = Infinity; rows.forEach((r, i) => { const d = Math.abs(x(r.tarih) - px); if (d < bd) { bd = d; best = i; } });
+    const r = rows[best];
+    cur.setAttribute('x1', x(r.tarih)); cur.setAttribute('x2', x(r.tarih)); cur.setAttribute('opacity', 1);
+    dots.forEach((c, i) => { c.setAttribute('cx', x(r.tarih)); c.setAttribute('cy', y(r[keys[i]])); c.setAttribute('opacity', 1); });
+    tip.replaceChildren(el('b', '', fmt.tarih(r.tarih)));
+    keys.forEach((k, i) => { const line = el('div'); const s = el('span', '', '● '); s.style.color = `var(--c${i})`; line.append(s, document.createTextNode(`${ad[k]}: ${fmt.tl(r[k])} TL${k === 'tufe' && r.tahmin ? ' (tahmini)' : ''}`)); tip.append(line); });
+    tip.hidden = false;
+    const tw = tip.offsetWidth; let left = ev.clientX + 14; if (left + tw > window.innerWidth - 8) left = ev.clientX - tw - 14;
+    tip.style.left = Math.max(8, left) + 'px'; tip.style.top = Math.max(8, rect.top + 8) + 'px';
+  };
+  const hide = () => { tip.hidden = true; cur.setAttribute('opacity', 0); dots.forEach((c) => c.setAttribute('opacity', 0)); };
+  svg.addEventListener('pointermove', show); svg.addEventListener('pointerdown', show); svg.addEventListener('pointerleave', hide);
+}
+function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))); const n = raw / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; }
+
+// ---------- Analiz ----------
+let ulke = '';
+function cizAnaliz(A, D) {
+  $('#a-ozet').textContent = A.ozet;
+  $('#a-tarih').textContent = fmt.tarih(A.guncelleme);
+  $('#okuma-notu').textContent = A.okuma_notu;
+  cizTakvim(A);
+  const g = $('#gelismeler'); g.replaceChildren();
+  for (const x of A.gelismeler) {
+    const b = el('div', 'box'); b.append(el('h3', '', x.baslik), el('p', '', x.durum));
+    for (const s of x.senaryolar) { const d = el('div', 'scn'); d.append(el('b', '', s.ad), document.createTextNode(s.etki)); b.append(d); }
+    const ch = el('div', 'chips'); x.varliklar.forEach((v) => ch.append(el('span', 'chip', v))); b.append(ch); g.append(b);
+  }
+  const v = $('#vadeler'); v.replaceChildren();
+  for (const x of A.vadeler) {
+    const b = el('div', 'box vade'); b.append(el('h3', '', x.vade)); const dl = el('dl');
+    for (const [k, t] of [['temel', 'Temel'], ['teknik', 'Teknik'], ['politik', 'Politik']]) dl.append(el('dt', '', t), el('dd', '', x[k]));
+    b.append(dl); v.append(b);
+  }
+  const k = $('#kaynaklar'); k.replaceChildren();
+  for (const s of A.kaynaklar) { const li = el('li'); const a = el('a', '', s.ad); if (/^https?:\/\//.test(s.url)) { a.href = s.url; a.target = '_blank'; a.rel = 'noopener'; } li.append(a); k.append(li); }
+  cizTeknik(D);
+}
+
+function cizTakvim(A) {
+  const t = $('#takvim'); t.replaceChildren();
+  const bugun = new Date().toISOString().slice(0, 10);
+  for (const e of A.takvim.filter((x) => !ulke || x.ulke === ulke)) {
+    const d = el('details', 'ev' + (e.tarih < bugun ? ' past' : ''));
+    const s = el('summary'); const g = fmt.gunAy(e.tarih);
+    const dd = el('div', 'd'); dd.append(el('b', '', g.gun + ' ' + g.ay), document.createTextNode(g.hafta + ' ' + e.saat));
+    const tt = el('div'); tt.append(el('div', 't', e.baslik), el('div', 'u', e.ulke + (e.tarih < bugun ? ' · geçti' : '')));
+    s.append(dd, tt, el('span', 'dots', '●'.repeat(e.onem) + '○'.repeat(3 - e.onem)));
+    const body = el('div', 'body');
+    if (e.onceki) body.append(el('p', 'small muted', 'Önceki: ' + e.onceki));
+    if (e.beklenti) { const p = el('p'); p.append(el('b', '', 'Beklenti: '), document.createTextNode(e.beklenti)); body.append(p); }
+    if (e.yuksek) { const p = el('p', 'up'); p.append(el('b', '', 'Beklentiden yüksek / şahin: '), document.createTextNode(e.yuksek)); body.append(p); }
+    if (e.dusuk) { const p = el('p', 'down'); p.append(el('b', '', 'Beklentiden düşük / güvercin: '), document.createTextNode(e.dusuk)); body.append(p); }
+    const ch = el('div', 'chips'); (e.varliklar || []).forEach((v) => ch.append(el('span', 'chip', v))); body.append(ch);
+    d.append(s, body); t.append(d);
+  }
+}
+
+function cizTeknik(D) {
+  const rows = D.fiyat; const tb = $('#t-teknik'); tb.replaceChildren();
+  const varlik = [['usdtry', 'USD/TRY', 4], ['spy', 'S&P 500 (SPY)', 2], ['qqq', 'Nasdaq 100 (QQQ)', 2], ['gold', 'Altın ($/ons)', 0], ['btc', 'Bitcoin ($)', 0], ['eth', 'Ethereum ($)', 0]];
+  // Haftalık kapanışlar: son satır Cuma değilse en güncel değer olarak eklenir.
+  for (const [k, ad, dec] of varlik) {
+    const c = rows.map((r) => r[k]); const n = c.length; const son = c[n - 1];
+    const sma = (w) => c.slice(-w).reduce((s, v) => s + v, 0) / Math.min(w, n);
+    const s10 = sma(10), s40 = sma(40);
+    const zirve = Math.max(...c.slice(-52)); const zd = (son / zirve - 1) * 100;
+    const d4 = (son / c[Math.max(0, n - 5)] - 1) * 100;
+    const rsi = (() => { let g = 0, l = 0; const P = 14; for (let i = n - P; i < n; i++) { const ch = c[i] - c[i - 1]; if (ch > 0) g += ch; else l -= ch; } return l === 0 ? 100 : 100 - 100 / (1 + g / l); })();
+    const trend = son > s40 && s10 > s40 ? 'Yükseliş' : son < s40 && s10 < s40 ? 'Düşüş' : 'Kararsız';
+    const tr = el('tr');
+    const t4 = el('td', 'num', fmt.pct(r1(d4))); if (k !== 'usdtry') tone(t4, d4);
+    const tt = el('td', '', trend); if (k !== 'usdtry') tone(tt, trend === 'Yükseliş' ? 1 : trend === 'Düşüş' ? -1 : 0);
+    tr.append(el('td', '', ad), el('td', 'num', fmt.num(son, dec)), t4, el('td', 'num', fmt.pct(r1(zd))), el('td', 'num', fmt.num(rsi, 0)), tt);
+    tb.append(tr);
+  }
+}
+
+// ---------- Sohbet ----------
+function cizSohbet(S) {
+  const link = $('#sohbet-link'); link.href = S.link;
+  const m = $('#mesajlar'); m.replaceChildren();
+  for (const x of S.mesajlar) m.append(el('div', 'msg ' + x.kim, x.metin));
+  const a = $('#acik'); a.replaceChildren(); S.acik_konular.forEach((t) => a.append(el('li', '', t)));
+  $('#gonder').addEventListener('click', async () => {
+    const txt = $('#soru').value.trim();
+    if (txt) { try { await navigator.clipboard.writeText(txt); $('#kopya-durum').hidden = false; } catch (e) { /* kopyalama desteklenmiyorsa yalnızca açılır */ } }
+    window.open(S.link, '_blank', 'noopener');
+  });
+}
+
+// ---------- Sekmeler ----------
+function git(ad) {
+  document.querySelectorAll('.tab').forEach((t) => { t.hidden = t.dataset.tab !== ad; });
+  document.querySelectorAll('.tabbar button').forEach((b) => { if (b.dataset.go === ad) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  if (location.hash.slice(1) !== ad) history.replaceState(null, '', '#' + ad);
+  window.scrollTo(0, 0);
+  if (ad === 'portfoy' && window._D) cizGrafik(backtest(window._D, pencere).seri);
+}
+
+async function yukle() {
+  const get = (f) => fetch('data/' + f, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });
+  const [fiyat, tufe, poz, par, analiz, sohbet] = await Promise.all(['fiyatlar.json', 'tufe.json', 'pozisyonlar.json', 'parametreler.json', 'analiz.json', 'sohbet.json'].map(get));
+  const param = Object.fromEntries(par.map((r) => [r.ad, r.deger]));
+  const D = { fiyat: fiyat.sort((a, b) => (a.tarih < b.tarih ? -1 : 1)), tufe, poz, param };
+  window._D = D;
+  const G = cizPortfoy(D); cizTest(D, G); cizAnaliz(analiz, D); cizSohbet(sohbet);
+  document.querySelectorAll('.seg [data-p]').forEach((b) => b.addEventListener('click', () => {
+    pencere = +b.dataset.p; document.querySelectorAll('.seg [data-p]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); cizTest(D, G);
+  }));
+  document.querySelectorAll('#ulke-filtre button').forEach((b) => b.addEventListener('click', () => {
+    ulke = b.dataset.u; document.querySelectorAll('#ulke-filtre button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); cizTakvim(analiz);
+  }));
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => cizGrafik(backtest(D, pencere).seri), 150); });
+}
+
+document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => git(b.dataset.go)));
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['portfoy', 'analiz', 'sohbet'].includes(h)) git(h); });
+git(['portfoy', 'analiz', 'sohbet'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'portfoy');
+yukle().catch((e) => { $('#top-sub').textContent = 'Veri yüklenemedi: ' + e.message; });
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
