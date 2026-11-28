@@ -1,5 +1,5 @@
 // Her açılışta önce ağdan en yeni sürüm (HTTP önbelleği atlanır); çevrimdışıyken son kopya.
-const CACHE = 'portfoy-v11';
+const CACHE = 'portfoy-v12';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'islem.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => fetch(u, { cache: 'no-cache' }).then((r) => c.put(u, r))))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

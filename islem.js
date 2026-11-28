@@ -94,6 +94,7 @@ const KD = (() => {
     } else if (rejim === 'A') {
       if (X.s50[i] === null || X.s200[i] === null) { out.durum = 'Trend ölçümü için veri yetersiz'; return out; }
       const yon = X.s50[i] > X.s200[i] ? 1 : -1;
+      if (yon === 1 ? c <= X.s200[i] : c >= X.s200[i]) { out.durum = `Ortalamalar ${yon === 1 ? '↑' : '↓'} ama fiyat 200 günlük ortalamanın ${yon === 1 ? 'altında' : 'üstünde'}; işlem yok`; return out; }
       let geri = false; for (let j = i - 4; j <= i; j++) if (yon === 1 ? X.l[j] <= X.e20[j] : X.h[j] >= X.e20[j]) geri = true;
       const tetik = yon === 1 ? c > X.h[i - 1] : c < X.l[i - 1];
       if (geri && tetik) {
@@ -203,6 +204,76 @@ if (typeof document !== 'undefined') {
   const DEFTER_ANAHTAR = 'kaldirac_defter_v1';
   const defterOku = () => { try { return JSON.parse(localStorage.getItem(DEFTER_ANAHTAR) || '[]'); } catch (e) { return []; } };
   const defterYaz = (L) => { try { localStorage.setItem(DEFTER_ANAHTAR, JSON.stringify(L)); } catch (e) { /* depolama yok */ } };
+  // ---------- Bulut eşitleme (Supabase; her kullanıcı yalnızca kendi kayıtlarını görür) ----------
+  const SB_URL = 'https://kwnbqivkkdnsbgxnwylv.supabase.co', SB_KEY = 'sb_publishable_udSb1h21vAED71clTUG_Lw_RfnhKqeB';
+  let sb = null, oturum = null;
+  const simdi = () => new Date().toISOString();
+  function sbYukle() {
+    if (sb) return Promise.resolve(sb);
+    return new Promise((ok, hata) => {
+      const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+      sc.onload = () => { sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'portfoy_oturum' } }); ok(sb); };
+      sc.onerror = () => hata(new Error('Bağlantı kütüphanesi yüklenemedi'));
+      document.head.append(sc);
+    });
+  }
+  function bulutDurum(m, kotu) { const n = document.querySelector('#b-durum'); if (n) { n.textContent = m; n.classList.toggle('bad', !!kotu); } }
+  async function bulutYaz(t, silindi) {
+    if (!sb || !oturum) return;
+    const { error } = await sb.from('islemler').upsert({ id: t.id, veri: t, silindi: !!silindi, degisti: t.degisti || simdi() }, { onConflict: 'user_id,id' });
+    bulutDurum(error ? 'Buluta yazılamadı: ' + error.message : 'Eşitlendi · ' + new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }), !!error);
+  }
+  async function esitle() {
+    if (!sb || !oturum) return;
+    bulutDurum('Eşitleniyor…');
+    const { data, error } = await sb.from('islemler').select('id, veri, silindi, degisti');
+    if (error) { bulutDurum('Eşitleme hatası: ' + error.message, true); return; }
+    const yerel = defterOku(), harita = new Map(yerel.map((t) => [t.id, t])), sunucu = new Map(data.map((r) => [r.id, r]));
+    for (const r of data) {
+      const l = harita.get(r.id), sd = r.degisti, ld = l?.degisti || '';
+      if (r.silindi) { if (l && ld <= sd) harita.delete(r.id); } else if (!l || ld < sd) harita.set(r.id, { ...r.veri, degisti: sd });
+    }
+    const gonder = [...harita.values()].filter((t) => { const r = sunucu.get(t.id); return !r || (t.degisti || '') > r.degisti; });
+    for (const t of gonder) { if (!t.degisti) t.degisti = simdi(); }
+    defterYaz([...harita.values()]);
+    if (gonder.length) {
+      const { error: e2 } = await sb.from('islemler').upsert(gonder.map((t) => ({ id: t.id, veri: t, silindi: false, degisti: t.degisti })), { onConflict: 'user_id,id' });
+      if (e2) { bulutDurum('Buluta yazılamadı: ' + e2.message, true); return; }
+    }
+    bulutDurum(`Eşitlendi · ${harita.size} işlem · ` + new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }));
+    if (hazir) ciz();
+  }
+  function hesapCiz() {
+    const g = document.querySelector('#b-giris'), a = document.querySelector('#b-acik');
+    g.hidden = !!oturum; a.hidden = !oturum;
+    if (oturum) document.querySelector('#b-eposta').textContent = oturum.user.email;
+    document.querySelector('#b-ozet').textContent = oturum ? 'Bulutta · ' + oturum.user.email : 'Yalnızca bu cihazda';
+  }
+  async function bulutBaslat() {
+    try {
+      await sbYukle();
+      const { data } = await sb.auth.getSession(); oturum = data.session; hesapCiz();
+      sb.auth.onAuthStateChange((_o, s) => { const ilk = !oturum && s; oturum = s; hesapCiz(); if (ilk) esitle(); });
+      if (oturum) await esitle();
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && oturum) esitle(); });
+    } catch (e) { bulutDurum(e.message, true); }
+    const ep = () => document.querySelector('#b-email').value.trim(), sf = () => document.querySelector('#b-sifre').value;
+    document.querySelector('#b-gir').onclick = async () => {
+      await sbYukle(); bulutDurum('Giriş yapılıyor…');
+      const { error } = await sb.auth.signInWithPassword({ email: ep(), password: sf() });
+      if (error) bulutDurum(error.message === 'Email not confirmed' ? 'E-posta henüz onaylanmadı: gelen kutundaki onay bağlantısına bas.' : 'Giriş olmadı: ' + error.message, true);
+      else document.querySelector('#b-sifre').value = '';
+    };
+    document.querySelector('#b-kayit').onclick = async () => {
+      await sbYukle(); if (sf().length < 8) { bulutDurum('Şifre en az 8 karakter olmalı.', true); return; }
+      const { data, error } = await sb.auth.signUp({ email: ep(), password: sf(), options: { emailRedirectTo: location.origin + location.pathname } });
+      if (error) bulutDurum('Hesap açılamadı: ' + error.message, true);
+      else if (!data.session) bulutDurum('Onay e-postası gönderildi. Bağlantıya bastıktan sonra buraya dönüp "Giriş yap"a bas.');
+    };
+    document.querySelector('#b-cik').onclick = async () => { await sb.auth.signOut(); oturum = null; hesapCiz(); bulutDurum('Çıkış yapıldı; defter bu cihazda kalmaya devam ediyor.'); };
+    document.querySelector('#b-esitle').onclick = () => esitle();
+  }
+
   const trBugun = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
   const fiyatYaz = (v, ins) => (v === null || v === undefined ? '—' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: ins.ondalik, maximumFractionDigits: ins.ondalik }));
   const tl = (v) => Math.round(v).toLocaleString('tr-TR') + ' TL';
@@ -270,7 +341,7 @@ if (typeof document !== 'undefined') {
     kaydet.onclick = () => {
       const h = hesap(); if (!h) return;
       const t = { id: Date.now().toString(36), kod, ad: ins.ad, strateji: s.strateji, yon: s.yon, acilis: trBugun(), sinyal_tarih: s.tarih, giris: h.g, stop: h.sp, hedef: s.hedef ? sayiHam(f, 'hedef') : null, notional: h.b.notional, risk: h.b.risk, spread_tl: h.spr, tasima_yillik: h.ty, gerekce: s.gerekce, not: f.querySelector('[name=not]').value.trim() };
-      const L = defterOku(); L.push(t); defterYaz(L); sheetKapat(); ciz();
+      t.degisti = simdi(); const L = defterOku(); L.push(t); defterYaz(L); sheetKapat(); ciz(); bulutYaz(t);
     };
     const vaz = E('button', 'btn', 'Vazgeç'); vaz.type = 'button'; vaz.onclick = sheetKapat;
     const r = E('div', 'row'); r.append(kaydet, vaz); f.append(r);
@@ -305,11 +376,11 @@ if (typeof document !== 'undefined') {
     kaydet.onclick = () => {
       const h = hesap(); if (!h) return;
       const L = defterOku(); const x = L.find((y) => y.id === t.id); if (!x) return;
-      x.kapanis = { tarih: ti.value || trBugun(), fiyat: h.c, sebep: se.value }; x.net = h.r.net; x.R = h.r.R; x.brut = h.r.brut; x.tasima_tl = h.r.tasima;
-      defterYaz(L); sheetKapat(); ciz(); if (window._D && typeof cizPortfoy === 'function') cizPortfoy(window._D);
+      x.kapanis = { tarih: ti.value || trBugun(), fiyat: h.c, sebep: se.value }; x.net = h.r.net; x.R = h.r.R; x.brut = h.r.brut; x.tasima_tl = h.r.tasima; x.degisti = simdi();
+      defterYaz(L); bulutYaz(x); sheetKapat(); ciz(); if (window._D && typeof cizPortfoy === 'function') cizPortfoy(window._D);
     };
     const sil = E('button', 'btn', 'Yanlış girildi, sil'); sil.type = 'button';
-    sil.onclick = () => { if (sil.dataset.emin) { defterYaz(defterOku().filter((y) => y.id !== t.id)); sheetKapat(); ciz(); } else { sil.dataset.emin = '1'; sil.textContent = 'Silmek için tekrar bas'; } };
+    sil.onclick = () => { if (sil.dataset.emin) { defterYaz(defterOku().filter((y) => y.id !== t.id)); sheetKapat(); ciz(); bulutYaz({ ...t, degisti: simdi() }, true); } else { sil.dataset.emin = '1'; sil.textContent = 'Silmek için tekrar bas'; } };
     const r = E('div', 'row'); r.append(kaydet, sil); f.append(r);
     sheet(`${t.ad} · işlemi kapat`, [f]);
   }
@@ -438,11 +509,12 @@ if (typeof document !== 'undefined') {
         const L = JSON.parse(await f.text()); if (!Array.isArray(L)) throw new Error('liste değil');
         const mevcut = defterOku(), idler = new Set(mevcut.map((t) => t.id)); let n = 0;
         for (const t of L) if (t && t.id && t.kod && !idler.has(t.id)) { mevcut.push(t); n++; }
-        defterYaz(mevcut); $('#i-ice-durum').textContent = `${n} işlem eklendi.`; ciz();
+        defterYaz(mevcut); $('#i-ice-durum').textContent = `${n} işlem eklendi.`; ciz(); esitle();
       } catch (err) { $('#i-ice-durum').textContent = 'Dosya okunamadı: ' + err.message; }
       e.target.value = '';
     };
     ciz();
+    bulutBaslat();
   }
   window.islemBaslat = islemBaslat;
 }

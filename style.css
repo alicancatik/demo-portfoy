@@ -203,3 +203,6 @@ td.kaynak { white-space: normal; }
 label.btn { cursor: pointer; }
 .tabbar button { font-size: 10.5px; }
 .is-ozet:empty { display: none; }
+.hesap { margin-top: 4px; }
+.hesap summary { color: var(--fg); }
+.hesap input[type=email], .hesap input[type=password] { font: inherit; font-size: 16px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; }
