@@ -589,9 +589,92 @@ if (typeof document !== 'undefined') {
   function ceyrekBasi(bugun) {
     const d = new Date(bugun + 'T00:00:00Z'), y = d.getUTCFullYear(), m = d.getUTCMonth();
     const sonraki = new Date(Date.UTC(m >= 9 ? y + 1 : y, m >= 9 ? 0 : (Math.floor(m / 3) + 1) * 3, 1));
-    while ([0, 6].includes(sonraki.getUTCDay())) sonraki.setUTCDate(sonraki.getUTCDate() + 1);
+    while ([0, 6].includes(sonraki.getUTCDay()) || sonraki.toISOString().slice(5, 10) === '01-01') sonraki.setUTCDate(sonraki.getUTCDate() + 1);
     return sonraki.toISOString().slice(0, 10);
   }
+
+  // ---------- Vade dağılımı ve orta/uzun vade sinyalleri ----------
+  const VADE_VARLIK = { nakit: 'kisa', mevduat: 'kisa', gold: 'orta', usd: 'orta', spy: 'uzun', qqq: 'uzun', btc: 'uzun', eth: 'uzun' };
+  const VADE_HEDEF = { kisa: 30, orta: 25, uzun: 45 }, VADE_AD = { kisa: 'Kısa (0–3 ay)', orta: 'Orta (3–12 ay)', uzun: 'Uzun (1 yıl+)' };
+  const VADE_ICERIK = { kisa: 'nakit, mevduat, kaldıraçlı kasa', orta: 'altın, dolar', uzun: 'SPY, QQQ, BTC, ETH' };
+  const OYNAK = ['spy', 'qqq', 'btc', 'eth'];
+  let VS = null;
+  const sinir = (x) => Math.max(-2, Math.min(2, x));
+  // Teknik puan: haftalık TL fiyatlar, TL mevduata göre (mevduatı geçiyor mu?)
+  function teknikPuan(D, v, ufuk, sonTarih) {
+    if (v === 'mevduat') return { puan: 0, neden: 'Mevduat için teknik gösterge yok; diğer varlıklar zaten mevduata göre ölçülür.' };
+    const rows = D.fiyat.filter((r) => (!sonTarih || r.tarih <= sonTarih) && (new Date(r.tarih + 'T00:00:00Z').getUTCDay() === 5 || r === D.fiyat[D.fiyat.length - 1]));
+    const P = rows.map((r) => fiyatTL(v, r)), i = P.length - 1, n = ufuk === 'orta' ? 13 : 40, m = ufuk === 'orta' ? 13 : 52;
+    if (i < Math.max(n, m)) return { puan: 0, neden: 'Yeterli fiyat geçmişi yok.' };
+    const ort = P.slice(i - n + 1, i + 1).reduce((a, b) => a + b, 0) / n;
+    const mevG = mevduatBuyume(rows[i - m].tarih, rows[i].tarih) - 1, getiri = P[i] / P[i - m] - 1, fark = getiri - mevG;
+    let puan = (P[i] > ort ? 1 : -1), parca = [`fiyat ${n} haftalık ortalamanın ${P[i] > ort ? 'üstünde' : 'altında'}`];
+    if (ufuk === 'orta') {
+      puan += fark > 0.03 ? 1 : fark < -0.03 ? -1 : 0; parca.push(`son 13 haftada mevduata göre ${fmt.puan(fark * 100)} puan`);
+      const r = KD.rsi(P, 14)[i]; if (r !== null && r > 70) { puan -= 0.5; parca.push(`haftalık RSI ${Math.round(r)} (aşırı alım)`); } else if (r !== null && r < 30) { puan += 0.5; parca.push(`haftalık RSI ${Math.round(r)} (aşırı satım)`); }
+    } else {
+      puan += fark > 0 ? 1 : -1; parca.push(`son 52 haftada mevduata göre ${fmt.puan(fark * 100)} puan`);
+      const zirve = Math.max(...P.slice(i - 51, i + 1)), dd = P[i] / zirve - 1; if (dd < -0.3) { puan -= 0.5; parca.push(`52 haftalık zirveden %${Math.round(-dd * 100)} aşağıda`); }
+    }
+    return { puan: sinir(puan), neden: parca.join('; ') + '.' };
+  }
+  const ETIKET = (x) => (x >= 0.75 ? ['Artır', 2] : x >= 0.3 ? ['Hafif artır', 1] : x <= -0.75 ? ['Azalt', -2] : x <= -0.3 ? ['Hafif azalt', -1] : ['Koru', 0]);
+  function bilesik(D, v, ufuk, puanlar, sonTarih) {
+    const W = VS.agirlik[ufuk], t = teknikPuan(D, v, ufuk, sonTarih), q = puanlar?.[ufuk] || {};
+    const bilesen = { teknik: t, makro: q.makro, politik: q.politik, temel: q.temel, mikro: q.mikro };
+    let top = 0; for (const [k, w] of Object.entries(W)) top += w * (bilesen[k]?.puan ?? 0);
+    return { skor: top, bilesen };
+  }
+  function vadeSinyalCiz(D, G) {
+    // Vade dağılımı
+    const vb = { kisa: 0, orta: 0, uzun: 0 };
+    for (const x of G.poz) vb[x.kaldirac ? 'kisa' : VADE_VARLIK[x.varlik]] += x.deger;
+    const tb = $('#pf-vade-tablo'); tb.replaceChildren();
+    for (const k of ['kisa', 'orta', 'uzun']) {
+      const pay = vb[k] / G.toplam * 100, sap = pay - VADE_HEDEF[k]; const tr = E('tr'); const a = E('td'); a.append(E('span', '', VADE_AD[k]), E('span', 'k', VADE_ICERIK[k]));
+      const sc = E('td', 'num', (Math.abs(sap) < 0.05 ? '' : sap > 0 ? '+' : '−') + Math.abs(sap).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' puan'); if (Math.abs(sap) > 5) sc.classList.add('bad');
+      tr.append(a, E('td', 'num', '%' + VADE_HEDEF[k]), E('td', 'num', '%' + pay.toLocaleString('tr-TR', { maximumFractionDigits: 1 })), sc); tb.append(tr);
+    }
+    if (!VS) return;
+    $('#pf-sinyal-tarih').textContent = `Makro, politik, temel ve mikro puanlar ${fmt.tarih(VS.guncelleme)} tarihli (her Pazar güncellenir); teknik puan bugünkü fiyatlarla hesaplandı.`;
+    for (const ufuk of ['orta', 'uzun']) {
+      const kutu = $('#pf-sinyal-' + ufuk); kutu.replaceChildren();
+      const L = Object.keys(VS.varliklar).map((v) => ({ v, ad: D.poz.find((x) => x.varlik === v)?.ad || v, ...bilesik(D, v, ufuk, VS.varliklar[v]) })).sort((a, b) => b.skor - a.skor);
+      for (const r of L) {
+        const [et, sev] = ETIKET(r.skor), hedef = D.poz.filter((x) => x.varlik === r.v).reduce((s2, x) => s2 + x.tutar_tl, 0) / 1000; // %
+        const egilim = Math.max(0, hedef + sev * 1.5);
+        const d = E('details', 'vs-satir'); const sm = E('summary');
+        const iz = E('div', 'cb-iz cift'); const cb = E('i', 'cb ' + (r.skor >= 0 ? 'pos' : 'neg')); cb.style.width = Math.min(50, Math.abs(r.skor) / 2 * 50) + '%'; cb.style[r.skor >= 0 ? 'left' : 'right'] = '50%'; iz.append(cb);
+        sm.append(E('span', 'vs-ad', r.ad), iz, E('span', 'chip vs-' + (sev > 0 ? 'art' : sev < 0 ? 'azal' : 'koru'), et)); d.append(sm);
+        const ic = E('div', 'vs-ic');
+        ic.append(E('p', 'small', `Bileşik puan ${r.skor >= 0 ? '+' : '−'}${Math.abs(r.skor).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} (−2 ile +2 arası). ` + (sev === 0 ? `Hedef payını (%${hedef.toLocaleString('tr-TR')}) korumak yeterli.` : `Eğilim: hedef payı %${hedef.toLocaleString('tr-TR')} yerine %${egilim.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} civarı. Bu, ±5 puanlık dengeleme bandının içinde kalan bir kaydırmadır.`)));
+        const ad = { teknik: 'Teknik', makro: 'Makroekonomik', politik: 'Politik / jeopolitik', temel: 'Temel', mikro: 'Mikro / akış' };
+        for (const [k, w] of Object.entries(VS.agirlik[ufuk])) {
+          const b = r.bilesen[k] || { puan: 0, neden: '—' }; const p = E('p', 'small vs-bil');
+          const pu = E('b', '', (b.puan > 0 ? '+' : b.puan < 0 ? '−' : '') + Math.abs(b.puan).toLocaleString('tr-TR')); renk(pu, b.puan);
+          p.append(E('span', 'muted', `${ad[k]} (ağırlık %${Math.round(w * 100)}): `), pu, document.createTextNode(' · ' + b.neden)); ic.append(p);
+        }
+        if (sev !== 0 && r.v !== 'nakit') {
+          const btn = E('button', 'btn sm', `Bu yönde işlem yaz (${ufuk === 'orta' ? 'orta' : 'uzun'} vade)`); btn.type = 'button';
+          btn.onclick = () => { document.querySelector(`#pf-tur button[data-t=${sev > 0 ? 'al' : 'sat'}]`).click(); $('#pf-varlik').value = r.v; $('#pf-vade').value = ufuk; $('#pf-gerekce').value = `${ufuk === 'orta' ? 'Orta' : 'Uzun'} vade sinyali: ${et.toLowerCase()} (bileşik ${r.skor.toFixed(2)}). `; portfoyCiz(); $('#pf-tutar').focus(); $('#pf-tutar').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+          ic.append(btn);
+        }
+        d.append(ic); kutu.append(d);
+      }
+    }
+    // İsabet: 13 hafta önceki orta vade sinyallerinin yönü, sonraki 13 haftada mevduata göre getiriyle tuttu mu?
+    const G13 = (VS.gecmis || []).filter((g) => gunFarki(g.tarih, D.fiyat[D.fiyat.length - 1].tarih) >= 91);
+    let tut = 0, top = 0;
+    for (const g of G13) for (const v of Object.keys(g.puanlar || {})) {
+      if (v === 'mevduat') continue;
+      const { skor } = bilesik(D, v, 'orta', g.puanlar[v], g.tarih); if (Math.abs(skor) < 0.3) continue;
+      const r0 = D.fiyat.filter((r) => r.tarih <= g.tarih).pop(), son = new Date(Date.parse(g.tarih) + 91 * 864e5).toISOString().slice(0, 10), r1 = D.fiyat.filter((r) => r.tarih <= son).pop();
+      if (!r0 || !r1) continue; const fark = fiyatTL(v, r1) / fiyatTL(v, r0) - mevduatBuyume(r0.tarih, r1.tarih);
+      top++; if (Math.sign(fark) === Math.sign(skor)) tut++;
+    }
+    $('#pf-isabet').textContent = top >= 5 ? `Orta vade sinyallerinin isabeti: ${top} sinyalin ${tut}'inde (%${Math.round(tut / top * 100)}) yön doğru çıktı. %50 yazı-tura demektir.` : `İsabet ölçümü: sinyallerin 13 hafta sonraki sonuçla karşılaştırılması için geçmiş birikiyor (${(VS.gecmis || []).length} haftalık kayıt).`;
+  }
+
   function portfoyCiz() {
     const D = window._D; if (!D || typeof guncel !== 'function') return;
     const G = guncel(D), bugun = trBugun(), son = D.fiyat[D.fiyat.length - 1], bas = G.bas;
@@ -599,7 +682,7 @@ if (typeof document !== 'undefined') {
     const tb = $('#pf-kova'); tb.replaceChildren(); let asim = [];
     for (const k of G.kovalar) {
       const sap = k.pay - k.hedef_pay; if (Math.abs(sap) > 5) asim.push(k);
-      const tr = E('tr'); const sc = E('td', 'num', (sap > 0 ? '+' : sap < 0 ? '−' : '') + Math.abs(sap).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' puan'); if (Math.abs(sap) > 5) sc.classList.add('bad');
+      const tr = E('tr'); const sc = E('td', 'num', (Math.abs(sap) < 0.05 ? '' : sap > 0 ? '+' : '−') + Math.abs(sap).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' puan'); if (Math.abs(sap) > 5) sc.classList.add('bad');
       tr.append(E('td', '', k.kova), E('td', 'num', '%' + Math.round(k.hedef_pay)), E('td', 'num', '%' + k.pay.toLocaleString('tr-TR', { maximumFractionDigits: 1 })), sc); tb.append(tr);
     }
     const dn = $('#pf-denge'); dn.replaceChildren();
@@ -609,10 +692,14 @@ if (typeof document !== 'undefined') {
       dn.append(document.createTextNode(metin + '. Satışları nakit rezerve alır, oradan alım yaparsın.'));
     } else { dn.className = 'fren ok'; dn.textContent = `Bütün kovalar hedefin ±5 puan içinde. Sonraki çeyrek kontrolü: ${tarihK(ceyrekBasi(bugun))}.`; }
 
+    vadeSinyalCiz(D, G);
+
     // form bilgisi
     const v = $('#pf-varlik').value, nakit = G.poz.find((x) => x.varlik === 'nakit' && !x.kaldirac), hedefSatir = G.poz.find((x) => x.varlik === v && !x.kaldirac);
     const birim = birimFiyat(v, son, bas), mal = VARLIK_MALIYET[v] || 0;
     $('#pf-bilgi').textContent = `${pfTur === 'al' ? 'Kullanılabilir nakit: ' + tl(nakit.deger) : 'Bu varlıkta: ' + tl(hedefSatir.deger)} · Fiyat ${fmt.tarih(son.tarih)} kapanışı · İşlem maliyeti %${mal.toLocaleString('tr-TR')}` + (v === 'mevduat' && pfTur === 'sat' ? ' · Not: vadesi dolmadan bozulan mevduatta gerçekte faiz kaybı olur, burada hesaba katılmaz.' : '');
+    const vd = $('#pf-vade').value, uy = $('#pf-uyari');
+    uy.textContent = pfTur === 'al' && vd === 'kisa' && OYNAK.includes(v) ? 'Dikkat: kısa vadede lazım olabilecek para için oynak bir varlık seçtin. 3 ay içinde %20–50 düşüş görülebilir.' : pfTur === 'al' && vd === 'uzun' && v === 'mevduat' ? 'Not: mevduat uzun vadede genelde koruma sağlar ama reel büyüme sağlamaz.' : '';
 
     // geçmiş
     const L = window.pdOku().sort((a, b) => (a.tarih < b.tarih ? 1 : a.tarih > b.tarih ? -1 : (a.degisti < b.degisti ? 1 : -1)));
@@ -625,6 +712,8 @@ if (typeof document !== 'undefined') {
       const p = E('p', 'small'); p.append(document.createTextNode(`O günden bu yana ${e.ad.toLowerCase()} fiyatı `)); const sp = E('b', '', fmt.pct(Math.round(deg * 10) / 10)); renk(sp, deg); p.append(sp);
       p.append(document.createTextNode(e.tur === 'al' ? ' (alış için iyi olan yukarı).' : ' (satış için iyi olan aşağı).')); k.append(p);
       k.append(E('p', 'small muted', `Vade: ${VADE[e.vade] || '—'} · Gerekçe: ${e.gerekce}`));
+      const ay = { kisa: 3, orta: 12, uzun: 12 }[e.vade]; if (ay) { const due = new Date(e.tarih + 'T00:00:00Z'); due.setUTCMonth(due.getUTCMonth() + ay); const ds = due.toISOString().slice(0, 10);
+        k.append(E('p', 'small ' + (ds <= bugun ? 'uyari-metin' : 'muted'), ds <= bugun ? `Vadesi geldi (${tarihK(ds)}): gerekçen tuttu mu? Pozisyonu koru, artır ya da kapat; kararını yeni bir işlemle kaydet.` : `${e.vade === 'uzun' ? 'Yıllık kontrol' : 'Vade sonu'}: ${tarihK(ds)}`)); }
       const sil = E('button', 'btn sm', 'Sil'); sil.type = 'button';
       sil.onclick = () => { if (!sil.dataset.emin) { sil.dataset.emin = '1'; sil.textContent = 'Silmek için tekrar bas'; return; } const T = JSON.parse(localStorage.getItem('portfoy_defter_v1') || '[]').filter((x) => x.id !== e.id); window.pdYaz(T); bulutYaz({ ...e, degisti: simdi() }, true, 'portfoy_islemleri'); cizPortfoy(D); portfoyCiz(); };
       k.append(sil); gl.append(k);
@@ -632,10 +721,11 @@ if (typeof document !== 'undefined') {
     const H = guncel(D, { defterYok: true });
     $('#pf-katki').textContent = L.length ? `Portföy ${tl(G.toplam)}; hiç dokunulmasaydı ${tl(H.toplam)}. İşlemlerin katkısı ${tlS(G.toplam - H.toplam)}.` : '';
   }
-  function portfoyKur() {
-    const D = window._D; const sel = $('#pf-varlik'); sel.replaceChildren();
+  async function portfoyKur() {
+    const D = window._D;
+    try { VS = await fetch('data/vade_sinyal.json', { cache: 'no-cache' }).then((r) => r.json()); } catch (e) { VS = null; } const sel = $('#pf-varlik'); sel.replaceChildren();
     for (const x of D.poz.filter((x) => x.varlik !== 'nakit')) { const o = E('option', '', x.ad); o.value = x.varlik; sel.append(o); }
-    sel.onchange = portfoyCiz;
+    sel.onchange = portfoyCiz; $('#pf-vade').onchange = portfoyCiz;
     document.querySelectorAll('#pf-tur button').forEach((b) => b.addEventListener('click', () => { pfTur = b.dataset.t; document.querySelectorAll('#pf-tur button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); portfoyCiz(); }));
     $('#pf-kaydet').onclick = () => {
       const D = window._D, G = guncel(D), son = D.fiyat[D.fiyat.length - 1], v = sel.value;
@@ -686,7 +776,7 @@ if (typeof document !== 'undefined') {
       e.target.value = '';
     };
     ciz();
-    const pfBekle = () => (window._D ? portfoyKur() : setTimeout(pfBekle, 200)); pfBekle();
+    const pfBekle = () => (window._D ? portfoyKur().catch(() => {}) : setTimeout(pfBekle, 200)); pfBekle();
     bulutBaslat();
   }
   window.islemBaslat = islemBaslat;

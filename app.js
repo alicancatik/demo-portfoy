@@ -813,7 +813,7 @@ async function yukle() {
 document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => git(b.dataset.go)));
 
 // ---------- Başlık: ayarlar, yenile, ana ekran ipucu ----------
-const SURUM = 'v21';
+const SURUM = 'v22';
 function ayarAc(ac) { $('#ayarlar').hidden = !ac; document.body.style.overflow = ac ? 'hidden' : ''; }
 $('#ayar-btn').onclick = () => ayarAc(true);
 $('#durum-pil').onclick = () => ayarAc(true);

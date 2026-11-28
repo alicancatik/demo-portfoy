@@ -1,0 +1,109 @@
+{
+  "guncelleme": "2026-11-28",
+  "aciklama": "Her boyut −2 (güçlü olumsuz) ile +2 (güçlü olumlu) arasında puanlanır; olumlu, o varlığın TL mevduata göre daha iyi getiri beklentisini anlatır. Teknik puan uygulamada fiyat verisinden hesaplanır. Makro, politik, temel ve mikro puanlar her Pazar haftalık rapor görevi tarafından güncellenir.",
+  "agirlik": {
+    "orta": { "teknik": 0.35, "makro": 0.25, "politik": 0.15, "temel": 0.10, "mikro": 0.15 },
+    "uzun": { "teknik": 0.15, "makro": 0.25, "politik": 0.15, "temel": 0.35, "mikro": 0.10 }
+  },
+  "varliklar": {
+    "mevduat": {
+      "orta": {
+        "makro": { "puan": 1, "neden": "Net mevduat getirisi (~%29,7) 12 ay sonrası enflasyon beklentisinin (%24) üstünde; reel getiri pozitif." },
+        "politik": { "puan": 0, "neden": "TCMB'nin kademeli indirim yolu öngörülebilir; ani politika değişikliği beklenmiyor." },
+        "temel": { "puan": 1, "neden": "TL'de taşıma getirisi kur beklentisinin üzerinde (yıl sonu dolar/TL beklentisi ~51,6)." },
+        "mikro": { "puan": -1, "neden": "Bankalar mevduat faizini düşürüyor (%50'den %36'ya); yenilenen vadeler daha düşük faizle dönecek." }
+      },
+      "uzun": {
+        "makro": { "puan": 0, "neden": "İndirimler sürdükçe mevduatın reel üstünlüğü azalır." },
+        "politik": { "puan": -1, "neden": "Uzun vadede TL varlıkları dezenflasyon programının sürekliliğine bağlı; politika riski kalıcı." },
+        "temel": { "puan": 0, "neden": "24 ay sonrası enflasyon beklentisi %18; faizler de buna doğru inerse reel getiri küçülür." },
+        "mikro": { "puan": 0, "neden": "Belirgin bir akış sinyali yok." }
+      }
+    },
+    "usd": {
+      "orta": {
+        "makro": { "puan": -1, "neden": "Kur beklentisi (yıllık %2–4) mevduat getirisinin çok altında; dolar tutmanın fırsat maliyeti yüksek." },
+        "politik": { "puan": 0, "neden": "Koruma değeri var ama yakın vadede kur şoku sinyali yok." },
+        "temel": { "puan": -1, "neden": "TL reel değerlenmesi sürüyor; dolar TL karşısında enflasyonun altında artıyor." },
+        "mikro": { "puan": 0, "neden": "Yerleşiklerin döviz mevduatında belirgin bir eğilim yok." }
+      },
+      "uzun": {
+        "makro": { "puan": 0, "neden": "Uzun vadede kur, enflasyon farkını telafi etme eğiliminde." },
+        "politik": { "puan": 1, "neden": "Siyasi ve jeopolitik şoklara karşı sigorta işlevi." },
+        "temel": { "puan": 0, "neden": "Reel kur seviyesine dair net bir aşırılık sinyali yok." },
+        "mikro": { "puan": 0, "neden": "Nötr." }
+      }
+    },
+    "gold": {
+      "orta": {
+        "makro": { "puan": -1, "neden": "Fed artırım döngüsü, güçlü dolar ve yüksek reel faizler altını baskılıyor; Kasım'da bir yılın dibi görüldü." },
+        "politik": { "puan": 1, "neden": "İran savaşı, Hürmüz ve Babülmendep riskleri güvenli liman talebini canlı tutuyor." },
+        "temel": { "puan": 0, "neden": "Fiyat düştü ama reel faizler yükselirken değerleme ucuz sayılmaz." },
+        "mikro": { "puan": 1, "neden": "Düşüşle birlikte fiziki talep canlandı." }
+      },
+      "uzun": {
+        "makro": { "puan": 0, "neden": "Fed döngüsünün tepesine yaklaşılması, uzun vadede altın için baskıyı azaltabilir." },
+        "politik": { "puan": 1, "neden": "Orta Doğu'da kalıcı güvenlik düzeni yok; jeopolitik risk primi uzun sürebilir." },
+        "temel": { "puan": 1, "neden": "Yüksek kamu borçları ve enerji kaynaklı enflasyon, değer saklama talebini destekler." },
+        "mikro": { "puan": 0, "neden": "Nötr." }
+      }
+    },
+    "spy": {
+      "orta": {
+        "makro": { "puan": -1, "neden": "Fed sıkılaştırıyor, ABD enflasyonu %3,7; yükselen faizler hisse değerlemelerini baskılar." },
+        "politik": { "puan": 1, "neden": "Ara seçim sonrası bölünmüş yönetim, piyasa tarafından olumlu karşılandı; tırmanma riski azaldı." },
+        "temel": { "puan": -1, "neden": "Faizler yükselirken hisse değerlemeleri daralma baskısında." },
+        "mikro": { "puan": 0, "neden": "Teknoloji dışı hisselerde belirgin bir akış sinyali yok." }
+      },
+      "uzun": {
+        "makro": { "puan": 0, "neden": "Faiz döngüsünün tepesi sonrası ortam nötrleşir." },
+        "politik": { "puan": 0, "neden": "Mali disiplin ve ticaret politikası belirsiz ama dengeli." },
+        "temel": { "puan": 1, "neden": "Yapay zekâ yatırım döngüsü ve şirket kârlarının büyümesi uzun vadeli destek." },
+        "mikro": { "puan": 0, "neden": "Nötr." }
+      }
+    },
+    "qqq": {
+      "orta": {
+        "makro": { "puan": -1, "neden": "Yüksek faiz ortamı, gelecekteki kârına göre fiyatlanan teknoloji hisselerine daha sert dokunur." },
+        "politik": { "puan": 0, "neden": "Seçim sonucu nötr-olumlu; düzenleme riski sınırlı." },
+        "temel": { "puan": -1, "neden": "Teknoloji ve yapay zekâ hisselerinde satış; değerlemeler hâlâ yüksek." },
+        "mikro": { "puan": -1, "neden": "Büyük bir yapay zekâ halka arzına doğru sermaye kayması mevcut hisselerden çıkış yaratıyor." }
+      },
+      "uzun": {
+        "makro": { "puan": 0, "neden": "Faiz döngüsü dönünce baskı azalır." },
+        "politik": { "puan": 0, "neden": "Nötr." },
+        "temel": { "puan": 1, "neden": "Yapay zekâ yatırım döngüsü uzun vadeli kâr büyümesinin ana kaynağı." },
+        "mikro": { "puan": 0, "neden": "Nötr." }
+      }
+    },
+    "btc": {
+      "orta": {
+        "makro": { "puan": -1, "neden": "Sıkı likidite ve güçlü dolar riskli varlıkları baskılıyor." },
+        "politik": { "puan": 0, "neden": "Düzenleme tarafında yeni bir şok yok." },
+        "temel": { "puan": 0, "neden": "Zirveden yaklaşık %50 düşüş; ucuzlama var ama dip sinyali yok." },
+        "mikro": { "puan": -2, "neden": "ABD spot ETF'lerinden yoğun çıkış ve büyük alıcı Strategy'nin alım gücüne dair şüpheler." }
+      },
+      "uzun": {
+        "makro": { "puan": 0, "neden": "Likidite döngüsü döndüğünde destek bulabilir." },
+        "politik": { "puan": 0, "neden": "Nötr." },
+        "temel": { "puan": 0, "neden": "Arz sınırı uzun vadeli destek; kurumsal benimsemenin hızı belirsizleşti." },
+        "mikro": { "puan": -1, "neden": "ETF ve kurumsal talepteki zayıflama kalıcı olabilir." }
+      }
+    },
+    "eth": {
+      "orta": {
+        "makro": { "puan": -1, "neden": "Sıkı likidite riskli varlıkları baskılıyor." },
+        "politik": { "puan": 0, "neden": "Nötr." },
+        "temel": { "puan": -1, "neden": "Bitcoin'e göre daha zayıf; ağ kullanımına dayalı değerleme belirsiz." },
+        "mikro": { "puan": -2, "neden": "Kripto genelinde ETF çıkışları ve risk iştahı düşüklüğü; düşüşte Bitcoin'den daha sert." }
+      },
+      "uzun": {
+        "makro": { "puan": 0, "neden": "Nötr." },
+        "politik": { "puan": 0, "neden": "Nötr." },
+        "temel": { "puan": 0, "neden": "Akıllı sözleşme platformu olarak rolü sürüyor, rekabet artıyor." },
+        "mikro": { "puan": -1, "neden": "Kurumsal talep Bitcoin'den daha zayıf." }
+      }
+    }
+  },
+  "gecmis": []
+}

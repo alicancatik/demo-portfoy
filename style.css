@@ -263,3 +263,15 @@ label.btn { cursor: pointer; }
 .r-takvim li { display: grid; grid-template-columns: 56px 1fr auto; gap: 8px; align-items: center; font-size: 14px; padding: 6px 8px; background: var(--panel); border-radius: 8px; }
 .r-takvim b { font-size: 13px; color: var(--muted); font-weight: 600; }
 .r-kaynak { margin: 10px 0 0; padding: 8px 10px; }
+/* --- v22: vade sinyalleri --- */
+.vs-liste { display: grid; gap: 6px; }
+details.vs-satir { margin: 0; padding: 0; }
+details.vs-satir > summary { list-style: none; display: grid; grid-template-columns: 1fr 84px 96px; gap: 10px; align-items: center; padding: 10px 12px; color: var(--fg); }
+details.vs-satir > summary::-webkit-details-marker { display: none; }
+.vs-ad { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vs-ic { padding: 0 12px 12px; }
+.vs-bil { margin: 4px 0; line-height: 1.45; }
+.chip.vs-art { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
+.chip.vs-azal { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+.chip.vs-koru { color: var(--muted); }
+details.vs-satir > summary .chip { justify-self: end; }
