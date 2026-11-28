@@ -381,6 +381,78 @@ async function piyasaBaslat(acilacak) {
   if (acilacak) { piyasaGrafik(acilacak, acilacak); $('#grafik-baslik').scrollIntoView({ behavior: 'smooth' }); }
 }
 
+// ---------- Yatırımcılar (13F) ----------
+let YT = null, aktifYat = 0;
+const usd = (v) => v >= 1e9 ? '$' + fmt.num(v / 1e9, 1) + ' mlr' : '$' + fmt.num(v / 1e6, 0) + ' mn';
+const ayAd = (s) => { const d = new Date(s + 'T00:00:00Z'); return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); };
+function hisseDugme(r) {
+  const b = el('button', 'lnk'); b.type = 'button'; b.append(document.createTextNode(r.ad)); if (r.ticker) b.append(el('span', 'tk', r.ticker));
+  if (r.ticker) b.onclick = () => yatGrafik(r.ticker, r.ad); else { b.disabled = true; b.title = 'Borsa sembolü bulunamadı'; }
+  return b;
+}
+function yatGrafik(t, ad) {
+  $('#y-grafik-baslik').textContent = 'Grafik: ' + ad + ' (' + t + ')';
+  tvWidget($('#tv-grafik2'), 'embed-widget-advanced-chart.js', { autosize: true, symbol: t, interval: 'W', timezone: 'Europe/Istanbul', theme: 'dark', style: '1', locale: 'tr',
+    allow_symbol_change: true, hide_side_toolbar: true, withdateranges: true, backgroundColor: 'rgba(23,33,44,1)', gridColor: 'rgba(38,50,62,0.6)', support_host: 'https://www.tradingview.com' });
+}
+function yatCiz(i) {
+  aktifYat = i; const Y = YT.yatirimcilar[i];
+  document.querySelectorAll('#yat-sec button').forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
+  $('#y-ad').textContent = Y.ad; $('#y-yon').textContent = Y.yonetici; $('#y-tarz').textContent = Y.tarz;
+  $('#y-toplam').textContent = usd(Y.toplam_usd); $('#y-poz').textContent = Y.pozisyon; $('#y-donem').textContent = ayAd(Y.donem);
+  $('#y-dos').textContent = 'Bildirim: ' + ayAd(Y.dosyalama); $('#y-edgar').href = Y.edgar;
+  const u = $('#y-uyari'); u.hidden = Y.guncel_mi; u.textContent = Y.guncel_mi ? '' : 'Bu yatırımcı artık 13F vermiyor; gösterilen veri eski.'; u.className = 'small bad';
+  const max = Math.max(...Y.ilk10.map((r) => r.agirlik));
+  const tb = $('#y-ilk10'); tb.replaceChildren();
+  for (const r of Y.ilk10) {
+    const tr = el('tr'); const a = el('td'); a.append(hisseDugme(r));
+    const w = el('td', 'num'); const bar = el('span', 'bar'); bar.style.width = Math.max(2, r.agirlik / max * 60) + 'px'; w.append(bar, document.createTextNode('%' + fmt.num(r.agirlik, 1)));
+    tr.append(a, w, el('td', 'num', usd(r.deger_usd))); tb.append(tr);
+  }
+  const dg = $('#y-degisim'); dg.replaceChildren();
+  const grup = [['yeni', 'Yeni alınanlar', (r) => '%' + fmt.num(r.agirlik, 1) + ' ağırlık', 'good'], ['artan', 'Artırılanlar', (r) => fmt.pct(r.oran) + ' hisse', 'good'],
+    ['azalan', 'Azaltılanlar', (r) => fmt.pct(r.oran) + ' hisse', 'bad'], ['cikan', 'Tamamen satılanlar', () => 'çıktı', 'bad']];
+  for (const [k, baslik, yaz, cls] of grup) {
+    if (!Y[k] || !Y[k].length) continue;
+    const kutu = el('div', 'chg'); kutu.append(el('h3', '', baslik)); const ul = el('ul');
+    Y[k].forEach((r) => { const li = el('li'); li.append(hisseDugme(r), el('span', cls, yaz(r))); ul.append(li); });
+    kutu.append(ul); dg.append(kutu);
+  }
+  if (!dg.children.length) dg.append(el('p', 'small muted', 'Bu çeyrekte kayda değer değişiklik yok.'));
+  $('#y-opsiyon-kutu').hidden = !Y.opsiyon.length;
+  const to = $('#y-opsiyon'); to.replaceChildren();
+  Y.opsiyon.forEach((r) => { const tr = el('tr'); const a = el('td'); a.append(hisseDugme(r)); tr.append(a, el('td', r.tur === 'PUT' ? 'bad' : 'good', r.tur), el('td', 'num', r.deger_usd ? usd(r.deger_usd) : '—')); to.append(tr); });
+  const ilk = Y.ilk10.find((r) => r.ticker); if (ilk) yatGrafik(ilk.ticker, ilk.ad);
+}
+function ortakSinyal() {
+  const m = new Map();
+  for (const Y of YT.yatirimcilar.filter((y) => y.guncel_mi)) {
+    for (const [k, yon] of [['yeni', 1], ['artan', 1], ['azalan', -1], ['cikan', -1]]) for (const r of Y[k]) {
+      if (!r.ticker) continue; const o = m.get(r.ticker) || { ad: r.ad, ticker: r.ticker, al: [], sat: [] };
+      (yon > 0 ? o.al : o.sat).push(Y.ad.split(' ')[0]); m.set(r.ticker, o);
+    }
+  }
+  const L = [...m.values()].filter((o) => o.al.length + o.sat.length >= 2).sort((a, b) => (b.al.length + b.sat.length) - (a.al.length + a.sat.length)).slice(0, 10);
+  const box = $('#ortak-liste'); box.replaceChildren();
+  for (const o of L) {
+    const d = el('div', 'ortak-satir'); const sol = el('div'); sol.append(hisseDugme(o));
+    const sag = el('div', 'kim'); if (o.al.length) sag.append(el('div', 'good', '▲ ' + o.al.join(', '))); if (o.sat.length) sag.append(el('div', 'bad', '▼ ' + o.sat.join(', ')));
+    d.append(sol, sag); box.append(d);
+  }
+  if (!L.length) box.append(el('p', 'small muted', 'Bu çeyrekte ortak hamle yok.'));
+}
+async function yatBaslat() {
+  if (YT) return;
+  YT = await fetch('data/yatirimcilar.json', { cache: 'no-cache' }).then((r) => r.json());
+  const sec = $('#yat-sec'); YT.yatirimcilar.forEach((Y, i) => { const b = el('button', '', Y.yonetici.split(' (')[0].replace("Ray Dalio'nun kurduğu fon", 'Bridgewater')); b.type = 'button'; b.onclick = () => yatCiz(i); sec.append(b); });
+  ortakSinyal(); yatCiz(0);
+}
+document.querySelectorAll('#piyasa-mod button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('#piyasa-mod button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  const y = b.dataset.m === 'yatirimci'; $('#panel-izleme').hidden = y; $('#panel-yatirimci').hidden = !y;
+  if (y) yatBaslat().catch((e) => { $('#ortak-liste').textContent = 'Veri yüklenemedi: ' + e.message; });
+}));
+
 // ---------- Sekmeler ----------
 function git(ad) {
   document.querySelectorAll('.tab').forEach((t) => { t.hidden = t.dataset.tab !== ad; });

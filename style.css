@@ -122,3 +122,13 @@ input[type=password], input[type=text] { flex: 1; min-width: 160px; font: inheri
 .tradingview-widget-copyright { font-size: 11px; color: var(--muted); padding: 2px 8px; }
 .tradingview-widget-copyright a { color: var(--muted); }
 .chips.sec a.dis { font-size: 13px; background: transparent; color: var(--muted); border: 1px dashed var(--line); border-radius: 999px; padding: 6px 11px; text-decoration: none; }
+.bar { display: inline-block; height: 6px; border-radius: 3px; background: var(--accent); vertical-align: middle; margin-right: 6px; opacity: .8; }
+.chg h3 { font-size: 14px; margin: 14px 0 6px; }
+.chg ul { list-style: none; padding: 0; margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.chg li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.chg li:last-child { border-bottom: 0; }
+button.lnk { font: inherit; background: none; border: 0; color: var(--fg); padding: 0; text-align: left; cursor: pointer; }
+.tk { color: var(--muted); font-size: 12px; margin-left: 4px; }
+.ortak-satir { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.ortak-satir:last-child { border-bottom: 0; }
+.ortak-satir .kim { color: var(--muted); font-size: 12px; text-align: right; }

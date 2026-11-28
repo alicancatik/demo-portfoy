@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <header class="top">
@@ -143,6 +143,11 @@
   <!-- PİYASA -->
   <section class="tab" id="tab-piyasa" data-tab="piyasa" hidden>
     <div class="tv-bant" id="tv-bant"></div>
+    <div class="seg" id="piyasa-mod" role="group" aria-label="Piyasa bölümü">
+      <button type="button" data-m="izleme" aria-pressed="true">İzleme listeleri</button>
+      <button type="button" data-m="yatirimci" aria-pressed="false">Yatırımcılar</button>
+    </div>
+    <div id="panel-izleme">
     <div class="seg scroll" id="liste-sec" role="group" aria-label="İzleme listeleri"></div>
     <p class="small muted" id="liste-not" hidden></p>
     <div class="tv-kutu" id="tv-fiyat"></div>
@@ -152,6 +157,29 @@
     <p class="small" id="sembol-neden" hidden></p>
     <div class="tv-kutu tv-grafik" id="tv-grafik"></div>
     <p class="small muted">Fiyat ve grafikler TradingView'den gelir; bazı borsalar (ör. BIST) gecikmeli veya kısıtlı olabilir.</p>
+    </div>
+
+    <div id="panel-yatirimci" hidden>
+      <p class="small muted">Büyük ABD fonlarının SEC'e verdiği 13F bildirimleri. Çeyrek sonundaki uzun hisse pozisyonlarını gösterir; çeyrek bittikten 45 gün sonra yayınlanır, açığa satış, yurt dışı yatırım ve nakit görünmez. Birebir kopyalamak için değil, büyük yatırımcıların nasıl düşündüğünü görmek için.</p>
+      <div class="box" id="ortak"><h3>Ortak sinyaller</h3><p class="small muted">Son çeyrekte birden fazla yatırımcının aynı hisseyi aldığı ya da sattığı durumlar.</p><div id="ortak-liste"></div></div>
+      <div class="seg scroll" id="yat-sec" role="group" aria-label="Yatırımcı seç"></div>
+      <div class="box" id="yat-kart">
+        <h3 id="y-ad">—</h3>
+        <p class="small muted" id="y-yon">—</p>
+        <p class="small" id="y-tarz">—</p>
+        <div class="cards"><div class="card"><span class="lbl">Portföy (13F)</span><span class="big" id="y-toplam">—</span></div><div class="card"><span class="lbl">Pozisyon</span><span class="big" id="y-poz">—</span></div><div class="card"><span class="lbl">Dönem</span><span class="big" id="y-donem">—</span><span class="sub muted" id="y-dos">—</span></div></div>
+        <p class="small" id="y-uyari" hidden></p>
+      </div>
+      <h2>En büyük 10 pozisyon</h2>
+      <p class="small muted">Hisseye dokun, grafiği aşağıda açılır.</p>
+      <div class="tablewrap"><table><thead><tr><th>Hisse</th><th class="num">Ağırlık</th><th class="num">Değer</th></tr></thead><tbody id="y-ilk10"></tbody></table></div>
+      <h2>Bu çeyrekte ne yaptı?</h2>
+      <div id="y-degisim"></div>
+      <div id="y-opsiyon-kutu" hidden><h2>Opsiyonlar</h2><p class="small muted">PUT düşüş, CALL yükseliş beklentisidir. Değer, opsiyonun dayandığı hisselerin piyasa değeridir.</p><div class="tablewrap"><table><thead><tr><th>Hisse</th><th>Tür</th><th class="num">Değer</th></tr></thead><tbody id="y-opsiyon"></tbody></table></div></div>
+      <h2 id="y-grafik-baslik">Grafik</h2>
+      <div class="tv-kutu tv-grafik" id="tv-grafik2"></div>
+      <p class="small muted">Kaynak: SEC EDGAR. <a id="y-edgar" href="#" target="_blank" rel="noopener">Bildirimi SEC'te aç</a></p>
+    </div>
   </section>
 
   <!-- SOHBET -->
@@ -182,6 +210,6 @@
 </nav>
 
 <div class="tip" id="tip" hidden></div>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
