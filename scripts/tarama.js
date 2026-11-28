@@ -7,6 +7,6 @@ const out = K.enstrumanlar.map((ins) => {
   const s = O.enstrumanlar[ins.kod];
   if (!s || !s.bar.length) return { ad: ins.ad, durum: 'veri yok' };
   const X = KD.hesapla(s), t = KD.tara(X, K);
-  return { ad: ins.ad, tarih: t.tarih, rejim: t.rejim, adx: t.adx && Math.round(t.adx), durum: t.durum, sinyal: t.sinyal ? { strateji: t.sinyal.strateji, yon: t.sinyal.yon === 1 ? 'al' : 'sat' } : null };
+  return { ad: ins.ad, tarih: t.tarih, rejim: t.rejim, adx: t.adx && Math.round(t.adx), durum: t.durum, emir: t.emir ? { strateji: t.emir.strateji, bacaklar: t.emir.bacaklar.map((b) => ({ yon: b.yon === 1 ? 'al-stop' : 'sat-stop', tetik: +b.tetik.toPrecision(6), stop: +b.stop.toPrecision(6), hedef: b.hedef ? +b.hedef.toPrecision(6) : null })) } : null };
 });
 console.log(JSON.stringify(out));

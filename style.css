@@ -227,3 +227,5 @@ label.btn { cursor: pointer; }
 .chip.sp-guvercin { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
 .chip.good { color: var(--ok); } .chip.bad { color: var(--bad); }
 .arsiv-not .t .u { display: block; }
+.seviye { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; margin: 2px 0 6px; }
+.box.islem.bekliyor { border-left-color: var(--c2); border-style: dashed solid dashed solid; }
