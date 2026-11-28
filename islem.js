@@ -230,30 +230,40 @@ if (typeof document !== 'undefined') {
     });
   }
   function bulutDurum(m, kotu) { const n = document.querySelector('#b-durum'); if (n) { n.textContent = m; n.classList.toggle('bad', !!kotu); } }
-  async function bulutYaz(t, silindi) {
+  const KOLEKSIYON = {
+    islemler: { oku: () => defterOku(), yaz: (L) => defterYaz(L) },
+    portfoy_islemleri: { oku: () => window.pdOku(), yaz: (L) => window.pdYaz(L) },
+  };
+  async function bulutYaz(t, silindi, tablo = 'islemler') {
     if (!sb || !oturum) return;
-    const { error } = await sb.from('islemler').upsert({ id: t.id, veri: t, silindi: !!silindi, degisti: t.degisti || simdi() }, { onConflict: 'user_id,id' });
+    const { error } = await sb.from(tablo).upsert({ id: t.id, veri: t, silindi: !!silindi, degisti: t.degisti || simdi() }, { onConflict: 'user_id,id' });
     bulutDurum(error ? 'Buluta yazılamadı: ' + error.message : 'Eşitlendi · ' + new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }), !!error);
   }
-  async function esitle() {
-    if (!sb || !oturum) return;
-    bulutDurum('Eşitleniyor…');
-    const { data, error } = await sb.from('islemler').select('id, veri, silindi, degisti');
-    if (error) { bulutDurum('Eşitleme hatası: ' + error.message, true); return; }
-    const yerel = defterOku(), harita = new Map(yerel.map((t) => [t.id, t])), sunucu = new Map(data.map((r) => [r.id, r]));
+  window.bulutYaz = bulutYaz;
+  async function esitleTablo(tablo) {
+    const C = KOLEKSIYON[tablo];
+    const { data, error } = await sb.from(tablo).select('id, veri, silindi, degisti');
+    if (error) throw new Error(error.message);
+    const yerel = C.oku(), harita = new Map(yerel.map((t) => [t.id, t])), sunucu = new Map(data.map((r) => [r.id, r]));
     for (const r of data) {
       const l = harita.get(r.id), sd = r.degisti, ld = l?.degisti || '';
       if (r.silindi) { if (l && ld <= sd) harita.delete(r.id); } else if (!l || ld < sd) harita.set(r.id, { ...r.veri, degisti: sd });
     }
     const gonder = [...harita.values()].filter((t) => { const r = sunucu.get(t.id); return !r || (t.degisti || '') > r.degisti; });
     for (const t of gonder) { if (!t.degisti) t.degisti = simdi(); }
-    defterYaz([...harita.values()]);
-    if (gonder.length) {
-      const { error: e2 } = await sb.from('islemler').upsert(gonder.map((t) => ({ id: t.id, veri: t, silindi: false, degisti: t.degisti })), { onConflict: 'user_id,id' });
-      if (e2) { bulutDurum('Buluta yazılamadı: ' + e2.message, true); return; }
-    }
-    bulutDurum(`Eşitlendi · ${harita.size} işlem · ` + new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }));
-    if (hazir) ciz();
+    C.yaz([...harita.values()]);
+    if (gonder.length) { const { error: e2 } = await sb.from(tablo).upsert(gonder.map((t) => ({ id: t.id, veri: t, silindi: false, degisti: t.degisti })), { onConflict: 'user_id,id' }); if (e2) throw new Error(e2.message); }
+    return harita.size;
+  }
+  async function esitle() {
+    if (!sb || !oturum) return;
+    bulutDurum('Eşitleniyor…');
+    try {
+      const n1 = await esitleTablo('islemler'), n2 = await esitleTablo('portfoy_islemleri');
+      bulutDurum(`Eşitlendi · ${n1} kaldıraçlı, ${n2} portföy işlemi · ` + new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }));
+    } catch (e) { bulutDurum('Eşitleme hatası: ' + e.message, true); return; }
+    if (hazir) { ciz(); portfoyCiz(); }
+    if (window._D && typeof cizPortfoy === 'function') cizPortfoy(window._D);
   }
   function hesapCiz() {
     const g = document.querySelector('#b-giris'), a = document.querySelector('#b-acik');
@@ -572,6 +582,84 @@ if (typeof document !== 'undefined') {
     $('#i-faiz-not').textContent = `${K.faiz.aciklama} Tablo tarihi: ${K.faiz.tarih.split('-').reverse().join('.')}.`;
   }
 
+
+  // ---------- Ana portföy işlemleri (orta/uzun vade) ----------
+  const VADE = { kisa: 'Kısa (3 aya kadar)', orta: 'Orta (3–12 ay)', uzun: 'Uzun (1 yıl+)' };
+  let pfTur = 'al';
+  function ceyrekBasi(bugun) {
+    const d = new Date(bugun + 'T00:00:00Z'), y = d.getUTCFullYear(), m = d.getUTCMonth();
+    const sonraki = new Date(Date.UTC(m >= 9 ? y + 1 : y, m >= 9 ? 0 : (Math.floor(m / 3) + 1) * 3, 1));
+    while ([0, 6].includes(sonraki.getUTCDay())) sonraki.setUTCDate(sonraki.getUTCDate() + 1);
+    return sonraki.toISOString().slice(0, 10);
+  }
+  function portfoyCiz() {
+    const D = window._D; if (!D || typeof guncel !== 'function') return;
+    const G = guncel(D), bugun = trBugun(), son = D.fiyat[D.fiyat.length - 1], bas = G.bas;
+    // hedef ve sapma
+    const tb = $('#pf-kova'); tb.replaceChildren(); let asim = [];
+    for (const k of G.kovalar) {
+      const sap = k.pay - k.hedef_pay; if (Math.abs(sap) > 5) asim.push(k);
+      const tr = E('tr'); const sc = E('td', 'num', (sap > 0 ? '+' : sap < 0 ? '−' : '') + Math.abs(sap).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' puan'); if (Math.abs(sap) > 5) sc.classList.add('bad');
+      tr.append(E('td', '', k.kova), E('td', 'num', '%' + Math.round(k.hedef_pay)), E('td', 'num', '%' + k.pay.toLocaleString('tr-TR', { maximumFractionDigits: 1 })), sc); tb.append(tr);
+    }
+    const dn = $('#pf-denge'); dn.replaceChildren();
+    if (asim.length) {
+      dn.className = 'fren dur'; dn.append(E('b', '', 'Dengeleme önerilir. '));
+      const metin = G.kovalar.map((k) => { const fark = (k.pay - k.hedef_pay) / 100 * G.toplam; return Math.abs(fark) < 500 ? null : `${k.kova}: ${fark > 0 ? 'yaklaşık ' + tl(fark) + ' azalt' : 'yaklaşık ' + tl(-fark) + ' artır'}`; }).filter(Boolean).join(' · ');
+      dn.append(document.createTextNode(metin + '. Satışları nakit rezerve alır, oradan alım yaparsın.'));
+    } else { dn.className = 'fren ok'; dn.textContent = `Bütün kovalar hedefin ±5 puan içinde. Sonraki çeyrek kontrolü: ${tarihK(ceyrekBasi(bugun))}.`; }
+
+    // form bilgisi
+    const v = $('#pf-varlik').value, nakit = G.poz.find((x) => x.varlik === 'nakit' && !x.kaldirac), hedefSatir = G.poz.find((x) => x.varlik === v && !x.kaldirac);
+    const birim = birimFiyat(v, son, bas), mal = VARLIK_MALIYET[v] || 0;
+    $('#pf-bilgi').textContent = `${pfTur === 'al' ? 'Kullanılabilir nakit: ' + tl(nakit.deger) : 'Bu varlıkta: ' + tl(hedefSatir.deger)} · Fiyat ${fmt.tarih(son.tarih)} kapanışı · İşlem maliyeti %${mal.toLocaleString('tr-TR')}` + (v === 'mevduat' && pfTur === 'sat' ? ' · Not: vadesi dolmadan bozulan mevduatta gerçekte faiz kaybı olur, burada hesaba katılmaz.' : '');
+
+    // geçmiş
+    const L = window.pdOku().sort((a, b) => (a.tarih < b.tarih ? 1 : a.tarih > b.tarih ? -1 : (a.degisti < b.degisti ? 1 : -1)));
+    const gl = $('#pf-gecmis'); gl.replaceChildren();
+    if (!L.length) gl.append(E('p', 'muted small', 'Henüz portföy işlemi yok. Başlangıç dağılımı olduğu gibi duruyor.'));
+    for (const e of L) {
+      const k = E('div', 'box pf-islem ' + (e.tur === 'al' ? 'al' : 'sat'));
+      const b = E('div', 'sinyal-bas'); b.append(E('b', '', `${e.tur === 'al' ? 'Alış' : 'Satış'} · ${e.ad} · ${tl(e.tutar_tl)}`), E('span', 'chip', `${tarihK(e.tarih)} · ${VADE[e.vade] ? e.vade : ''}`)); k.append(b);
+      const simdikiBirim = birimFiyat(e.varlik, son, bas), deg = (simdikiBirim / e.birim - 1) * 100;
+      const p = E('p', 'small'); p.append(document.createTextNode(`O günden bu yana ${e.ad.toLowerCase()} fiyatı `)); const sp = E('b', '', fmt.pct(Math.round(deg * 10) / 10)); renk(sp, deg); p.append(sp);
+      p.append(document.createTextNode(e.tur === 'al' ? ' (alış için iyi olan yukarı).' : ' (satış için iyi olan aşağı).')); k.append(p);
+      k.append(E('p', 'small muted', `Vade: ${VADE[e.vade] || '—'} · Gerekçe: ${e.gerekce}`));
+      const sil = E('button', 'btn sm', 'Sil'); sil.type = 'button';
+      sil.onclick = () => { if (!sil.dataset.emin) { sil.dataset.emin = '1'; sil.textContent = 'Silmek için tekrar bas'; return; } const T = JSON.parse(localStorage.getItem('portfoy_defter_v1') || '[]').filter((x) => x.id !== e.id); window.pdYaz(T); bulutYaz({ ...e, degisti: simdi() }, true, 'portfoy_islemleri'); cizPortfoy(D); portfoyCiz(); };
+      k.append(sil); gl.append(k);
+    }
+    const H = guncel(D, { defterYok: true });
+    $('#pf-katki').textContent = L.length ? `Portföy ${tl(G.toplam)}; hiç dokunulmasaydı ${tl(H.toplam)}. İşlemlerin katkısı ${tlS(G.toplam - H.toplam)}.` : '';
+  }
+  function portfoyKur() {
+    const D = window._D; const sel = $('#pf-varlik'); sel.replaceChildren();
+    for (const x of D.poz.filter((x) => x.varlik !== 'nakit')) { const o = E('option', '', x.ad); o.value = x.varlik; sel.append(o); }
+    sel.onchange = portfoyCiz;
+    document.querySelectorAll('#pf-tur button').forEach((b) => b.addEventListener('click', () => { pfTur = b.dataset.t; document.querySelectorAll('#pf-tur button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); portfoyCiz(); }));
+    $('#pf-kaydet').onclick = () => {
+      const D = window._D, G = guncel(D), son = D.fiyat[D.fiyat.length - 1], v = sel.value;
+      const tutar = Number(String($('#pf-tutar').value).replace(/\./g, '').replace(',', '.')), gerekce = $('#pf-gerekce').value.trim(), vade = $('#pf-vade').value, msg = $('#pf-mesaj');
+      const nakit = G.poz.find((x) => x.varlik === 'nakit' && !x.kaldirac), satir = G.poz.find((x) => x.varlik === v && !x.kaldirac);
+      msg.className = 'small bad';
+      if (!(tutar >= 100)) { msg.textContent = 'Tutar en az 100 TL olmalı.'; return; }
+      if (pfTur === 'al' && tutar > nakit.deger + 0.5) { msg.textContent = `Nakit rezerv yetmiyor (${tl(nakit.deger)}). Önce başka bir varlıktan satış yap.`; return; }
+      if (pfTur === 'sat' && tutar > satir.deger + 0.5) { msg.textContent = `Bu varlıkta ${tl(satir.deger)} var.`; return; }
+      if (!vade) { msg.textContent = 'Vadeyi seç.'; return; }
+      if (gerekce.length < 20) { msg.textContent = 'Gerekçeyi bir cümleyle yaz (en az 20 karakter): neden şimdi, ne bekliyorsun?'; return; }
+      const e = { id: 'p' + Date.now().toString(36), tarih: trBugun(), fiyat_tarihi: son.tarih, tur: pfTur, varlik: v, ad: satir.ad, tutar_tl: tutar, birim: birimFiyat(v, son, G.bas), maliyet_tl: tutar * (VARLIK_MALIYET[v] || 0) / 100, vade, gerekce, degisti: simdi() };
+      const T = JSON.parse(localStorage.getItem('portfoy_defter_v1') || '[]'); T.push(e); window.pdYaz(T); bulutYaz(e, false, 'portfoy_islemleri');
+      $('#pf-tutar').value = ''; $('#pf-gerekce').value = ''; $('#pf-vade').value = ''; msg.className = 'small good'; msg.textContent = `${e.tur === 'al' ? 'Alış' : 'Satış'} kaydedildi.`;
+      cizPortfoy(D); portfoyCiz();
+    };
+    document.querySelectorAll('#islem-mod button').forEach((b) => b.addEventListener('click', () => {
+      const pf = b.dataset.m === 'portfoy'; $('#panel-kaldirac').hidden = pf; $('#panel-portfoy').hidden = !pf; depo.set('islem_mod', b.dataset.m);
+      document.querySelectorAll('#islem-mod button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); if (pf) portfoyCiz();
+    }));
+    if (depo.get('islem_mod') === 'portfoy') document.querySelector('#islem-mod button[data-m=portfoy]').click();
+    portfoyCiz();
+  }
+
   async function islemBaslat() {
     if (hazir) { ciz(); return; }
     hazir = true;
@@ -598,6 +686,7 @@ if (typeof document !== 'undefined') {
       e.target.value = '';
     };
     ciz();
+    const pfBekle = () => (window._D ? portfoyKur() : setTimeout(pfBekle, 200)); pfBekle();
     bulutBaslat();
   }
   window.islemBaslat = islemBaslat;

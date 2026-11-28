@@ -229,3 +229,8 @@ label.btn { cursor: pointer; }
 .arsiv-not .t .u { display: block; }
 .seviye { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; margin: 2px 0 6px; }
 .box.islem.bekliyor { border-left-color: var(--c2); border-style: dashed solid dashed solid; }
+#islem-mod { margin-bottom: 8px; }
+.pf-islem { border-left: 4px solid var(--line); }
+.pf-islem.al { border-left-color: var(--ok); }
+.pf-islem.sat { border-left-color: var(--bad); }
+#panel-portfoy select, #panel-portfoy input, #panel-portfoy textarea { font: inherit; font-size: 16px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; }

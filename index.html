@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
 <header class="top">
@@ -210,18 +210,6 @@
 
   <!-- İŞLEMLER -->
   <section class="tab" id="tab-islem" data-tab="islem" hidden>
-    <div class="hero">
-      <span class="lbl">Kaldıraçlı işlemler kasası</span>
-      <div class="hero-deger" id="i-kasa">—</div>
-      <div class="hero-alt"><span id="i-kasa-kz">—</span></div>
-      <div class="cards i-mini">
-        <div class="card"><span class="lbl">Açık işlem</span><span class="big" id="i-acik-sayi">—</span></div>
-        <div class="card"><span class="lbl">Bu hafta</span><span class="big" id="i-hafta">—</span></div>
-        <div class="card"><span class="lbl">İşlem başı risk</span><span class="big">50 TL</span></div>
-      </div>
-      <div class="fren-liste" id="i-fren"></div>
-    </div>
-
     <details class="hesap">
       <summary>Defter: <span id="b-ozet">Yalnızca bu cihazda</span></summary>
       <div id="b-giris">
@@ -241,6 +229,21 @@
       <div class="row"><button type="button" class="btn" id="i-disa">Dışa aktar</button><label class="btn">İçe aktar<input type="file" id="i-ice" accept="application/json,.json" hidden></label></div>
       <p class="small muted" id="i-ice-durum"></p>
     </details>
+
+    <div class="seg" id="islem-mod" role="group" aria-label="İşlem türü"><button type="button" data-m="kaldirac" aria-pressed="true">Kaldıraçlı (kısa vade)</button><button type="button" data-m="portfoy" aria-pressed="false">Portföy (orta/uzun vade)</button></div>
+    <div id="panel-kaldirac">
+    <div class="hero">
+      <span class="lbl">Kaldıraçlı işlemler kasası</span>
+      <div class="hero-deger" id="i-kasa">—</div>
+      <div class="hero-alt"><span id="i-kasa-kz">—</span></div>
+      <div class="cards i-mini">
+        <div class="card"><span class="lbl">Açık işlem</span><span class="big" id="i-acik-sayi">—</span></div>
+        <div class="card"><span class="lbl">Bu hafta</span><span class="big" id="i-hafta">—</span></div>
+        <div class="card"><span class="lbl">İşlem başı risk</span><span class="big">50 TL</span></div>
+      </div>
+      <div class="fren-liste" id="i-fren"></div>
+    </div>
+
 
     <h2>Bu akşamın taraması</h2>
     <p class="small muted" id="i-veri">Yükleniyor…</p>
@@ -296,6 +299,43 @@
       <div class="tablewrap" style="margin-top:8px"><table><thead><tr><th>Para</th><th class="num">Faiz</th><th>Kaynak</th></tr></thead><tbody id="i-faiz"></tbody></table></div>
       <p class="small muted" id="i-faiz-not" style="margin-top:8px">—</p>
     </details>
+    </div>
+
+    <div id="panel-portfoy" hidden>
+      <h2>Hedef dağılım</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Kova</th><th class="num">Hedef</th><th class="num">Güncel</th><th class="num">Sapma</th></tr></thead>
+        <tbody id="pf-kova"></tbody>
+      </table></div>
+      <div id="pf-denge" class="fren ok" style="margin-top:8px"></div>
+      <p class="small muted" id="pf-katki"></p>
+
+      <h2>Yeni işlem</h2>
+      <div class="box is-form">
+        <div class="seg" id="pf-tur" role="group" aria-label="Alış veya satış"><button type="button" data-t="al" aria-pressed="true">Al</button><button type="button" data-t="sat" aria-pressed="false">Sat</button></div>
+        <label class="alan"><span class="lbl">Varlık</span><select id="pf-varlik"></select></label>
+        <label class="alan"><span class="lbl">Tutar (TL)</span><input id="pf-tutar" type="text" inputmode="decimal" placeholder="örn. 5000"></label>
+        <label class="alan"><span class="lbl">Vade</span><select id="pf-vade"><option value="">Seç</option><option value="kisa">Kısa (3 aya kadar)</option><option value="orta">Orta (3–12 ay)</option><option value="uzun">Uzun (1 yıl+)</option></select></label>
+        <label class="alan"><span class="lbl">Gerekçe (zorunlu)</span><textarea id="pf-gerekce" rows="2" placeholder="Neden şimdi? Ne olmasını bekliyorsun, ne olursa yanıldığını kabul edeceksin?"></textarea></label>
+        <p class="small muted" id="pf-bilgi"></p>
+        <div class="row"><button type="button" class="primary" id="pf-kaydet">Kaydet</button></div>
+        <p class="small" id="pf-mesaj"></p>
+      </div>
+
+      <h2>İşlem geçmişi</h2>
+      <div id="pf-gecmis"></div>
+
+      <details>
+        <summary>Kurallar</summary>
+        <ul class="small">
+          <li>Alımlar nakit rezervden yapılır, satışlar nakit rezerve gider. Fiyat son kapanış (canlı fiyat açıksa son fiyat), giriş maliyetleri uygulanır.</li>
+          <li>Her işlemde vade ve gerekçe zorunlu. Gerekçe, sonradan kararın doğru mu şanslı mı olduğunu ayırmanın tek yolu.</li>
+          <li>Her çeyrek başında (Ocak, Nisan, Temmuz, Ekim) kovalar hedefle karşılaştırılır; 5 puandan fazla sapma varsa dengeleme yapılır. Hedef: düşük risk %45, orta %35, yüksek %15, nakit %5.</li>
+          <li>Portföy değerinin yanında "hiç dokunulmasaydı" değeri tutulur; fark, alım satım kararlarının katkısıdır.</li>
+          <li>Kaldıraçlı işlemler kasası bu bölümden kullanılamaz.</li>
+        </ul>
+      </details>
+    </div>
   </section>
 
   <!-- SOHBET -->
@@ -359,7 +399,7 @@
 </div>
 
 <div class="tip" id="tip" hidden></div>
-<script src="app.js?v=19"></script>
-<script src="islem.js?v=19"></script>
+<script src="app.js?v=20"></script>
+<script src="islem.js?v=20"></script>
 </body>
 </html>

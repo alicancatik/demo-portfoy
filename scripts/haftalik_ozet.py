@@ -77,6 +77,7 @@ except Exception as e:
     tarama = {"hata": str(e)}
 
 print(json.dumps({
+    "not": "Rakamlar başlangıç dağılımına (hiç dokunulmamış portföy) göredir; kullanıcının portföy alım/satımları ve kaldıraçlı işlemleri kişiye özel defterdedir, burada görünmez. Raporda bunu belirt.",
     "son_kapanis": son["tarih"], "karsilastirma_tarihi": once["tarih"], "baslangic": bas["tarih"],
     "portfoy": {"deger": round(top1), "haftalik_tl": round(top1 - top0), "haftalik_pct": round((top1 / top0 - 1) * 100, 2),
                 "baslangic_tl": round(top1 - tutar), "baslangic_pct": round((top1 / tutar - 1) * 100, 2)},

@@ -31,29 +31,42 @@ const mevduatBuyume = (a, b) => (MEV_E && MEV_E.has(a) && MEV_E.has(b) ? MEV_E.g
 const gunFarki = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 const KOVALAR = ['Düşük risk', 'Orta risk', 'Yüksek risk', 'Nakit rezerv'];
 
-function guncel(D) {
+// Portföy işlem defteri (ana portföy alım/satımları): bu cihazda tutulur, girişliyse bulutla eşitlenir.
+const PD_ANAHTAR = 'portfoy_defter_v1';
+const pdOku = () => { try { return JSON.parse(localStorage.getItem(PD_ANAHTAR) || '[]').filter((e) => !e.silindi); } catch (e) { return []; } };
+const pdYaz = (L) => { try { localStorage.setItem(PD_ANAHTAR, JSON.stringify(L)); } catch (e) { /* yok */ } };
+if (typeof window !== 'undefined') { window.pdOku = pdOku; window.pdYaz = pdYaz; }
+const VARLIK_MALIYET = { mevduat: 0, gold: 1, usd: 0.2, spy: 0.25, qqq: 0.25, btc: 0.5, eth: 0.5, nakit: 0 };
+const birimFiyat = (v, r, basTarih) => (v === 'nakit' ? 1 : v === 'mevduat' ? mevduatBuyume(basTarih, r.tarih) : fiyatTL(v, r));
+
+function guncel(D, ayar = {}) {
   const p = D.param; const rows = D.fiyat;
   const bas = rows.find((r) => r.tarih >= p.baslangic) || rows[rows.length - 1];
   const son = rows[rows.length - 1];
   const gun = Math.max(0, gunFarki(bas.tarih, son.tarih));
-  const poz = D.poz.map((x) => {
-    const net = x.tutar_tl * (1 - x.giris_maliyeti_pct / 100);
-    let d;
-    if (x.varlik === 'nakit') d = x.tutar_tl;
-    else if (x.varlik === 'mevduat') d = x.tutar_tl * mevduatBuyume(bas.tarih, son.tarih);
-    else d = net / fiyatTL(x.varlik, bas) * fiyatTL(x.varlik, son);
+  // Başlangıç birimleri (giriş maliyeti düşülmüş); mevduatın birimi başlangıçta 1 TL'dir.
+  const poz = D.poz.map((x) => ({ ...x, adet: x.varlik === 'nakit' ? x.tutar_tl : x.tutar_tl * (1 - x.giris_maliyeti_pct / 100) / birimFiyat(x.varlik, bas, bas.tarih), yatirilan: x.tutar_tl }));
+  const satir = (v) => poz.find((x) => x.varlik === v && !x.kaldirac);
+  const defter = ayar.defterYok || typeof localStorage === 'undefined' ? [] : pdOku().sort((x, y) => (x.tarih < y.tarih ? -1 : 1));
+  for (const e of defter) {
+    const r = satir(e.varlik), n = satir('nakit'); if (!r || !n) continue;
+    if (e.tur === 'al') { n.adet -= e.tutar_tl; n.yatirilan -= e.tutar_tl; r.adet += (e.tutar_tl - e.maliyet_tl) / e.birim; r.yatirilan += e.tutar_tl; }
+    else { const once = r.adet; r.adet = Math.max(0, r.adet - e.tutar_tl / e.birim); r.yatirilan *= once > 0 ? r.adet / once : 0; n.adet += e.tutar_tl - e.maliyet_tl; n.yatirilan += e.tutar_tl - e.maliyet_tl; }
+  }
+  const out = poz.map((x) => {
+    let d = x.adet * birimFiyat(x.varlik, son, bas.tarih);
     if (x.kaldirac && typeof window !== 'undefined' && window.kasaKZ) d += window.kasaKZ();
-    d = Math.round(d);
-    return { ...x, deger: d, kar: d - x.tutar_tl, kar_pct: r1((d / x.tutar_tl - 1) * 100) };
+    d = Math.round(d); const y = Math.max(1, x.yatirilan);
+    return { ...x, deger: d, kar: d - x.yatirilan, kar_pct: r1((d / y - 1) * 100) };
   });
-  const toplam = poz.reduce((s, r) => s + r.deger, 0);
-  const tutar = poz.reduce((s, r) => s + r.tutar_tl, 0);
+  const toplam = out.reduce((s, r) => s + r.deger, 0);
+  const tutar = D.poz.reduce((s, r) => s + r.tutar_tl, 0);
   const kovalar = KOVALAR.map((k) => {
-    const rs = poz.filter((r) => r.kova === k);
-    const t = rs.reduce((s, r) => s + r.tutar_tl, 0), d = rs.reduce((s, r) => s + r.deger, 0);
-    return { kova: k, tutar: t, deger: d, pay: r1(d / toplam * 100), kar_pct: r1((d / t - 1) * 100) };
-  }).filter((r) => r.tutar > 0);
-  return { poz, kovalar, toplam, kar: toplam - tutar, kar_pct: r1((toplam / tutar - 1) * 100), bas: bas.tarih, son: son.tarih, gun };
+    const rs = out.filter((r) => r.kova === k);
+    const t = rs.reduce((s, r) => s + r.yatirilan, 0), d = rs.reduce((s, r) => s + r.deger, 0), hedef = D.poz.filter((r) => r.kova === k).reduce((s, r) => s + r.tutar_tl, 0);
+    return { kova: k, tutar: t, hedef_pay: hedef / tutar * 100, deger: d, pay: r1(d / toplam * 100), kar_pct: t > 0 ? r1((d / t - 1) * 100) : 0 };
+  }).filter((r) => r.hedef_pay > 0);
+  return { poz: out, kovalar, toplam, kar: toplam - tutar, kar_pct: r1((toplam / tutar - 1) * 100), bas: bas.tarih, son: son.tarih, gun, islemSayisi: defter.length };
 }
 
 function tufeEndeks(tufe) {
@@ -142,7 +155,9 @@ function cizPortfoy(D) {
   if (G.gun > 0) gunluk = G.poz.reduce((t, x) => { const p = gunlukDegisim(D, x); return t + (p ? x.deger * (1 - 1 / (1 + p / 100)) : 0); }, 0);
   const kg = $('#k-gunluk'); kg.textContent = gunluk === null ? '' : fmt.tlS(gunluk); tone(kg, gunluk || 0);
   kg.parentElement.querySelector('.bugun-et').hidden = gunluk === null; kg.hidden = gunluk === null;
-  $('#k-tarih').textContent = `Demo ${G.gun} gündür açık · ${fmt.tarih(G.bas)} kapanışıyla başladı · başlangıç 100.000 TL`;
+  let katki = '';
+  if (G.islemSayisi) { const H = guncel(D, { defterYok: true }); const f = G.toplam - H.toplam; katki = ` · ${G.islemSayisi} portföy işlemi; hiç dokunulmasaydı ${fmt.tl(H.toplam)} TL olurdu (işlemlerin katkısı ${fmt.tlS(f)})`; }
+  $('#k-tarih').textContent = `Demo ${G.gun} gündür açık · ${fmt.tarih(G.bas)} kapanışıyla başladı · başlangıç 100.000 TL` + katki;
   if (!D.canli) $('#top-sub').textContent = `Kapanış ${fmt.tarih(G.son).split('.').slice(0, 2).join('.')}`;
   cizDonut(G.kovalar);
 
@@ -739,7 +754,7 @@ async function yukle() {
 document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => git(b.dataset.go)));
 
 // ---------- Başlık: ayarlar, yenile, ana ekran ipucu ----------
-const SURUM = 'v19';
+const SURUM = 'v20';
 function ayarAc(ac) { $('#ayarlar').hidden = !ac; document.body.style.overflow = ac ? 'hidden' : ''; }
 $('#ayar-btn').onclick = () => ayarAc(true);
 $('#durum-pil').onclick = () => ayarAc(true);
