@@ -830,34 +830,45 @@ async function gunlukCiz() {
   SES_METIN = ses.join(' '); $('#r-dinle').hidden = !window.speechSynthesis;
 }
 
-// Sesli okuma (cihazın Türkçe sesiyle; internet gerekmez)
-let sesKuyruk = [], sesCalisiyor = false;
+// Sesli okuma (cihazın Türkçe sesiyle; internet gerekmez).
+// iPhone uyumu: parçalar sırayla (biri bitince öbürü) okunur, ilk parça doğrudan dokunuşta başlatılır,
+// konuşma nesneleri bellekte tutulur (Safari aksi hâlde yarıda bırakabiliyor).
+let sesKuyruk = [], sesSira = 0, sesCalisiyor = false, sesTut = [], sesSes = null;
+function sesSecVoice() {
+  const v = window.speechSynthesis.getVoices();
+  return v.find((x) => /^tr/i.test(x.lang) && /(Yelda|Cem|Enhanced|Premium|Google|Siri)/i.test(x.name)) || v.find((x) => /^tr/i.test(x.lang)) || null;
+}
+function sesParca(i) {
+  const sy = window.speechSynthesis; if (!sesCalisiyor || i >= sesKuyruk.length) { sesDurdur(); return; }
+  sesSira = i;
+  const u = new SpeechSynthesisUtterance(sesKuyruk[i]); u.lang = 'tr-TR'; if (sesSes) u.voice = sesSes; u.rate = parseFloat($('#r-hiz').value) || 1; u.volume = 1;
+  u.onend = () => { if (sesCalisiyor) sesParca(i + 1); };
+  u.onerror = (e) => { if (e.error === 'interrupted' || e.error === 'canceled') return; $('#r-ses-durum').textContent = 'Seslendirme hatası: ' + (e.error || 'bilinmiyor'); sesDurdur(true); };
+  sesTut.push(u); if (sesTut.length > 4) sesTut.shift();
+  sy.speak(u);
+  $('#r-ses-durum').textContent = `Okunuyor… (${i + 1}/${sesKuyruk.length})`;
+}
 function sesKur() {
   if (!window.speechSynthesis || sesKur.tamam) return; sesKur.tamam = true;
+  const sy = window.speechSynthesis; sy.getVoices(); sy.onvoiceschanged = () => { sesSes = sesSecVoice(); };
   $('#r-oynat').onclick = () => {
-    const sy = window.speechSynthesis;
     if (sesCalisiyor && !sy.paused) { sy.pause(); $('#r-oynat').textContent = '▶ Devam'; $('#r-ses-durum').textContent = 'Duraklatıldı'; return; }
     if (sesCalisiyor && sy.paused) { sy.resume(); $('#r-oynat').textContent = '❚❚ Duraklat'; $('#r-ses-durum').textContent = 'Okunuyor…'; return; }
     if (!SES_METIN) return;
-    sy.cancel();
-    // iOS uzun metni kesebildiği için cümle gruplarına böl
+    if (sy.speaking || sy.pending) sy.cancel();
     const cumle = SES_METIN.replace(/\s+/g, ' ').match(/[^.!?…]+[.!?…]*/g) || [SES_METIN]; sesKuyruk = []; let p = '';
-    for (const c of cumle) { if ((p + c).length > 220 && p) { sesKuyruk.push(p); p = ''; } p += c; } if (p.trim()) sesKuyruk.push(p);
-    const ses = sy.getVoices().find((v) => /^tr/i.test(v.lang) && /Yelda|Google|Siri|Premium|Enhanced/i.test(v.name)) || sy.getVoices().find((v) => /^tr/i.test(v.lang));
-    const hiz = parseFloat($('#r-hiz').value) || 1; sesCalisiyor = true;
-    sesKuyruk.forEach((t, i) => {
-      const u = new SpeechSynthesisUtterance(t.trim()); u.lang = 'tr-TR'; if (ses) u.voice = ses; u.rate = hiz;
-      if (i === sesKuyruk.length - 1) u.onend = () => sesDurdur();
-      u.onerror = () => {}; sy.speak(u);
-    });
-    $('#r-oynat').textContent = '❚❚ Duraklat'; $('#r-durdur').hidden = false; $('#r-ses-durum').textContent = ses ? 'Okunuyor…' : 'Okunuyor (Türkçe ses bulunamadı; cihazın ayarlarından Türkçe ses indirilebilir)';
+    for (const c of cumle) { if ((p + c).length > 180 && p) { sesKuyruk.push(p.trim()); p = ''; } p += c; } if (p.trim()) sesKuyruk.push(p.trim());
+    sesSes = sesSecVoice(); sesCalisiyor = true;
+    $('#r-oynat').textContent = '❚❚ Duraklat'; $('#r-durdur').hidden = false;
+    sesParca(0); // dokunuşun içinde, gecikmesiz başlat
+    sy.resume();
+    setTimeout(() => { if (sesCalisiyor && !sy.speaking && !sy.paused) $('#r-ses-durum').textContent = 'Ses gelmiyorsa: telefonun yan tuşundaki sessiz modu kapat ve sesi aç, sonra tekrar bas.'; }, 2500);
   };
   $('#r-durdur').onclick = () => sesDurdur();
-  window.speechSynthesis.onvoiceschanged = () => {};
 }
-function sesDurdur() {
-  if (window.speechSynthesis) window.speechSynthesis.cancel();
-  sesCalisiyor = false; const b = $('#r-oynat'); if (b) b.textContent = '▶ Dinle'; const d = $('#r-durdur'); if (d) d.hidden = true; const s = $('#r-ses-durum'); if (s) s.textContent = '';
+function sesDurdur(hataKalsin) {
+  sesCalisiyor = false; if (window.speechSynthesis) window.speechSynthesis.cancel();
+  const b = $('#r-oynat'); if (b) b.textContent = '▶ Dinle'; const d = $('#r-durdur'); if (d) d.hidden = true; const s = $('#r-ses-durum'); if (s && !hataKalsin) s.textContent = '';
 }
 // Haftalık/aylık raporun sesli metni: rapor "sesli" alanı varsa o, yoksa özet + ana mesajlar + bölüm metinleri.
 function raporSesMetni(R) {
@@ -996,7 +1007,7 @@ async function yukle() {
 document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => git(b.dataset.go)));
 
 // ---------- Başlık: ayarlar, yenile, ana ekran ipucu ----------
-const SURUM = 'v33';
+const SURUM = 'v34';
 function ayarAc(ac) { $('#ayarlar').hidden = !ac; document.body.style.overflow = ac ? 'hidden' : ''; if (ac && window.cihazlariCiz) window.cihazlariCiz(); }
 $('#ayar-btn').onclick = () => ayarAc(true);
 $('#durum-pil').onclick = () => ayarAc(true);
