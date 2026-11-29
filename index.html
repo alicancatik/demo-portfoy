@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=30">
+<link rel="stylesheet" href="style.css?v=31">
 </head>
 <body class="kilitli">
 <header class="top">
@@ -109,9 +109,16 @@
 
   <!-- ANALİZ -->
   <section class="tab" id="tab-analiz" data-tab="analiz" hidden>
-    <div class="box rapor" id="rapor" hidden>
-      <div class="rapor-bas"><h3 id="r-baslik">Haftalık rapor</h3><select id="r-sec" aria-label="Rapor seç"></select></div>
+    <div class="box rapor" id="rapor">
+      <div class="seg" id="r-tur" role="group" aria-label="Rapor dönemi"><button type="button" data-t="gunluk" aria-pressed="true">Günlük</button><button type="button" data-t="haftalik" aria-pressed="false">Haftalık</button><button type="button" data-t="aylik" aria-pressed="false">Aylık</button></div>
+      <div class="rapor-bas"><h3 id="r-baslik">Rapor</h3><select id="r-sec" aria-label="Rapor seç"></select></div>
       <p class="small muted" id="r-hafta">—</p>
+      <div class="dinle" id="r-dinle" hidden>
+        <button type="button" class="primary" id="r-oynat">▶ Dinle</button>
+        <button type="button" class="btn" id="r-durdur" hidden>■ Durdur</button>
+        <select id="r-hiz" aria-label="Okuma hızı"><option value="0.9">0,9×</option><option value="1" selected>1×</option><option value="1.15">1,15×</option><option value="1.3">1,3×</option></select>
+        <span class="small muted" id="r-ses-durum"></span>
+      </div>
       <div class="rapor-sayi" id="r-sayi"></div>
       <p class="r-ozet" id="r-ozet"></p>
       <ul class="r-mesaj" id="r-mesaj" hidden></ul>
@@ -457,9 +464,9 @@
 </div>
 
 <div class="tip" id="tip" hidden></div>
-<script src="auth.js?v=30"></script>
-<script src="app.js?v=30"></script>
-<script src="islem.js?v=30"></script>
-<script src="sinyal.js?v=30"></script>
+<script src="auth.js?v=31"></script>
+<script src="app.js?v=31"></script>
+<script src="islem.js?v=31"></script>
+<script src="sinyal.js?v=31"></script>
 </body>
 </html>

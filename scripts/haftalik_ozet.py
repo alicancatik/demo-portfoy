@@ -11,6 +11,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--portfoy", help="portföy işlemleri JSON listesi (Supabase portfoy_islemleri.veri)")
 ap.add_argument("--kaldirac", help="kaldıraçlı işlem defteri JSON listesi (Supabase islemler.veri)")
 ap.add_argument("--saatlik", help="veri dalındaki saatlik.json (sinyal çetelesi ve sistem durumu)")
+ap.add_argument("--gun", type=int, default=7, help="dönem uzunluğu (gün): haftalık 7, aylık 30")
 ARG = ap.parse_args()
 yukle = lambda f: json.load(open(f, encoding="utf-8")) if f and os.path.exists(f) else []
 PD, KD = yukle(ARG.portfoy), yukle(ARG.kaldirac)
@@ -71,7 +72,7 @@ def deger(r, defter=True):
     return out
 
 son = fiyat[-1]
-once = [r for r in fiyat if D(r["tarih"]) <= D(son["tarih"]) - dt.timedelta(days=6)]
+once = [r for r in fiyat if D(r["tarih"]) <= D(son["tarih"]) - dt.timedelta(days=ARG.gun - 1)]
 once = once[-1] if once and once[-1]["tarih"] >= bas["tarih"] else bas
 P1, P0 = deger(son), deger(once)
 top1, top0, tutar = sum(x["deger"] for x in P1), sum(x["deger"] for x in P0), sum(x["tutar_tl"] for x in poz)
@@ -95,12 +96,12 @@ piyasa = []
 for k, s in ohlc.items():
     b = s["bar"]
     if not b: continue
-    sd = D(b[-1][0]); onceki = [x for x in b if D(x[0]) <= sd - dt.timedelta(days=7)]
+    sd = D(b[-1][0]); onceki = [x for x in b if D(x[0]) <= sd - dt.timedelta(days=ARG.gun)]
     if onceki: piyasa.append({"ad": ad.get(k, k), "son": b[-1][4], "tarih": b[-1][0], "haftalik_pct": round((b[-1][4] / onceki[-1][4] - 1) * 100, 2)})
 piyasa.append({"ad": "USD/TRY", "son": son["usdtry"], "tarih": son["tarih"], "haftalik_pct": round((son["usdtry"] / once["usdtry"] - 1) * 100, 2)})
 
 H1 = sum(x["deger"] for x in deger(son, defter=False))
-hafta_bas = (D(son["tarih"]) - dt.timedelta(days=6)).isoformat()
+hafta_bas = (D(son["tarih"]) - dt.timedelta(days=ARG.gun - 1)).isoformat()
 pf_islem = [{k: e.get(k) for k in ("tarih", "tur", "ad", "tutar_tl", "vade", "gerekce")} for e in PD if not e.get("silindi")]
 kapanan = [t for t in KD if t.get("kapanis")]
 kald = {
@@ -127,6 +128,7 @@ except Exception as e:
     tarama = {"hata": str(e)}
 
 print(json.dumps({
+    "donem_gun": ARG.gun,
     "defter_okundu": {"portfoy_islemi": len(PD), "kaldirac_kaydi": len(KD)},
     "dokunulmasaydi": {"deger": round(H1), "islem_katkisi_tl": round(top1 - H1)},
     "portfoy_islemleri": pf_islem, "kaldirac": kald,

@@ -738,16 +738,133 @@ async function arsivBaslat() {
 // ---------- Haftalık rapor ----------
 // Raporlar kişisel rakam içerdiği için veritabanında; yalnızca giriş yapılmış (iki adımlı) oturum okuyabilir.
 const oturumBekle = () => new Promise((ok) => (window.OTURUM ? ok() : window.addEventListener('oturum-hazir', () => ok(), { once: true })));
+// ---------- Raporlar: günlük (otomatik), haftalık ve aylık (Claude yazar) + sesli okuma ----------
+let RAPOR_TUR = depo.get('rapor_tur') || 'gunluk', SES_METIN = '';
 async function raporBaslat() {
+  document.querySelectorAll('#r-tur button').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.t === RAPOR_TUR));
+    b.onclick = () => { RAPOR_TUR = b.dataset.t; depo.set('rapor_tur', RAPOR_TUR); sesDurdur(); raporBaslat(); };
+  });
+  sesKur();
+  if (RAPOR_TUR === 'gunluk') { $('#r-sec').hidden = true; return gunlukCiz(); }
+  const ad = RAPOR_TUR === 'aylik' ? 'Aylık' : 'Haftalık';
+  bosRapor(`${ad} rapor yükleniyor…`);
   await oturumBekle(); const sb = await window.SBhazir;
-  const { data: L, error } = await sb.from('raporlar').select('tarih, baslik').order('tarih', { ascending: false });
-  if (error || !L || !L.length) return;
-  $('#rapor').hidden = false;
+  const { data: L, error } = await sb.from('raporlar').select('tarih, baslik').eq('tur', RAPOR_TUR).order('tarih', { ascending: false });
+  if (error || !L || !L.length) { bosRapor(RAPOR_TUR === 'aylik' ? 'İlk aylık rapor ayın 1\'inde gelecek.' : 'İlk haftalık rapor pazar akşamı gelecek.'); return; }
   const sec = $('#r-sec'); sec.replaceChildren();
   L.forEach((r) => { const o = el('option', '', fmt.tarih(r.tarih)); o.value = r.tarih; sec.append(o); });
-  sec.hidden = L.length < 2;
-  sec.onchange = () => raporCiz(sec.value);
+  sec.hidden = L.length < 2; sec.onchange = () => { sesDurdur(); raporCiz(sec.value); };
   raporCiz(L[0].tarih);
+}
+function bosRapor(metin) {
+  $('#r-baslik').textContent = RAPOR_TUR === 'aylik' ? 'Aylık rapor' : RAPOR_TUR === 'haftalik' ? 'Haftalık rapor' : 'Günlük özet';
+  $('#r-hafta').textContent = metin; $('#r-sec').hidden = true;
+  ['#r-sayi', '#r-mesaj', '#r-govde'].forEach((q) => $(q).replaceChildren()); $('#r-ozet').textContent = ''; $('#r-mesaj').hidden = true; $('#r-defter').hidden = true;
+  SES_METIN = ''; $('#r-dinle').hidden = true;
+}
+
+// Günlük özet: uygulamadaki veriden otomatik (Claude yazmaz; her açılışta günceldir).
+async function gunlukCiz() {
+  bosRapor('Hazırlanıyor…');
+  const D = window._D; if (!D) return;
+  const G = guncel(D), simdi = Date.now(), gun = new Date().toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long', weekday: 'long' });
+  const al = async (u) => { try { const r = await fetch(u, { cache: 'no-cache' }); return r.ok ? r.json() : null; } catch (e) { return null; } };
+  const [S, K, A, B] = await Promise.all([window._SAAT || al('https://raw.githubusercontent.com/alicancatik/demo-portfoy/veri/saatlik.json?t=' + Math.floor(simdi / 300000)), al('data/kaldirac.json'), al('data/analiz.json'), al('data/bist.json')]);
+  const ses = [], ozet = [], mesaj = [];
+  $('#r-baslik').textContent = 'Günlük özet'; $('#r-hafta').textContent = `${gun} · uygulamadaki veriden otomatik hazırlanır`;
+  ses.push(`${gun}, günlük özet.`);
+  // Portföy
+  const gunluk = G.gun > 0 ? G.poz.reduce((t, x) => { const p = gunlukDegisim(D, x); return t + (p ? x.deger * (1 - 1 / (1 + p / 100)) : 0); }, 0) : 0;
+  const Sx = $('#r-sayi'); const kutu = (a, v, ton, alt) => { const d = el('div', 'kpi'); const b = el('b', '', v); if (ton !== undefined) tone(b, ton); d.append(el('span', 'lbl', a), b); if (alt) d.append(el('span', 'sub muted', alt)); Sx.append(d); };
+  kutu('Portföy', fmt.tl(G.toplam) + ' TL'); kutu('Son kapanışa göre', fmt.tlS(gunluk), gunluk); kutu('Başlangıçtan', fmt.pct(G.kar_pct), G.kar_pct, fmt.tlS(G.kar));
+  const yon = (v) => (v > 0 ? 'arttı' : v < 0 ? 'azaldı' : 'değişmedi');
+  ozet.push(`Portföy ${fmt.tl(G.toplam)} TL; son kapanışa göre ${fmt.tlS(gunluk)}, başlangıçtan beri ${fmt.pct(G.kar_pct)}.`);
+  ses.push(`Portföyün değeri ${fmt.tl(G.toplam)} lira. Son kapanışa göre ${fmt.tl(Math.abs(Math.round(gunluk)))} lira ${yon(gunluk)}. Başlangıçtan beri yüzde ${fmt.num(Math.abs(G.kar_pct), 1)} ${G.kar_pct >= 0 ? 'artıda' : 'ekside'}.`);
+  // Kaldıraçlı kasa: son 24 saat
+  let L = []; try { L = JSON.parse(localStorage.getItem('kaldirac_defter_v1') || '[]'); } catch (e) { /* yok */ }
+  const s24 = (S?.kasa?.sinyaller || []).filter((x) => x.ts > simdi - 24 * 3600e3 && !x.bastirildi);
+  const insAd = (k) => K?.enstrumanlar?.find((x) => x.kod === k)?.ad || k;
+  const son24 = (t) => t && Date.parse(t.length > 10 ? t : t + 'T12:00:00Z') > simdi - 24 * 3600e3;
+  const verilen = L.filter((t) => t.sinyal_id && s24.some((x) => x.id === t.sinyal_id)), dolan = L.filter((t) => son24(t.dolum?.tarih)), kapanan = L.filter((t) => son24(t.kapanis?.tarih));
+  const acik = L.filter((t) => t.durum === 'acik' && !t.kapanis), kasa = (K?.kasa_tl || 5000) + (typeof window.kasaKZ === 'function' ? window.kasaKZ() : 0);
+  const net = kapanan.reduce((a, t) => a + (t.net || 0), 0);
+  kutu('Kaldıraçlı kasa', fmt.tl(kasa) + ' TL', kasa - (K?.kasa_tl || 5000), `${acik.length} açık işlem`);
+  const kTxt = s24.length ? `Son 24 saatte ${s24.length} sinyal geldi (${s24.map((x) => insAd(x.kod) + ' ' + (x.yon === 1 ? 'al' : 'sat')).join(', ')}); ${verilen.length} tanesine emir verdin.` : 'Son 24 saatte yeni sinyal gelmedi.';
+  mesaj.push(kTxt);
+  ses.push(kTxt.replace(/\(([^)]*)\)/, ': $1.').replace(/; /, ' '));
+  if (dolan.length || kapanan.length) { const t = `${dolan.length} emir doldu, ${kapanan.length} işlem kapandı${kapanan.length ? ` (net ${fmt.tlS(net)})` : ''}.`; mesaj.push(t); ses.push(t.replace(/\(net ([^)]*)\)/, ', net sonuç $1')); }
+  else if (acik.length) { const t = `${acik.length} açık işlem taşınıyor; kapanışlar kurala göre otomatik işlenir.`; mesaj.push(t); ses.push(t); }
+  // Ana portföy sistemi
+  const V = S?.portfoy?.varliklar || {}, al_ = [], sat_ = [];
+  for (const [v, d] of Object.entries(V)) for (const u of ['orta', 'uzun']) { if (d[u]?.al) al_.push(`${d.ad} (${u === 'orta' ? 'orta' : 'uzun'} vade)`); }
+  const pTxt = al_.length ? `Ana portföyde alım koşulu oluşan varlık: ${al_.join(', ')}. Öneriyi İşlemler → Portföy'den tek tuşla uygulayabilirsin.` : 'Ana portföyde yeni sistem önerisi yok; mevduat şu an trendleri geride bırakıyor.';
+  mesaj.push(pTxt); ses.push(pTxt.replace('İşlemler → Portföy\'den', 'İşlemler sekmesinden'));
+  // Piyasa: son 24 saatte en çok hareket edenler
+  const hareket = [];
+  for (const [kod, v] of Object.entries(S?.kasa?.enstrumanlar || {})) { const b = v.bar || []; if (b.length < 25) continue; const son = b[b.length - 1], once = b.find((x) => x[0] * 1000 >= son[0] * 1000 - 24 * 3600e3) || b[b.length - 25]; hareket.push({ ad: insAd(kod), p: (son[4] / once[4] - 1) * 100 }); }
+  const bist = B?.semboller?.find((x) => x.kod === 'XU100'); if (bist?.gun != null) hareket.push({ ad: 'BIST 100', p: bist.gun });
+  hareket.sort((a, b) => Math.abs(b.p) - Math.abs(a.p));
+  const Gv = $('#r-govde'); const bolum = (b, ...ic) => { const d = el('section', 'r-bolum'); d.append(el('h4', '', b), ...ic); Gv.append(d); };
+  if (hareket.length) {
+    const m = Math.max(1, ...hareket.map((x) => Math.abs(x.p))); const kap = el('div', 'cb-grup'); hareket.slice(0, 8).forEach((x) => kap.append(cubuk(x.ad, x.p, m, undefined, true)));
+    bolum('Son 24 saatte piyasa', kap);
+    const ilk = hareket.slice(0, 3).map((x) => `${x.ad} yüzde ${fmt.num(Math.abs(x.p), 1)} ${x.p >= 0 ? 'yükseldi' : 'düştü'}`).join(', ');
+    ses.push(`Piyasada son 24 saatin en büyük hareketleri: ${ilk}.`);
+  }
+  // Takvim: bugün ve yarın
+  const bugun = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }), yarin = new Date(simdi + 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
+  const olay = (A?.takvim || []).filter((e) => e.tarih === bugun || e.tarih === yarin).sort((a, b) => (a.tarih + (a.saat || '')).localeCompare(b.tarih + (b.saat || '')));
+  if (olay.length) {
+    const ul = el('ul', 'r-takvim'); for (const e of olay) { const li = el('li'); li.append(el('b', '', `${e.tarih === bugun ? 'Bugün' : 'Yarın'} ${e.saat || ''}`), el('span', '', `${e.baslik} ${'●'.repeat(e.onem || 1)}`)); ul.append(li); }
+    bolum('Bugün ve yarın', ul);
+    ses.push('Takvimde: ' + olay.map((e) => `${e.tarih === bugun ? 'bugün' : 'yarın'} ${e.saat ? 'saat ' + e.saat : ''} ${e.baslik}${e.onem === 3 ? ', önemli veri; ilgili enstrümanlarda haber filtresi devrede' : ''}`).join('; ') + '.');
+  } else ses.push('Bugün ve yarın takvimde önemli bir veri yok.');
+  // Frenler
+  try { const FR = KD.frenler(L, bugun, K, [], 99999); if (!FR.yeniIslem) { const t = 'Fren devrede: ' + FR.liste.map((x) => x.metin).join(' '); mesaj.push(t); ses.push(t); } } catch (e) { /* yok */ }
+  $('#r-ozet').textContent = ozet.join(' ');
+  const M = $('#r-mesaj'); M.replaceChildren(); mesaj.forEach((m) => M.append(el('li', '', m))); M.hidden = !mesaj.length;
+  $('#r-hafta').textContent = `${gun} · uygulamadaki veriden otomatik hazırlanır${S?.guncelleme ? ' · piyasa verisi ' + new Date(S.guncelleme).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }) : ''}`;
+  ses.push('Yatırım tavsiyesi değildir; tüm işlemler sanaldır.');
+  SES_METIN = ses.join(' '); $('#r-dinle').hidden = !window.speechSynthesis;
+}
+
+// Sesli okuma (cihazın Türkçe sesiyle; internet gerekmez)
+let sesKuyruk = [], sesCalisiyor = false;
+function sesKur() {
+  if (!window.speechSynthesis || sesKur.tamam) return; sesKur.tamam = true;
+  $('#r-oynat').onclick = () => {
+    const sy = window.speechSynthesis;
+    if (sesCalisiyor && !sy.paused) { sy.pause(); $('#r-oynat').textContent = '▶ Devam'; $('#r-ses-durum').textContent = 'Duraklatıldı'; return; }
+    if (sesCalisiyor && sy.paused) { sy.resume(); $('#r-oynat').textContent = '❚❚ Duraklat'; $('#r-ses-durum').textContent = 'Okunuyor…'; return; }
+    if (!SES_METIN) return;
+    sy.cancel();
+    // iOS uzun metni kesebildiği için cümle gruplarına böl
+    const cumle = SES_METIN.replace(/\s+/g, ' ').match(/[^.!?…]+[.!?…]*/g) || [SES_METIN]; sesKuyruk = []; let p = '';
+    for (const c of cumle) { if ((p + c).length > 220 && p) { sesKuyruk.push(p); p = ''; } p += c; } if (p.trim()) sesKuyruk.push(p);
+    const ses = sy.getVoices().find((v) => /^tr/i.test(v.lang) && /Yelda|Google|Siri|Premium|Enhanced/i.test(v.name)) || sy.getVoices().find((v) => /^tr/i.test(v.lang));
+    const hiz = parseFloat($('#r-hiz').value) || 1; sesCalisiyor = true;
+    sesKuyruk.forEach((t, i) => {
+      const u = new SpeechSynthesisUtterance(t.trim()); u.lang = 'tr-TR'; if (ses) u.voice = ses; u.rate = hiz;
+      if (i === sesKuyruk.length - 1) u.onend = () => sesDurdur();
+      u.onerror = () => {}; sy.speak(u);
+    });
+    $('#r-oynat').textContent = '❚❚ Duraklat'; $('#r-durdur').hidden = false; $('#r-ses-durum').textContent = ses ? 'Okunuyor…' : 'Okunuyor (Türkçe ses bulunamadı; cihazın ayarlarından Türkçe ses indirilebilir)';
+  };
+  $('#r-durdur').onclick = () => sesDurdur();
+  window.speechSynthesis.onvoiceschanged = () => {};
+}
+function sesDurdur() {
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  sesCalisiyor = false; const b = $('#r-oynat'); if (b) b.textContent = '▶ Dinle'; const d = $('#r-durdur'); if (d) d.hidden = true; const s = $('#r-ses-durum'); if (s) s.textContent = '';
+}
+// Haftalık/aylık raporun sesli metni: rapor "sesli" alanı varsa o, yoksa özet + ana mesajlar + bölüm metinleri.
+function raporSesMetni(R) {
+  if (R.sesli) return R.sesli;
+  const p = [R.baslik + '.', R.ozet || '', ...(R.ana_mesajlar || []).map((m) => m.replace(/[.]?$/, '.'))];
+  for (const b of R.bolumler || []) p.push(b.baslik + '.', String(b.metin).replace(/\n+/g, ' '));
+  p.push('Yatırım tavsiyesi değildir; tüm işlemler sanaldır.');
+  return p.join(' ');
 }
 // Rapor görselleri: yatay çubuklar (HTML/CSS), göz yormayan sade tablolar
 function cubuk(etiket, deger, olcek, alt, isaretli) {
@@ -768,15 +885,18 @@ function tablo(basliklar, satirlar) {
   t.append(th, tb); w.append(t); return w;
 }
 async function raporCiz(tarih) {
-  const sb = await window.SBhazir; const { data: satir, error } = await sb.from('raporlar').select('veri').eq('tarih', tarih).single(); if (error) return; const R = satir.veri;
+  const sb = await window.SBhazir; const { data: satir, error } = await sb.from('raporlar').select('veri').eq('tur', RAPOR_TUR).eq('tarih', tarih).single(); if (error) return; const R = satir.veri;
+  const aylik = RAPOR_TUR === 'aylik', DON = aylik ? 'Bu ay' : 'Bu hafta';
+  ['#r-sayi', '#r-mesaj', '#r-govde'].forEach((q) => $(q).replaceChildren());
+  SES_METIN = raporSesMetni(R); $('#r-dinle').hidden = !window.speechSynthesis;
   const Z = R.rakamlar || {}, p = Z.portfoy, k = Z.kiyas_baslangictan;
-  $('#r-baslik').textContent = R.baslik || 'Haftalık rapor';
+  $('#r-baslik').textContent = R.baslik || (aylik ? 'Aylık rapor' : 'Haftalık rapor');
   $('#r-hafta').textContent = `${R.hafta} · ${fmt.tarih(R.tarih)} raporu`;
   $('#r-ozet').textContent = R.ozet || '';
   // KPI kutucukları
   const S = $('#r-sayi'); S.replaceChildren();
   const kutu = (a, v, ton, alt) => { const d = el('div', 'kpi'); const b = el('b', '', v); if (ton !== undefined) tone(b, ton); d.append(el('span', 'lbl', a), b); if (alt) d.append(el('span', 'sub muted', alt)); S.append(d); };
-  if (p) { kutu('Portföy', fmt.tl(p.deger) + ' TL'); kutu('Bu hafta', fmt.tlS(p.haftalik_tl), p.haftalik_tl, fmt.pct(p.haftalik_pct)); kutu('Başlangıçtan', fmt.pct(p.baslangic_pct), p.baslangic_pct, fmt.tlS(p.baslangic_tl)); }
+  if (p) { kutu('Portföy', fmt.tl(p.deger) + ' TL'); kutu(DON, fmt.tlS(p.haftalik_tl), p.haftalik_tl, fmt.pct(p.haftalik_pct)); kutu('Başlangıçtan', fmt.pct(p.baslangic_pct), p.baslangic_pct, fmt.tlS(p.baslangic_tl)); }
   if (k) kutu('Mevduatta olsaydı', fmt.pct(k.mevduat_pct), undefined, 'TÜFE ' + fmt.pct(k.tufe_tahmini_pct));
   // Ana mesajlar
   const M = $('#r-mesaj'); M.replaceChildren(); M.hidden = !(R.ana_mesajlar || []).length;
@@ -784,10 +904,10 @@ async function raporCiz(tarih) {
   // Defter (bu cihaz) özeti
   try {
     const D = JSON.parse(localStorage.getItem('kaldirac_defter_v1') || '[]');
-    const bit = R.tarih, bas = new Date(Date.parse(bit) - 6 * 864e5).toISOString().slice(0, 10);
+    const bit = R.tarih, bas = new Date(Date.parse(bit) - ((Z.donem_gun || 7) - 1) * 864e5).toISOString().slice(0, 10);
     const kap = D.filter((t) => t.kapanis && t.kapanis.tarih >= bas && t.kapanis.tarih <= bit);
     const n = $('#r-defter'); n.hidden = !kap.length || !!Z.kaldirac;
-    const net = kap.reduce((s2, t) => s2 + t.net, 0); n.textContent = `Defterinde bu hafta ${kap.length} kaldıraçlı işlem kapandı (net ${fmt.tlS(net)}).`;
+    const net = kap.reduce((s2, t) => s2 + t.net, 0); n.textContent = `Defterinde ${DON.toLowerCase()} ${kap.length} kaldıraçlı işlem kapandı (net ${fmt.tlS(net)}).`;
   } catch (e) { /* yok */ }
   const G = $('#r-govde'); G.replaceChildren();
   const bolum = (baslik, ...ic) => { const d = el('section', 'r-bolum'); d.append(el('h4', '', baslik), ...ic); G.append(d); };
@@ -803,7 +923,7 @@ async function raporCiz(tarih) {
   if (Z.piyasa_haftalik?.length) {
     const L = [...Z.piyasa_haftalik].sort((a, b) => b.haftalik_pct - a.haftalik_pct); const m = Math.max(2, ...L.map((x) => Math.abs(x.haftalik_pct)));
     const kap = el('div', 'cb-grup'); L.forEach((x) => kap.append(cubuk(x.ad, x.haftalik_pct, m, undefined, true)));
-    bolum('Piyasalar bu hafta', kap, ...metinAl('haftada'));
+    bolum(aylik ? 'Piyasalar bu ay' : 'Piyasalar bu hafta', kap, ...metinAl('haftada'), ...metinAl('ayda'));
   } else bolum('Haftada ne oldu', ...metinAl('haftada'));
   // 3) Portföy işlemleri
   if (Z.dokunulmasaydi || Z.portfoy_islemleri) {
@@ -875,7 +995,7 @@ async function yukle() {
 document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => git(b.dataset.go)));
 
 // ---------- Başlık: ayarlar, yenile, ana ekran ipucu ----------
-const SURUM = 'v30';
+const SURUM = 'v31';
 function ayarAc(ac) { $('#ayarlar').hidden = !ac; document.body.style.overflow = ac ? 'hidden' : ''; if (ac && window.cihazlariCiz) window.cihazlariCiz(); }
 $('#ayar-btn').onclick = () => ayarAc(true);
 $('#durum-pil').onclick = () => ayarAc(true);

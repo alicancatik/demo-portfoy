@@ -303,3 +303,6 @@ a.lnk { color: var(--fg); text-decoration: none; }
 .mik svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .mik.dinliyor { background: #c0392b; border-color: #c0392b; color: #fff; animation: mikNabiz 1.2s infinite; }
 @keyframes mikNabiz { 0%,100% { box-shadow: 0 0 0 0 rgba(192,57,43,.5); } 50% { box-shadow: 0 0 0 8px rgba(192,57,43,0); } }
+#r-tur { margin-bottom: 10px; }
+.dinle { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0 10px; }
+.dinle select { width: auto; }
