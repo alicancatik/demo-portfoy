@@ -1,7 +1,7 @@
 name: Saatlik sinyaller
 on:
   schedule:
-    - cron: "7 * * * *"   # her saat başından 7 dakika sonra (mum kapandıktan sonra)
+    - cron: "4,19,34,49 * * * *"   # 15 dakikada bir: GitHub zamanlanmış işleri sık sık atlar; sinyaller tekrar üretilmez (kimlikle ayıklanır)
   workflow_dispatch:
   push:
     branches: [main]

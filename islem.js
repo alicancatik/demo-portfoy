@@ -503,7 +503,7 @@ if (typeof document !== 'undefined') {
     // veri durumu
     const gun = SAAT?.guncelleme, eskiMi = gun && simdiMs - Date.parse(gun) > 3 * SN.SAAT;
     const vd = $('#i-veri'); vd.className = 'small ' + (eskiMi ? 'uyari-metin' : 'muted');
-    vd.textContent = gun ? `Son güncelleme ${saatK(gun)}${eskiMi ? ' (3 saatten eski; otomatik iş gecikmiş olabilir)' : ''} · 1 saatlik mumlar her saat başından ~7 dk sonra işlenir · emir sinyalden sonra ${K.kurallar.emir_gecerlilik_saat} saat verilebilir.` : 'Saatlik veri henüz gelmedi.';
+    vd.textContent = gun ? `Son güncelleme ${saatK(gun)}${eskiMi ? ' (3 saatten eski; otomatik iş gecikmiş olabilir)' : ''} · veri 15 dakikada bir kontrol edilir, 1 saatlik mum kapanınca işlenir · emir sinyalden sonra ${K.kurallar.emir_gecerlilik_saat} saat verilebilir.` : 'Saatlik veri henüz gelmedi.';
 
     // sinyaller
     const kartlar = $('#i-sinyaller'); kartlar.replaceChildren();
