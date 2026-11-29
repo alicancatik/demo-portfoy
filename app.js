@@ -780,7 +780,7 @@ async function gunlukCiz() {
   kutu('Portföy', fmt.tl(G.toplam) + ' TL'); kutu('Son kapanışa göre', fmt.tlS(gunluk), gunluk); kutu('Başlangıçtan', fmt.pct(G.kar_pct), G.kar_pct, fmt.tlS(G.kar));
   const yon = (v) => (v > 0 ? 'arttı' : v < 0 ? 'azaldı' : 'değişmedi');
   ozet.push(`Portföy ${fmt.tl(G.toplam)} TL; son kapanışa göre ${fmt.tlS(gunluk)}, başlangıçtan beri ${fmt.pct(G.kar_pct)}.`);
-  ses.push(`Portföyün değeri ${fmt.tl(G.toplam)} lira. Son kapanışa göre ${fmt.tl(Math.abs(Math.round(gunluk)))} lira ${yon(gunluk)}. Başlangıçtan beri yüzde ${fmt.num(Math.abs(G.kar_pct), 1)} ${G.kar_pct >= 0 ? 'artıda' : 'ekside'}.`);
+  ses.push(`Portföyün değeri ${fmt.tl(G.toplam)} lira. ${Math.round(gunluk) ? `Son kapanışa göre ${fmt.tl(Math.abs(Math.round(gunluk)))} lira ${yon(gunluk)}.` : 'Son kapanıştan beri değişiklik yok.'} Başlangıçtan beri yüzde ${fmt.num(Math.abs(G.kar_pct), 1)} ${G.kar_pct >= 0 ? 'artıda' : 'ekside'}.`);
   // Kaldıraçlı kasa: son 24 saat
   let L = []; try { L = JSON.parse(localStorage.getItem('kaldirac_defter_v1') || '[]'); } catch (e) { /* yok */ }
   const s24 = (S?.kasa?.sinyaller || []).filter((x) => x.ts > simdi - 24 * 3600e3 && !x.bastirildi);
@@ -790,9 +790,10 @@ async function gunlukCiz() {
   const acik = L.filter((t) => t.durum === 'acik' && !t.kapanis), kasa = (K?.kasa_tl || 5000) + (typeof window.kasaKZ === 'function' ? window.kasaKZ() : 0);
   const net = kapanan.reduce((a, t) => a + (t.net || 0), 0);
   kutu('Kaldıraçlı kasa', fmt.tl(kasa) + ' TL', kasa - (K?.kasa_tl || 5000), `${acik.length} açık işlem`);
-  const kTxt = s24.length ? `Son 24 saatte ${s24.length} sinyal geldi (${s24.map((x) => insAd(x.kod) + ' ' + (x.yon === 1 ? 'al' : 'sat')).join(', ')}); ${verilen.length} tanesine emir verdin.` : 'Son 24 saatte yeni sinyal gelmedi.';
+  const sList = s24.map((x) => insAd(x.kod) + ' ' + (x.yon === 1 ? 'al' : 'sat')).join(', ');
+  const kTxt = s24.length ? `Son 24 saatte ${s24.length} sinyal geldi: ${sList}. ${verilen.length ? `${verilen.length} tanesine emir verdin.` : s24.length === 1 ? 'Bu sinyale emir vermedin.' : 'Hiçbirine emir vermedin.'}` : 'Son 24 saatte yeni sinyal gelmedi.';
   mesaj.push(kTxt);
-  ses.push(kTxt.replace(/\(([^)]*)\)/, ': $1.').replace(/; /, ' '));
+  ses.push(kTxt);
   if (dolan.length || kapanan.length) { const t = `${dolan.length} emir doldu, ${kapanan.length} işlem kapandı${kapanan.length ? ` (net ${fmt.tlS(net)})` : ''}.`; mesaj.push(t); ses.push(t.replace(/\(net ([^)]*)\)/, ', net sonuç $1')); }
   else if (acik.length) { const t = `${acik.length} açık işlem taşınıyor; kapanışlar kurala göre otomatik işlenir.`; mesaj.push(t); ses.push(t); }
   // Ana portföy sistemi
@@ -803,14 +804,14 @@ async function gunlukCiz() {
   // Piyasa: son 24 saatte en çok hareket edenler
   const hareket = [];
   for (const [kod, v] of Object.entries(S?.kasa?.enstrumanlar || {})) { const b = v.bar || []; if (b.length < 25) continue; const son = b[b.length - 1], once = b.find((x) => x[0] * 1000 >= son[0] * 1000 - 24 * 3600e3) || b[b.length - 25]; hareket.push({ ad: insAd(kod), p: (son[4] / once[4] - 1) * 100 }); }
-  const bist = B?.semboller?.find((x) => x.kod === 'XU100'); if (bist?.gun != null) hareket.push({ ad: 'BIST 100', p: bist.gun });
+  const bist = B?.semboller?.find((x) => x.kod === 'XU100'); if (bist?.gun != null) hareket.push({ ad: 'BIST 100 (son seans)', p: bist.gun });
   hareket.sort((a, b) => Math.abs(b.p) - Math.abs(a.p));
   const Gv = $('#r-govde'); const bolum = (b, ...ic) => { const d = el('section', 'r-bolum'); d.append(el('h4', '', b), ...ic); Gv.append(d); };
   if (hareket.length) {
     const m = Math.max(1, ...hareket.map((x) => Math.abs(x.p))); const kap = el('div', 'cb-grup'); hareket.slice(0, 8).forEach((x) => kap.append(cubuk(x.ad, x.p, m, undefined, true)));
-    bolum('Son 24 saatte piyasa', kap);
-    const ilk = hareket.slice(0, 3).map((x) => `${x.ad} yüzde ${fmt.num(Math.abs(x.p), 1)} ${x.p >= 0 ? 'yükseldi' : 'düştü'}`).join(', ');
-    ses.push(`Piyasada son 24 saatin en büyük hareketleri: ${ilk}.`);
+    bolum('Piyasa: son 24 saat', kap);
+    const ilk = hareket.slice(0, 3).map((x) => `${x.ad.replace(' (son seans)', ' son seansta')} yüzde ${fmt.num(Math.abs(x.p), 1)} ${x.p >= 0 ? 'yükseldi' : 'düştü'}`).join(', ');
+    ses.push(`Piyasada en büyük hareketler: ${ilk}.`);
   }
   // Takvim: bugün ve yarın
   const bugun = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }), yarin = new Date(simdi + 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
@@ -995,7 +996,7 @@ async function yukle() {
 document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => git(b.dataset.go)));
 
 // ---------- Başlık: ayarlar, yenile, ana ekran ipucu ----------
-const SURUM = 'v31';
+const SURUM = 'v32';
 function ayarAc(ac) { $('#ayarlar').hidden = !ac; document.body.style.overflow = ac ? 'hidden' : ''; if (ac && window.cihazlariCiz) window.cihazlariCiz(); }
 $('#ayar-btn').onclick = () => ayarAc(true);
 $('#durum-pil').onclick = () => ayarAc(true);
