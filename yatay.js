@@ -1,7 +1,7 @@
 'use strict';
 // Yatay ikinci ekran: telefon/tablet yan çevrilince fiyat kutuları, öne çıkan grafik, ajanda ve haber akışı.
 // Veriler: veri dalındaki saatlik.json (kasa enstrümanlarının 1 saatlik mumları) ve ekran.json (ek fiyatlar + RSS başlıkları);
-// BTC/ETH Binance'in herkese açık fiyatından canlı. Kişisel veri kullanılmaz.
+// BTC/ETH Binance'in herkese açık fiyatından canlı. Kişisel veri kullanılmaz; bu yüzden uygulama PIN ile kilitliyken de açılır (dikeye dönünce kilit ekranı geri gelir).
 (() => {
   if (typeof document === 'undefined') return;
   const HAM = 'https://raw.githubusercontent.com/alicancatik/demo-portfoy/veri/';
@@ -168,7 +168,7 @@
     try { if (ac && 'wakeLock' in navigator && !kilit) { kilit = await navigator.wakeLock.request('screen'); kilit.addEventListener('release', () => { kilit = null; }); } else if (!ac && kilit) { await kilit.release(); kilit = null; } } catch (e) { kilit = null; }
   }
   function durum() {
-    const ac = (yatayMQ.matches || /[?&]yatay=1/.test(location.search)) && ayarAcik() && !kapatildi && !document.body.classList.contains('kilitli') && document.visibilityState === 'visible';
+    const ac = (yatayMQ.matches || /[?&]yatay=1/.test(location.search)) && ayarAcik() && !kapatildi && document.visibilityState === 'visible';
     if (ac === !kok.hidden) return;
     kok.hidden = !ac; kok.setAttribute('aria-hidden', String(!ac)); document.body.classList.toggle('yatay-acik', ac);
     zamanlar.forEach(clearInterval); zamanlar = [];

@@ -343,7 +343,7 @@ a.lnk { color: var(--fg); text-decoration: none; }
 .pin-tus button.pin-ozel:active { background: color-mix(in srgb, var(--fg) 12%, transparent); }
 @media (max-height: 700px) { .pin-ust { padding-top: 24px; } #pin-baslik { font-size: 22px; margin-bottom: 14px; } .pin-avatar { width: 56px; height: 56px; font-size: 24px; } .pin-ad { margin: 6px 0 14px; } .pin-tus button { height: 50px; } }
 /* Yatay ikinci ekran */
-.yatay { --y-yesil: #2fbf71; --y-kirmizi: #ef5350; position: fixed; inset: 0; z-index: 90; background: #07090d; color: #e9edf3; display: grid; grid-template-rows: auto 1fr auto; padding: 6px max(10px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); font-variant-numeric: tabular-nums; overflow: hidden; -webkit-user-select: none; user-select: none; }
+.yatay { --y-yesil: #2fbf71; --y-kirmizi: #ef5350; position: fixed; inset: 0; z-index: 120; background: #07090d; color: #e9edf3; display: grid; grid-template-rows: auto 1fr auto; padding: 6px max(10px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); font-variant-numeric: tabular-nums; overflow: hidden; -webkit-user-select: none; user-select: none; }
 body.yatay-acik { overflow: hidden; }
 .y-ust { display: flex; align-items: baseline; gap: 14px; padding: 2px 2px 6px; border-bottom: 1px solid #1c222c; min-width: 0; }
 .y-saat { font-size: 26px; font-weight: 700; letter-spacing: .5px; }
