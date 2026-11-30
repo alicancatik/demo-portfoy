@@ -14,7 +14,7 @@
     const app = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
     return `${os} · ${app ? 'ana ekran uygulaması' : tar}`;
   }
-  const kutuGoster = (ad) => { ['#g-giris', '#g-kod', '#g-kayit', '#g-tamam', '#g-pin'].forEach((s) => { $g(s).hidden = s !== '#g-' + ad; }); $g('#giris-kapisi').classList.toggle('pin-modu', ad === 'pin'); mesaj(''); };
+  const kutuGoster = (ad) => { ['#g-giris', '#g-kod', '#g-tamam', '#g-pin'].forEach((s) => { $g(s).hidden = s !== '#g-' + ad; }); $g('#giris-kapisi').classList.toggle('pin-modu', ad === 'pin'); mesaj(''); };
   const mesaj = (m, kotu) => { const n = $g(pinAcik ? '#pin-mesaj' : '#g-mesaj'); if (pinAcik) $g('#g-mesaj').textContent = ''; n.textContent = m; n.classList.toggle('bad', !!kotu); };
   const mesajCevir = (e) => {
     const m = e?.message || String(e);
@@ -158,7 +158,7 @@
 
   async function kutuphane() {
     if (sb) return sb;
-    await new Promise((ok, hata) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'; s.onload = ok; s.onerror = () => hata(new Error('Bağlantı kurulamadı. İnternetini kontrol et.')); document.head.append(s); });
+    await new Promise((ok, hata) => { const s = document.createElement('script'); s.src = 'vendor/supabase-2.120.0.js'; s.onload = ok; s.onerror = () => hata(new Error('Bağlantı kurulamadı. İnternetini kontrol et.')); document.head.append(s); });
     sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'portfoy_oturum', detectSessionInUrl: true } });
     return sb;
   }
@@ -225,19 +225,6 @@
     if (r2.error) { await sb.auth.signOut({ scope: 'local' }); kutuGoster('giris'); return mesaj(/süresi doldu|bulunamadı/.test(r2.error.message) ? 'Süre doldu; şifreyle baştan gir.' : mesajCevir(r2.error), true); }
     $g('#g-kodu').value = ''; ac(r1.data.session);
   }
-  async function kayit() {
-    const email = $g('#k-email').value.trim().toLowerCase(), s1 = $g('#k-sifre').value, s2 = $g('#k-sifre2').value;
-    if (!email || s1.length < 10) return mesaj('Şifre en az 10 karakter olmalı.', true);
-    if (s1 !== s2) return mesaj('Şifreler aynı değil.', true);
-    mesaj('Hesap açılıyor…');
-    const r = await sb.auth.signUp({ email, password: s1, options: { emailRedirectTo: location.origin + location.pathname } });
-    if (r.error) return mesaj(mesajCevir(r.error), true);
-    if (r.data.session) await sb.auth.signOut({ scope: 'local' });
-    $g('#k-sifre').value = $g('#k-sifre2').value = '';
-    kutuGoster('giris'); $g('#g-email').value = email;
-    mesaj('Onay e-postası gönderildi. Bağlantıya bastıktan sonra buraya dönüp e-posta ve şifrenle giriş yap.');
-  }
-
   // Cihazlar (Ayarlar → Güvenlik)
   const zaman = (t) => (t ? new Date(t).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');
   async function cihazlariCiz() {
@@ -280,8 +267,6 @@
     $g('#g-devam').onclick = sifreAdimi; $g('#g-sifre').addEventListener('keydown', (e) => { if (e.key === 'Enter') sifreAdimi(); });
     $g('#g-dogrula').onclick = kodAdimi; $g('#g-kodu').addEventListener('keydown', (e) => { if (e.key === 'Enter') kodAdimi(); });
     $g('#g-tekrar').onclick = async () => { kutuGoster('giris'); $g('#g-email').value = bekleyenEposta; mesaj('Güvenlik için şifreni tekrar gir; yeni kod gönderilecek.'); };
-    $g('#g-kayit-ac').onclick = () => kutuGoster('kayit'); $g('#g-kayit-geri').onclick = () => kutuGoster('giris');
-    $g('#k-olustur').onclick = kayit;
     $g('#cihaz-yenile').onclick = cihazlariCiz; $g('#cihaz-digerleri').onclick = digerleriniKapat; $g('#cikis-yap').onclick = cikis;
     baslat();
   });

@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=47">
+<link rel="stylesheet" href="style.css?v=48">
 </head>
 <body class="kilitli">
 <header class="top">
@@ -443,7 +443,6 @@
       <label class="alan"><span class="lbl">E-posta (kullanıcı adı)</span><input id="g-email" type="email" autocomplete="username" inputmode="email"></label>
       <label class="alan"><span class="lbl">Şifre</span><input id="g-sifre" type="password" autocomplete="current-password"></label>
       <button type="button" class="primary genis" id="g-devam">Devam</button>
-      <p class="small"><button type="button" class="lnk acik" id="g-kayit-ac">İlk kez mi? Hesap oluştur</button></p>
     </div>
     <div id="g-kod" hidden>
       <p class="small" id="g-kod-bilgi"></p>
@@ -456,13 +455,6 @@
       <p class="bekle-ikon">✅</p>
       <p>Giriş onaylandı. Giriş yapmaya çalıştığın cihaza dönebilirsin; orada uygulama kendiliğinden açılacak.</p>
       <p class="small muted">Bu sayfayı kapatabilirsin.</p>
-    </div>
-    <div id="g-kayit" hidden>
-      <label class="alan"><span class="lbl">E-posta</span><input id="k-email" type="email" autocomplete="username" inputmode="email"></label>
-      <label class="alan"><span class="lbl">Şifre (en az 10 karakter)</span><input id="k-sifre" type="password" autocomplete="new-password"></label>
-      <label class="alan"><span class="lbl">Şifre tekrar</span><input id="k-sifre2" type="password" autocomplete="new-password"></label>
-      <button type="button" class="primary genis" id="k-olustur">Hesap oluştur</button>
-      <p class="small"><button type="button" class="lnk acik" id="g-kayit-geri">Hesabım var, girişe dön</button></p>
     </div>
     <div id="g-pin" hidden>
       <div class="pin-ust">
@@ -489,12 +481,12 @@
 </div>
 
 <div class="tip" id="tip" hidden></div>
-<script src="auth.js?v=47"></script>
-<script src="app.js?v=47"></script>
-<script src="islem.js?v=47"></script>
-<script src="sinyal.js?v=47"></script>
-<script src="bilanco.js?v=47"></script>
-<script src="yatay.js?v=47"></script>
+<script src="auth.js?v=48"></script>
+<script src="app.js?v=48"></script>
+<script src="islem.js?v=48"></script>
+<script src="sinyal.js?v=48"></script>
+<script src="bilanco.js?v=48"></script>
+<script src="yatay.js?v=48"></script>
 <script>(() => { const c = document.querySelector('#yatay-ayar'); if (c && window.yatayAyar) { c.checked = window.yatayAcikMi(); c.onchange = () => window.yatayAyar(c.checked); } })();</script>
 </body>
 </html>
