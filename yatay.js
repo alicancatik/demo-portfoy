@@ -108,12 +108,12 @@
     const tur = E('div', 'y-tur'); parca.forEach((p) => tur.append(p)); a.append(tur, tur.cloneNode(true));
     const sure = Math.max(60, a.scrollWidth / 2 / 60); a.style.animationDuration = sure + 's'; // ~60 px/sn
   }
-  const kisalt = (t, n) => { t = (t || '').replace(/^(Yüksek|Düşük) gelirse,?\s*/i, '').split(/(?<=[.;])\s/)[0].replace(/[.;]$/, '').trim(); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t; };
+  const kisalt = (t, n) => { t = (t || '').replace(/^(Yüksek|Düşük) gelirse,?\s*|^Beklenti (üstü|altı)( bir)? veri,?\s*/i, '').split(/(?<=[.;])\s/)[0].replace(/[.;]$/, '').trim(); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t; };
   function ne(ms) {
     const simdi = Date.now(), fark = ms - simdi, gun = (d) => new Date(d).toLocaleDateString('sv-SE', { timeZone: TZ });
     const saat = new Date(ms).toLocaleTimeString('tr-TR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
     if (fark < 0) return 'şimdi açıklanıyor';
-    const g = gun(ms) === gun(simdi) ? 'Bugün' : gun(ms) === gun(simdi + 864e5) ? 'Yarın' : new Date(ms).toLocaleDateString('tr-TR', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short' });
+    const g = gun(ms) === gun(simdi) ? 'Bugün' : gun(ms) === gun(simdi + 864e5) ? 'Yarın' : new Date(ms).toLocaleDateString('tr-TR', { timeZone: TZ, weekday: 'short' }) + ' ' + new Date(ms).toLocaleDateString('tr-TR', { timeZone: TZ, day: 'numeric', month: 'short' });
     const kalan = fark < 3600e3 ? `${Math.max(1, Math.round(fark / 60000))} dk sonra` : fark < 24 * 3600e3 ? `${Math.round(fark / 3600e3)} sa sonra` : '';
     return `${g} ${saat}${kalan ? ' · ' + kalan : ''}`;
   }
