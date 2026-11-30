@@ -11,7 +11,8 @@
     ['XAU', 'Altın ons', 0, 'k'], ['XAG', 'Gümüş', 2, 'e'], ['BRENT', 'Brent', 2, 'e'], ['US10Y', 'ABD 10Y', 2, 'e'],
     ['US500', 'S&P 500', 0, 'k'], ['NAS100', 'Nasdaq 100', 0, 'k'], ['DE40', 'DAX', 0, 'k'], ['BTC', 'Bitcoin', 0, 'k'],
     ['ETH', 'Ethereum', 0, 'e'], ['EURUSD', 'EUR/USD', 4, 'k'], ['GBPUSD', 'GBP/USD', 4, 'k'], ['USDJPY', 'USD/JPY', 2, 'k'],
-    ['AUDUSD', 'AUD/USD', 4, 'k'], ['USDCAD', 'USD/CAD', 4, 'k'],
+    ['AUDUSD', 'AUD/USD', 4, 'k'], ['USDCAD', 'USD/CAD', 4, 'k'], ['EURGBP', 'EUR/GBP', 4, 'k'], ['USDCHF', 'USD/CHF', 4, 'e'],
+    ['GBPTRY', 'Sterlin/TL', 3, 'e'], ['EURJPY', 'EUR/JPY', 2, 'e'], ['NZDUSD', 'NZD/USD', 4, 'e'], ['USDCNH', 'USD/CNH', 4, 'e'],
   ];
   const ONE_CIKAN = ['USDTRY', 'GRAM', 'BIST', 'US500', 'BTC', 'XAU', 'NAS100', 'BRENT', 'EURUSD'];
   const CANLI = { BTC: 'BTCUSDT', ETH: 'ETHUSDT' };
@@ -26,17 +27,19 @@
     <header class="y-ust"><div class="y-saat" id="y-saat"></div><div class="y-tarih" id="y-tarih"></div>
       <div class="y-ajanda" id="y-ajanda"></div><div class="y-taze" id="y-taze"></div><button type="button" class="y-kapat" id="y-kapat" aria-label="İkinci ekranı kapat">✕</button></header>
     <div class="y-govde"><section class="y-grafik" id="y-grafik"></section><section class="y-kutular" id="y-kutular"></section></div>
-    <footer class="y-akis"><div class="y-akis-ic" id="y-akis"></div></footer>`;
+    <footer class="y-akis"><div class="y-akis-ic" id="y-akis"></div></footer>
+    <article class="y-yazi" id="y-yazi" hidden><div class="y-yazi-ust"><span id="y-yazi-tur"></span><span id="y-yazi-sira"></span></div><h2 id="y-yazi-baslik"></h2><div class="y-yazi-metin" id="y-yazi-metin"></div><div class="y-ilerleme"><i id="y-ilerleme"></i></div></article>`;
   document.body.append(kok);
   const $ = (s) => kok.querySelector(s);
 
   // ---------- Veri ----------
   let SAAT = null, EKR = null, CNL = {}, yuklendi = 0, oneIdx = 0;
   async function getir(f) { try { const r = await fetch(HAM + f + '?t=' + Math.floor(Date.now() / 120000), { cache: 'no-store' }); return r.ok ? r.json() : null; } catch (e) { return null; } }
-  let ANALIZ = null;
+  let ANALIZ = null, NOTLAR = null;
+  const yerel = (f) => fetch('data/' + f, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   async function yukle() {
-    const [s, e, a] = await Promise.all([getir('saatlik.json'), getir('ekran.json'), fetch('data/analiz.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)]);
-    if (s) SAAT = s; if (e) EKR = e; if (a) ANALIZ = a; yuklendi = Date.now(); ciz();
+    const [s, e, a, n] = await Promise.all([getir('saatlik.json'), getir('ekran.json'), yerel('analiz.json'), yerel('notlar.json')]);
+    if (s) SAAT = s; if (e) EKR = e; if (a) ANALIZ = a; if (n) NOTLAR = n; yuklendi = Date.now(); ciz();
   }
   async function canli() {
     try {
@@ -76,8 +79,11 @@
   function yuzde(d) { return d == null ? '' : `${d >= 0 ? '▲' : '▼'} %${Math.abs(d * 100).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; }
   function kutularCiz() {
     const k = $('#y-kutular'); k.replaceChildren();
-    for (const [kod, ad, ond] of LISTE) {
-      const s = seri(kod); if (!s) continue;
+    const sutun = Math.max(1, getComputedStyle(k).gridTemplateColumns.split(' ').filter(Boolean).length);
+    const varOlan = LISTE.filter(([kod]) => seri(kod));
+    const n = Math.min(varOlan.length, sutun * Math.max(1, Math.min(5, Math.floor(varOlan.length / sutun))));
+    for (const [kod, ad, ond] of varOlan.slice(0, n)) {
+      const s = seri(kod);
       const d = E('button', 'y-kutu ' + (s.deg24 == null ? '' : s.deg24 >= 0 ? 'artı' : 'eksi')); d.type = 'button'; d.onclick = () => { oneIdx = -1; grafikCiz(kod); };
       d.innerHTML = `<span class="y-ad">${ad}${s.canli ? ' <i class="y-canli" title="canlı"></i>' : ''}</span><span class="y-fiyat">${say(s.son, ond)}</span><span class="y-deg">${yuzde(s.deg24)}</span><span class="y-sp">${spark(s.bar.slice(-48), 100, 24, (s.deg24 ?? 0) >= 0)}</span>`;
       k.append(d);
@@ -122,6 +128,38 @@
   }
   function ciz() { if (kok.hidden) return; kutularCiz(); if (oneIdx >= 0) grafikCiz(ONE_CIKAN[oneIdx % ONE_CIKAN.length]); akisCiz(); ajandaCiz(); tazeCiz(); }
 
+  // ---------- Arada bir tam ekran analiz yazısı ----------
+  const YAZI_ARA = 3 * 60000; let yaziIdx = 0, yaziZaman = null, yaziBitis = null, yaziSonraki = 0;
+  function yazilar() {
+    const L = [], A = ANALIZ || {};
+    if (A.ozet) L.push({ tur: 'Haftanın özeti', baslik: 'Piyasada ne oluyor?', paragraf: [A.ozet] });
+    for (const g of A.gelismeler || []) L.push({ tur: 'Gündem', baslik: g.baslik, paragraf: [g.durum], liste: (g.senaryolar || []).map((x) => [x.ad, (x.etki || '').split(/(?<=[.;])\s/)[0]]) });
+    for (const v of A.vadeler || []) L.push({ tur: 'Vade görünümü', baslik: v.vade, paragraf: [v.temel, v.teknik].filter(Boolean) });
+    const sinir = Date.now() - 21 * 864e5;
+    for (const n of (NOTLAR || []).filter((x) => Date.parse(x.tarih) >= sinir).slice(-6).reverse()) L.push({ tur: `Veri · ${n.ulke} · ${new Date(n.tarih + 'T12:00:00Z').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })}`, baslik: n.olay, paragraf: [`Beklenti: ${n.beklenti}. Gerçekleşen: ${n.gerceklesen}.`, n.yorum].filter(Boolean), surpriz: n.surpriz });
+    return L;
+  }
+  function yaziGoster() {
+    const L = yazilar(); if (!L.length || kok.hidden) return;
+    const y = L[yaziIdx++ % L.length], el = $('#y-yazi');
+    $('#y-yazi-tur').textContent = y.tur + (y.surpriz && y.surpriz !== 'beklentide' ? ` · ${y.surpriz === 'sahin' ? 'şahin sürpriz' : 'güvercin sürpriz'}` : '');
+    $('#y-yazi-sira').textContent = `${(yaziIdx - 1) % L.length + 1}/${L.length}`;
+    $('#y-yazi-baslik').textContent = y.baslik;
+    const m = $('#y-yazi-metin'); m.replaceChildren(); for (const p of y.paragraf) m.append(E('p', '', p));
+    if (y.liste?.length) { const ul = E('ul'); for (const [a, b] of y.liste) { const li = E('li'); li.append(E('b', '', a + ': '), b); ul.append(li); } m.append(ul); }
+    const kelime = (y.baslik + ' ' + m.textContent).split(/\s+/).length, sure = Math.min(60000, Math.max(12000, kelime * 330 + 4000));
+    const bar = $('#y-ilerleme'); bar.style.transition = 'none'; bar.style.width = '0%';
+    el.hidden = false; el.classList.remove('cikis'); void el.offsetWidth; el.classList.add('giris');
+    requestAnimationFrame(() => { bar.style.transition = `width ${sure}ms linear`; bar.style.width = '100%'; });
+    clearTimeout(yaziBitis); yaziBitis = setTimeout(yaziKapat, sure);
+  }
+  function yaziKapat() {
+    const el = $('#y-yazi'); if (el.hidden) return; clearTimeout(yaziBitis);
+    el.classList.remove('giris'); el.classList.add('cikis'); setTimeout(() => { el.hidden = true; el.classList.remove('cikis'); }, 600);
+    yaziSonraki = Date.now() + YAZI_ARA;
+  }
+  $('#y-yazi').onclick = yaziKapat;
+
   // ---------- Açma / kapama ----------
   const yatayMQ = matchMedia('(orientation: landscape) and (pointer: coarse)');
   let kapatildi = false, kilit = null, zamanlar = [];
@@ -141,8 +179,10 @@
       zamanlar.push(setInterval(() => { ajandaCiz(); tazeCiz(); }, 30000));
       zamanlar.push(setInterval(canli, 15000));
       zamanlar.push(setInterval(yukle, 5 * 60000));
+      yaziSonraki = Date.now() + 75000; // ilk yazı 75 sn sonra, sonra her 3 dakikada bir
+      zamanlar.push(setInterval(() => { if ($('#y-yazi').hidden && Date.now() >= yaziSonraki) { yaziSonraki = Infinity; yaziGoster(); } }, 2000));
       uyanik(true);
-    } else uyanik(false);
+    } else { uyanik(false); clearTimeout(yaziBitis); $('#y-yazi').hidden = true; }
   }
   $('#y-kapat').onclick = () => { kapatildi = true; durum(); };
   $('#y-grafik').onclick = () => { if (oneIdx < 0) oneIdx = 0; else oneIdx++; grafikCiz(ONE_CIKAN[oneIdx % ONE_CIKAN.length]); };

@@ -20,6 +20,11 @@ const EK = [
   { kod: 'BRENT', ad: 'Brent', y: 'BZ=F', ond: 2 },
   { kod: 'XAG', ad: 'Gümüş', y: 'SI=F', ond: 2 },
   { kod: 'US10Y', ad: 'ABD 10 yıllık', y: '^TNX', ond: 2 },
+  { kod: 'GBPTRY', ad: 'Sterlin/TL', y: 'GBPTRY=X', ond: 3 },
+  { kod: 'USDCHF', ad: 'USD/CHF', y: 'USDCHF=X', ond: 4 },
+  { kod: 'EURJPY', ad: 'EUR/JPY', y: 'EURJPY=X', ond: 2 },
+  { kod: 'NZDUSD', ad: 'NZD/USD', y: 'NZDUSD=X', ond: 4 },
+  { kod: 'USDCNH', ad: 'USD/CNH', y: 'USDCNH=X', ond: 4 },
 ];
 
 async function al(url, ms = 12000) {

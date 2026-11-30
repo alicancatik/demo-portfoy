@@ -388,3 +388,19 @@ body.yatay-acik { overflow: hidden; }
 .y-akis:active .y-akis-ic { animation-play-state: paused; }
 @media (max-height: 420px) { .y-saat { font-size: 20px; } .y-g-fiyat { font-size: 26px; } .y-fiyat { font-size: 14px; } .y-kutular { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .y-akis-ic { animation-duration: 400s !important; } }
+.y-yazi { position: absolute; inset: 0; z-index: 2; background: radial-gradient(120% 140% at 0% 0%, #121a2a, #07090d 60%); padding: max(18px, env(safe-area-inset-top)) max(40px, env(safe-area-inset-right)) 18px max(40px, env(safe-area-inset-left)); display: flex; flex-direction: column; overflow: hidden; cursor: pointer; }
+.y-yazi.giris { animation: yGir .6s ease-out both; }
+.y-yazi.cikis { animation: yCik .6s ease-in both; }
+@keyframes yGir { from { transform: translateY(100%); opacity: .4; } to { transform: none; opacity: 1; } }
+@keyframes yCik { to { transform: translateX(-100%); opacity: 0; } }
+.y-yazi-ust { display: flex; justify-content: space-between; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: #f5b942; font-weight: 600; }
+.y-yazi-ust span:last-child { color: #5f6b7d; letter-spacing: 0; }
+.y-yazi h2 { font-size: 28px; line-height: 1.2; margin: 8px 0 12px; color: #fff; max-width: 90%; }
+.y-yazi-metin { flex: 1; min-height: 0; overflow: hidden; font-size: 18px; line-height: 1.5; color: #d5dbe5; max-width: 1100px; columns: 2 380px; column-gap: 36px; }
+.y-yazi-metin p { margin: 0 0 10px; break-inside: avoid-column; }
+.y-yazi-metin ul { margin: 4px 0 0; padding-left: 18px; font-size: 15px; color: #aab3c2; }
+.y-yazi-metin li { margin-bottom: 6px; break-inside: avoid; }
+.y-yazi-metin b { color: #e9edf3; }
+.y-ilerleme { height: 3px; background: #1c222c; border-radius: 2px; margin-top: 10px; overflow: hidden; }
+.y-ilerleme i { display: block; height: 100%; width: 0; background: #f5b942; }
+@media (max-height: 420px) { .y-yazi h2 { font-size: 22px; margin: 4px 0 8px; } .y-yazi-metin { font-size: 15px; line-height: 1.45; } .y-yazi-metin ul { font-size: 13px; } }
