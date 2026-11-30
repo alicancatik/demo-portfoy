@@ -33,7 +33,7 @@
   const $ = (s) => kok.querySelector(s);
 
   // ---------- Veri ----------
-  let SAAT = null, EKR = null, CNL = {}, yuklendi = 0, oneIdx = 0;
+  let SAAT = null, EKR = null, CNL = {}, yuklendi = 0, oneIdx = 0, sonIdx = 0;
   async function getir(f) { try { const r = await fetch(HAM + f + '?t=' + Math.floor(Date.now() / 120000), { cache: 'no-store' }); return r.ok ? r.json() : null; } catch (e) { return null; } }
   let ANALIZ = null, NOTLAR = null;
   const yerel = (f) => fetch('data/' + f, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -84,7 +84,7 @@
     const n = Math.min(varOlan.length, sutun * Math.max(1, Math.min(5, Math.floor(varOlan.length / sutun))));
     for (const [kod, ad, ond] of varOlan.slice(0, n)) {
       const s = seri(kod);
-      const d = E('button', 'y-kutu ' + (s.deg24 == null ? '' : s.deg24 >= 0 ? 'artı' : 'eksi')); d.type = 'button'; d.onclick = () => { oneIdx = -1; grafikCiz(kod); };
+      const d = E('button', 'y-kutu ' + (s.deg24 == null ? '' : s.deg24 >= 0 ? 'artı' : 'eksi')); d.type = 'button'; d.onclick = () => { if (oneIdx >= 0) sonIdx = oneIdx; oneIdx = -1; grafikCiz(kod); grafikBasla(); };
       d.innerHTML = `<span class="y-ad">${ad}${s.canli ? ' <i class="y-canli" title="canlı"></i>' : ''}</span><span class="y-fiyat">${say(s.son, ond)}</span><span class="y-deg">${yuzde(s.deg24)}</span><span class="y-sp">${spark(s.bar.slice(-48), 100, 24, (s.deg24 ?? 0) >= 0)}</span>`;
       k.append(d);
     }
@@ -148,7 +148,9 @@
   function ciz() { if (kok.hidden) return; kutularCiz(); if (oneIdx >= 0) grafikCiz(ONE_CIKAN[oneIdx % ONE_CIKAN.length]); akisCiz(); ajandaCiz(); tazeCiz(); }
 
   // ---------- Arada bir tam ekran analiz yazısı ----------
-  const YAZI_ARA = 3 * 60000; let yaziIdx = 0, yaziZaman = null, yaziBitis = null, yaziSonraki = 0;
+  const GRAFIK_SURE = 20000; // her grafik 20 sn ekranda; sonra yazı gelir, yazı bitince sıradaki grafik
+  let yaziIdx = 0, yaziBitis = null, grafikZaman = null;
+  function grafikBasla() { clearTimeout(grafikZaman); grafikZaman = setTimeout(() => { if (!kok.hidden && $('#y-yazi').hidden) yaziGoster(); }, GRAFIK_SURE); }
   function yazilar() {
     const L = [], A = ANALIZ || {};
     if (A.ozet) L.push({ tur: 'Haftanın özeti', baslik: 'Piyasada ne oluyor?', paragraf: [A.ozet] });
@@ -159,7 +161,7 @@
     return L;
   }
   function yaziGoster() {
-    const L = yazilar(); if (!L.length || kok.hidden) return;
+    const L = yazilar(); if (kok.hidden) return; if (!L.length) { sonrakiGrafik(); return; }
     const y = L[yaziIdx++ % L.length], el = $('#y-yazi');
     $('#y-yazi-tur').textContent = y.tur + (y.surpriz && y.surpriz !== 'beklentide' ? ` · ${y.surpriz === 'sahin' ? 'şahin sürpriz' : 'güvercin sürpriz'}` : '');
     $('#y-yazi-sira').textContent = `${(yaziIdx - 1) % L.length + 1}/${L.length}`;
@@ -175,9 +177,10 @@
   function yaziKapat() {
     const el = $('#y-yazi'); if (el.hidden) return; clearTimeout(yaziBitis);
     el.classList.remove('giris'); el.classList.add('cikis'); setTimeout(() => { el.hidden = true; el.classList.remove('cikis'); }, 600);
-    yaziSonraki = Date.now() + YAZI_ARA;
+    sonrakiGrafik();
   }
   $('#y-yazi').onclick = yaziKapat;
+  function sonrakiGrafik() { oneIdx = (oneIdx >= 0 ? oneIdx : sonIdx) + 1; grafikCiz(ONE_CIKAN[oneIdx % ONE_CIKAN.length]); grafikBasla(); }
 
   // ---------- Açma / kapama ----------
   const yatayMQ = matchMedia('(orientation: landscape) and (pointer: coarse)');
@@ -194,17 +197,15 @@
     if (ac) {
       saatCiz(); if (Date.now() - yuklendi > 5 * 60000) yukle(); else ciz(); canli();
       zamanlar.push(setInterval(saatCiz, 1000));
-      zamanlar.push(setInterval(() => { if (oneIdx >= 0) { oneIdx++; grafikCiz(ONE_CIKAN[oneIdx % ONE_CIKAN.length]); } }, 12000));
       zamanlar.push(setInterval(() => { ajandaCiz(); tazeCiz(); }, 30000));
       zamanlar.push(setInterval(canli, 15000));
       zamanlar.push(setInterval(yukle, 5 * 60000));
-      yaziSonraki = Date.now() + 75000; // ilk yazı 75 sn sonra, sonra her 3 dakikada bir
-      zamanlar.push(setInterval(() => { if ($('#y-yazi').hidden && Date.now() >= yaziSonraki) { yaziSonraki = Infinity; yaziGoster(); } }, 2000));
+      grafikBasla();
       uyanik(true);
-    } else { uyanik(false); clearTimeout(yaziBitis); $('#y-yazi').hidden = true; }
+    } else { uyanik(false); clearTimeout(yaziBitis); clearTimeout(grafikZaman); $('#y-yazi').hidden = true; }
   }
   $('#y-kapat').onclick = () => { kapatildi = true; durum(); };
-  $('#y-grafik').onclick = () => { if (oneIdx < 0) oneIdx = 0; else oneIdx++; grafikCiz(ONE_CIKAN[oneIdx % ONE_CIKAN.length]); };
+  $('#y-grafik').onclick = () => { oneIdx = (oneIdx >= 0 ? oneIdx : sonIdx) + 1; grafikCiz(ONE_CIKAN[oneIdx % ONE_CIKAN.length]); grafikBasla(); };
   yatayMQ.addEventListener('change', () => { if (!yatayMQ.matches) kapatildi = false; durum(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') kilit = null; durum(); });
   new MutationObserver(durum).observe(document.body, { attributes: true, attributeFilter: ['class'] });
