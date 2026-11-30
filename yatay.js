@@ -25,7 +25,7 @@
   const kok = E('div', 'yatay'); kok.id = 'yatay'; kok.hidden = true; kok.setAttribute('aria-hidden', 'true');
   kok.innerHTML = `
     <header class="y-ust"><div class="y-saat" id="y-saat"></div><div class="y-tarih" id="y-tarih"></div>
-      <div class="y-ajanda" id="y-ajanda"></div><div class="y-taze" id="y-taze"></div><button type="button" class="y-kapat" id="y-kapat" aria-label="İkinci ekranı kapat">✕</button></header>
+      <div class="y-ajanda" id="y-ajanda"><span class="y-etiket">Takvim</span><div class="y-ajanda-kay"><div class="y-ajanda-ic" id="y-ajanda-ic"></div></div></div><div class="y-taze" id="y-taze"></div><button type="button" class="y-kapat" id="y-kapat" aria-label="İkinci ekranı kapat">✕</button></header>
     <div class="y-govde"><section class="y-grafik" id="y-grafik"></section><section class="y-kutular" id="y-kutular"></section></div>
     <footer class="y-akis"><div class="y-akis-ic" id="y-akis"></div></footer>
     <article class="y-yazi" id="y-yazi" hidden><div class="y-yazi-ust"><span id="y-yazi-tur"></span><span id="y-yazi-sira"></span></div><h2 id="y-yazi-baslik"></h2><div class="y-yazi-metin" id="y-yazi-metin"></div><div class="y-ilerleme"><i id="y-ilerleme"></i></div></article>`;
@@ -108,14 +108,33 @@
     const tur = E('div', 'y-tur'); parca.forEach((p) => tur.append(p)); a.append(tur, tur.cloneNode(true));
     const sure = Math.max(60, a.scrollWidth / 2 / 60); a.style.animationDuration = sure + 's'; // ~60 px/sn
   }
+  const kisalt = (t, n) => { t = (t || '').replace(/^(Yüksek|Düşük) gelirse,?\s*/i, '').split(/(?<=[.;])\s/)[0].replace(/[.;]$/, '').trim(); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t; };
+  function ne(ms) {
+    const simdi = Date.now(), fark = ms - simdi, gun = (d) => new Date(d).toLocaleDateString('sv-SE', { timeZone: TZ });
+    const saat = new Date(ms).toLocaleTimeString('tr-TR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
+    if (fark < 0) return 'şimdi açıklanıyor';
+    const g = gun(ms) === gun(simdi) ? 'Bugün' : gun(ms) === gun(simdi + 864e5) ? 'Yarın' : new Date(ms).toLocaleDateString('tr-TR', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short' });
+    const kalan = fark < 3600e3 ? `${Math.max(1, Math.round(fark / 60000))} dk sonra` : fark < 24 * 3600e3 ? `${Math.round(fark / 3600e3)} sa sonra` : '';
+    return `${g} ${saat}${kalan ? ' · ' + kalan : ''}`;
+  }
+  let ajandaAnahtar = '';
   function ajandaCiz() {
-    const simdi = Date.now(), ol = (ANALIZ?.takvim || []).map((t) => ({ ...t, ms: Date.parse(`${t.tarih}T${t.saat || '00:00'}:00+03:00`) })).filter((t) => t.ms > simdi - 30 * 60000 && t.onem >= 2).sort((a, b) => a.ms - b.ms).slice(0, 2);
-    const el = $('#y-ajanda'); el.replaceChildren();
+    const simdi = Date.now(), ol = (ANALIZ?.takvim || []).map((t) => ({ ...t, ms: Date.parse(`${t.tarih}T${t.saat || '00:00'}:00+03:00`) }))
+      .filter((t) => t.ms > simdi - 30 * 60000 && t.ms < simdi + 14 * 864e5 && t.onem >= 2).sort((a, b) => a.ms - b.ms).slice(0, 10);
+    const anahtar = ol.map((t) => t.baslik + ne(t.ms)).join('|'); if (anahtar === ajandaAnahtar) return; ajandaAnahtar = anahtar;
+    const el = $('#y-ajanda-ic'); el.replaceChildren();
+    if (!ol.length) { el.append(E('span', 'y-olay', 'Önümüzdeki iki haftada önemli veri yok.')); el.style.animation = 'none'; return; }
+    const tur = E('div', 'y-tur');
     for (const t of ol) {
-      const kalan = t.ms - simdi, sa = Math.floor(Math.abs(kalan) / 3600e3), dk = Math.floor(Math.abs(kalan) % 3600e3 / 60000);
-      const ne = kalan < 0 ? 'şimdi' : sa >= 48 ? `${Math.round(sa / 24)} gün` : sa ? `${sa} sa ${dk} dk` : `${dk} dk`;
-      const s = E('span', 'y-olay' + (kalan < 3 * 3600e3 ? ' yakin' : '')); s.append(E('b', '', '●'.repeat(t.onem)), ` ${t.ulke} · ${t.baslik} · `, E('em', '', ne)); el.append(s);
+      const o = E('span', 'y-olay' + (t.ms - simdi < 3 * 3600e3 ? ' yakin' : ''));
+      o.append(E('em', '', ne(t.ms)), E('b', 'y-onem', '●'.repeat(t.onem)), E('strong', '', `${t.ulke} · ${t.baslik}`));
+      if (t.beklenti) o.append(E('span', 'y-bek', 'Beklenti: ' + kisalt(t.beklenti, 80)));
+      if (t.yuksek) { const x = E('span', 'y-sen'); x.append(E('b', '', 'Beklenti üstü →'), ' ' + kisalt(t.yuksek, 85)); o.append(x); }
+      if (t.dusuk) { const x = E('span', 'y-sen'); x.append(E('b', '', 'Beklenti altı →'), ' ' + kisalt(t.dusuk, 85)); o.append(x); }
+      tur.append(o);
     }
+    el.append(tur, tur.cloneNode(true)); el.style.animation = '';
+    requestAnimationFrame(() => { el.style.animationDuration = Math.max(40, el.scrollWidth / 2 / 45) + 's'; }); // ~45 px/sn
   }
   function tazeCiz() {
     const g = SAAT?.guncelleme ? Date.parse(SAAT.guncelleme) : 0;

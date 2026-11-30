@@ -348,11 +348,6 @@ body.yatay-acik { overflow: hidden; }
 .y-ust { display: flex; align-items: baseline; gap: 14px; padding: 2px 2px 6px; border-bottom: 1px solid #1c222c; min-width: 0; }
 .y-saat { font-size: 26px; font-weight: 700; letter-spacing: .5px; }
 .y-tarih { font-size: 13px; color: #8a94a6; white-space: nowrap; }
-.y-ajanda { flex: 1; min-width: 0; display: flex; gap: 14px; overflow: hidden; font-size: 13px; color: #c3cad6; white-space: nowrap; }
-.y-olay { overflow: hidden; text-overflow: ellipsis; }
-.y-olay b { color: #f5b942; letter-spacing: -1px; font-size: 10px; }
-.y-olay em { font-style: normal; color: #8a94a6; }
-.y-olay.yakin em { color: #f5b942; font-weight: 600; }
 .y-taze { font-size: 11px; color: #5f6b7d; white-space: nowrap; }
 .y-kapat { background: none; border: 0; color: #5f6b7d; font-size: 16px; padding: 2px 4px; }
 .y-govde { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); gap: 8px; min-height: 0; padding: 8px 0; }
@@ -404,3 +399,16 @@ body.yatay-acik { overflow: hidden; }
 .y-ilerleme { height: 3px; background: #1c222c; border-radius: 2px; margin-top: 10px; overflow: hidden; }
 .y-ilerleme i { display: block; height: 100%; width: 0; background: #f5b942; }
 @media (max-height: 420px) { .y-yazi h2 { font-size: 22px; margin: 4px 0 8px; } .y-yazi-metin { font-size: 15px; line-height: 1.45; } .y-yazi-metin ul { font-size: 13px; } }
+.y-ajanda { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #c3cad6; white-space: nowrap; align-self: center; }
+.y-etiket { flex: none; font-size: 10px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #07090d; background: #f5b942; border-radius: 4px; padding: 2px 6px; }
+.y-ajanda-kay { flex: 1; min-width: 0; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 24px), transparent); }
+.y-ajanda-ic { display: flex; width: max-content; animation: yKay 90s linear infinite; }
+.y-ajanda-kay:active .y-ajanda-ic { animation-play-state: paused; }
+.y-olay { display: inline-flex; align-items: baseline; gap: 8px; padding-right: 40px; }
+.y-olay em { font-style: normal; color: #8a94a6; font-size: 12px; }
+.y-olay.yakin em { color: #f5b942; font-weight: 600; }
+.y-onem { color: #f5b942; letter-spacing: -1px; font-size: 9px; }
+.y-olay strong { color: #fff; font-weight: 600; }
+.y-bek { color: #aab3c2; }
+.y-sen { color: #c3cad6; }
+.y-sen b { color: #8a94a6; font-weight: 600; font-size: 12px; }
