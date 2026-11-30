@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=48">
+<link rel="stylesheet" href="style.css?v=49">
 </head>
 <body class="kilitli">
 <header class="top">
@@ -25,7 +25,6 @@
   <button type="button" class="ikon" id="yenile-btn" aria-label="Verileri yenile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg></button>
   <button type="button" class="ikon" id="ayar-btn" aria-label="Ayarlar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
-<div class="ipucu" id="kur-ipucu" hidden><span>Uygulama gibi kullanmak için Safari'de <b>Paylaş → Ana Ekrana Ekle</b>.</span><button type="button" class="ikon" id="ipucu-kapat" aria-label="Kapat">✕</button></div>
 
 <main>
   <!-- PORTFÖY -->
@@ -68,7 +67,6 @@
       <span><i class="c0"></i>Portföy</span><span><i class="c1"></i>TÜFE</span><span><i class="c2"></i>S&amp;P 500 (TL)</span><span><i class="c3"></i>Mevduat</span>
     </div>
     <div class="chart" id="chart"></div>
-    <p class="muted small">Kesikli TÜFE çizgisi henüz açıklanmamış ayları son ayın oranıyla tahmin eder.</p>
 
     <h2>Her kova kendi ölçütünü geçti mi?</h2>
     <div class="tablewrap"><table>
@@ -92,19 +90,6 @@
     <p class="small muted" id="sim-not"></p>
     <div class="legend"><span><i class="c0"></i>Senin dağılımın</span><span><i class="c2"></i>Mevcut</span><span><i class="c1"></i>TÜFE</span><span><i class="c3"></i>Mevduat</span></div>
     <div class="chart" id="sim-chart"></div>
-    <div class="note small">Bu bir tahmin değil. Veri yalnızca son 2 yılı kapsıyor; simülatör bu iki yılın koşullarını (örneğin TL mevduatın yüksek reel faizi, liranın yavaş değer kaybı) ödüllendirir ve bunlar tekrarlanmayabilir. Bir dağılımı burada en iyi göründüğü için seçmek, geçmişe uydurmadır. Asıl bakılması gereken: düşüşü ve oynaklığı taşıyabilir misin, ve dağılım farklı dönemlerde (6 ay, 1 yıl, 2 yıl) tutarlı mı? Oynaklık haftalık getirilerin yıllıklandırılmış standart sapmasıdır.</div>
-
-    <details>
-      <summary>Varsayımlar ve sınırlar</summary>
-      <ul class="small muted">
-        <li>Fiyatlar Alpha Vantage'dan günde bir kez alınır; anlık değil, günlük kapanıştır. Geriye dönük test haftalık kapanışlarla yapılır.</li>
-        <li>Dolar bazlı varlıklar o günün USD/TRY kuruyla TL'ye çevrilir. SPY ve QQQ temettüsüzdür; gerçek getiri yılda yaklaşık 1 puan daha yüksek olur.</li>
-        <li>Giriş maliyetleri: altın %1, dolar %0,2, ETF %0,25, kripto %0,5. Çıkış maliyeti düşülmüyor.</li>
-        <li>Mevduat, TCMB'nin 1–3 ay vadeli ortalama TL mevduat faizinin aylık geçmişiyle (stopaj düşülmüş, 32 günlük vadede bileşik) işletilir; seri yaklaşık değerlerdir. Bankaların kampanyalı oranları genelde ortalamanın üstündedir.</li>
-        <li>TÜFE, TÜİK aylık değişimleridir ve ay içinde eşit dağıtılır.</li>
-        <li>BIST ve TEFAS fonları veri kaynağında yok. Kaldıraçlı işlemler kasası yalnızca kapanan işlemlerin kâr/zararını yansıtır (İşlemler sekmesi).</li>
-      </ul>
-    </details>
   </section>
 
   <!-- ANALİZ -->
@@ -128,10 +113,10 @@
     <div class="box" id="yaklasan"><h3>Yaklaşan önemli olaylar</h3><div id="yaklasan-liste"></div></div>
 
     <p class="ozetcumle" id="a-ozet">—</p>
-    <p class="muted small">Son güncelleme: <span id="a-tarih">—</span>. Yorumlar bilgilendirme amaçlıdır, yatırım tavsiyesi değildir.</p>
+    <p class="muted small">Son güncelleme: <span id="a-tarih">—</span></p>
 
     <nav class="subnav" aria-label="Analiz bölümleri">
-      <a href="#a-takvim">Takvim</a><a href="#a-gelisme">Gelişmeler</a><a href="#a-vade">Vadeler</a><a href="#a-teknik">Teknik</a><a href="#a-arsiv">Veri arşivi</a>
+      <a href="#a-takvim">Takvim</a><a href="#a-gelisme">Gelişmeler</a><a href="#a-vade">Vadeler</a><a href="#a-arsiv">Veri arşivi</a>
     </nav>
 
     <h2 id="a-takvim">Finansal takvim</h2>
@@ -142,7 +127,6 @@
       <button type="button" data-u="AB" aria-pressed="false">Avrupa</button>
     </div>
     <label class="anahtar"><input type="checkbox" id="onemli-filtre"> Sadece en önemliler (●●●)</label>
-    <p class="muted small">Saatler Türkiye saatidir. Bir olaya dokun: beklenti ve iki yönlü etki açılır.</p>
     <div id="takvim"></div>
 
     <h2 id="a-gelisme">Küresel gelişmeler ve senaryolar</h2>
@@ -151,12 +135,6 @@
     <h2 id="a-vade">Kısa, orta ve uzun vade</h2>
     <div id="vadeler"></div>
 
-    <h2 id="a-teknik">Teknik görünüm</h2>
-    <p class="muted small">Uygulamanın fiyat verisinden haftalık olarak hesaplanır. Trend: fiyat 40 haftalık ortalamanın üstünde mi altında mı. RSI 70 üstü aşırı alım, 30 altı aşırı satım bölgesidir.</p>
-    <div class="tablewrap"><table>
-      <thead><tr><th>Varlık</th><th class="num">Son</th><th class="num">4 hf</th><th class="num">Zirveden</th><th class="num">RSI</th><th>Trend</th></tr></thead>
-      <tbody id="t-teknik"></tbody>
-    </table></div>
 
     <h2 id="a-arsiv">Veri arşivi</h2>
     <p class="small muted">Açıklanmış önemli veriler ve kararlar: beklenti, gerçekleşen ve o günkü kapanışa göre piyasa tepkisi. Her Pazar haftalık raporla birlikte güncellenir.</p>
@@ -177,10 +155,6 @@
   <!-- PİYASA -->
   <section class="tab" id="tab-piyasa" data-tab="piyasa" hidden>
     <div class="tv-bant" id="tv-bant"></div>
-    <div class="seg" id="piyasa-mod" role="group" aria-label="Piyasa bölümü">
-      <button type="button" data-m="izleme" aria-pressed="true">İzleme listeleri</button>
-      <button type="button" data-m="yatirimci" aria-pressed="false">Yatırımcılar</button>
-    </div>
     <div id="panel-izleme">
     <div class="seg scroll" id="liste-sec" role="group" aria-label="İzleme listeleri"></div>
     <p class="small muted" id="liste-not" hidden></p>
@@ -191,30 +165,6 @@
     <div class="chips sec" id="sembol-sec"></div>
     <p class="small" id="sembol-neden" hidden></p>
     <div class="tv-kutu tv-grafik" id="tv-grafik"></div>
-    <p class="small muted">Fiyat ve grafikler TradingView'den gelir; bazı borsalar (ör. BIST) gecikmeli veya kısıtlı olabilir.</p>
-    </div>
-
-    <div id="panel-yatirimci" hidden>
-      <p class="small muted">Büyük ABD fonlarının SEC'e verdiği 13F bildirimleri. Çeyrek sonundaki uzun hisse pozisyonlarını gösterir; çeyrek bittikten 45 gün sonra yayınlanır, açığa satış, yurt dışı yatırım ve nakit görünmez. Birebir kopyalamak için değil, büyük yatırımcıların nasıl düşündüğünü görmek için.</p>
-      <div class="note" id="yeni-13f" hidden></div>
-      <div class="box" id="ortak"><h3>Ortak sinyaller</h3><p class="small muted">Son çeyrekte birden fazla yatırımcının aynı hisseyi aldığı ya da sattığı durumlar.</p><div id="ortak-liste"></div></div>
-      <div class="seg scroll" id="yat-sec" role="group" aria-label="Yatırımcı seç"></div>
-      <div class="box" id="yat-kart">
-        <h3 id="y-ad">—</h3>
-        <p class="small muted" id="y-yon">—</p>
-        <p class="small" id="y-tarz">—</p>
-        <div class="cards"><div class="card"><span class="lbl">Portföy (13F)</span><span class="big" id="y-toplam">—</span></div><div class="card"><span class="lbl">Pozisyon</span><span class="big" id="y-poz">—</span></div><div class="card"><span class="lbl">Dönem</span><span class="big" id="y-donem">—</span><span class="sub muted" id="y-dos">—</span></div></div>
-        <p class="small" id="y-uyari" hidden></p>
-      </div>
-      <h2>En büyük 10 pozisyon</h2>
-      <p class="small muted">Hisseye dokun, grafiği aşağıda açılır.</p>
-      <div class="tablewrap"><table><thead><tr><th>Hisse</th><th class="num">Ağırlık</th><th class="num">Değer</th></tr></thead><tbody id="y-ilk10"></tbody></table></div>
-      <h2>Bu çeyrekte ne yaptı?</h2>
-      <div id="y-degisim"></div>
-      <div id="y-opsiyon-kutu" hidden><h2>Opsiyonlar</h2><p class="small muted">PUT düşüş, CALL yükseliş beklentisidir. Değer, opsiyonun dayandığı hisselerin piyasa değeridir.</p><div class="tablewrap"><table><thead><tr><th>Hisse</th><th>Tür</th><th class="num">Değer</th></tr></thead><tbody id="y-opsiyon"></tbody></table></div></div>
-      <h2 id="y-grafik-baslik">Grafik</h2>
-      <div class="tv-kutu tv-grafik" id="tv-grafik2"></div>
-      <p class="small muted">Kaynak: SEC EDGAR. <a id="y-edgar" href="#" target="_blank" rel="noopener">Bildirimi SEC'te aç</a></p>
     </div>
   </section>
 
@@ -225,9 +175,6 @@
       <p class="small"><span id="b-eposta"></span> hesabıyla bulutta. Değişiklikler anında yazılır, uygulamayı her açtığında eşitlenir.</p>
       <div class="row"><button type="button" class="btn" id="b-esitle">Şimdi eşitle</button></div>
       <p class="small muted" id="b-durum" style="margin-top:8px"></p>
-      <h3 class="small muted" style="margin:14px 0 4px">Yedek dosyası</h3>
-      <div class="row"><button type="button" class="btn" id="i-disa">Dışa aktar</button><label class="btn">İçe aktar<input type="file" id="i-ice" accept="application/json,.json" hidden></label></div>
-      <p class="small muted" id="i-ice-durum"></p>
     </details>
 
     <div class="seg" id="islem-mod" role="group" aria-label="İşlem türü"><button type="button" data-m="kaldirac" aria-pressed="true">Kaldıraçlı (kısa vade)</button><button type="button" data-m="portfoy" aria-pressed="false">Portföy (orta/uzun vade)</button></div>
@@ -282,22 +229,6 @@
     <div id="i-cetele"></div>
 
     <details>
-      <summary>Kurallar</summary>
-      <ul class="small">
-        <li><b>Zaman dilimi:</b> sinyaller 1 saatlik mum kapanışında üretilir; bağlam için 4 saatlik ve günlük trend kullanılır. Veri 15 dakikada bir kontrol edilir; 1 saatlik mum kapanınca işlenir, yeni sinyal e-postayla gelir.</li>
-        <li><b>Tek tuşla emir:</b> lot, stop ve hedefi sistem hesaplar. Emir bekleyen emirdir (buy stop / sell stop) ve sinyalden sonraki 4 saat içindeki mumlarda geçerlidir. Basarken fiyat tetiği geçmişse emir verilmez (ileriye bakmak olur).</li>
-        <li><b>T1 · Trend geri çekilme:</b> 4 saatlikte trend (50 EMA 200 EMA'nın trend tarafında, fiyat 200 EMA'nın trend tarafında). 1 saatlikte 1,5 ATR itkiden sonra 20 EMA'ya geri çekilme ve trend yönünde kapanış; ADX ≥ 18. Stop son iki mumun ucunun 0,2 ATR ötesi (en az 1 ATR), hedef 2R, 1R'de stop başa baş, en fazla 48 mum.</li>
-        <li><b>T2 · Sıkışma kırılımı:</b> 1 saatlik Bollinger genişliği son 120 mumun en dar %20'sinde; kapanış 20 mumluk tepe/dibi aştı, 4 saatlik trende ters değil. Stop 1,5 ATR, hedef 2R, başa baş 1R, en fazla 48 mum.</li>
-        <li><b>T3 · Ortalamaya dönüş:</b> 4 saatlikte trend yok ve 1 saatlik ADX &lt; 20; kapanış bandın dışında ve RSI aşırı (&lt; 30 / &gt; 70). Giriş dönüş teyidiyle, hedef orta bant (en az 0,8R), en fazla 12 mum.</li>
-        <li><b>Etiketler (çetele için):</b> fiyat hareketi formasyonu (yutan, pin, iç bar), 4 saatlik ve günlük trend uyumu, seans, ADX bandı, temel eğilim (haftalık temel puan; altın, S&amp;P, Nasdaq, Bitcoin için) ve haber filtresi.</li>
-        <li><b>Haber filtresi:</b> ●●● olayın 2 saat öncesinden 1 saat sonrasına kadar ilgili para birimindeki enstrümanlara emir yok; bu sinyaller çetelede ayrıca izlenir, filtrenin işe yarayıp yaramadığı da ölçülür.</li>
-        <li>Aynı enstrümanda 6 saat içinde ikinci sinyal üretilmez. Bir enstrümanda aynı anda tek emir veya işlem. En fazla 5 açık işlem; aynı para birimine aynı yönde en fazla 2.</li>
-        <li>Risk işlem başı 50 TL; büyüklük en fazla 25.000 TL. Stop, hedef ve süre kapanışları otomatik işlenir; elle kapatma kural dışı sayılır. Haftalık 250 TL zararda hafta sonuna kadar dur; üst üste 4 kayıpta 1 hafta mola. Yüksek risk kovası 7.500 TL'nin altına inerse deney biter.</li>
-        <li><b>Optimizasyon:</b> bir teknik veya etiket en az 30 dolan canlı sinyalden sonra değerlendirilir. Ortalaması eksi kalanlar kapatma/filtre adayıdır; karar haftalık raporda verilir. Geçmiş test yalnız taban çizgisidir, ayar ona göre yapılmaz.</li>
-        <li>Dolum mumunda mum içi sıra bilinmediği için stop veya hedef yalnızca kapanış o seviyenin ötesindeyse sayılır. Altın, S&amp;P ve Nasdaq fiyatları vadeli kontrattan, DAX nakit endeksten gelir (Yahoo Finance).</li>
-      </ul>
-    </details>
-    <details>
       <summary>Taşıma maliyeti varsayımları</summary>
       <div class="tablewrap" style="margin-top:8px"><table><thead><tr><th>Para</th><th class="num">Faiz</th><th>Kaynak</th></tr></thead><tbody id="i-faiz"></tbody></table></div>
       <p class="small muted" id="i-faiz-not" style="margin-top:8px">—</p>
@@ -333,11 +264,9 @@
       <div id="pf-sinyal-uzun" class="vs-liste"></div>
       <p class="small muted" id="pf-sinyal-tarih"></p>
       <p class="small" id="pf-isabet"></p>
-      <div class="note small">Bu sinyaller bir karar destek çerçevesidir, kesin öngörü değildir. Makro, politik ve temel puanlar haber ve veriye dayalı yargıdır; teknik puan geçmiş fiyattan hesaplanır. Önerilen kaydırmalar ±5 puanlık dengeleme bandının içinde kalır; hedef dağılımı tek başına değiştirmez. İsabet oranı birikince sinyallere ne kadar güvenileceğini veri söyleyecek.</div>
 
       <details class="elle">
       <summary>Elle işlem (sistem dışı)</summary>
-      <p class="small muted">Sistem dışı alım-satım. Çetelede ayrı sayılır; gerekçe zorunlu.</p>
       <div class="box is-form">
         <div class="seg" id="pf-tur" role="group" aria-label="Alış veya satış"><button type="button" data-t="al" aria-pressed="true">Al</button><button type="button" data-t="sat" aria-pressed="false">Sat</button></div>
         <label class="alan"><span class="lbl">Varlık</span><select id="pf-varlik"></select></label>
@@ -345,7 +274,6 @@
         <label class="alan"><span class="lbl">Vade</span><select id="pf-vade"><option value="">Seç</option><option value="kisa">Kısa (3 aya kadar)</option><option value="orta">Orta (3–12 ay)</option><option value="uzun">Uzun (1 yıl+)</option></select></label>
         <label class="alan"><span class="lbl">Gerekçe (zorunlu)</span><textarea id="pf-gerekce" rows="2" placeholder="Neden şimdi? Ne olmasını bekliyorsun, ne olursa yanıldığını kabul edeceksin?"></textarea></label>
         <p class="small muted" id="pf-bilgi"></p>
-        <p class="small uyari-metin" id="pf-uyari"></p>
         <div class="row"><button type="button" class="primary" id="pf-kaydet">Kaydet</button></div>
         <p class="small" id="pf-mesaj"></p>
       </div>
@@ -354,23 +282,13 @@
       <h2>İşlem geçmişi</h2>
       <div id="pf-gecmis"></div>
 
-      <details>
-        <summary>Kurallar</summary>
-        <ul class="small">
-          <li>Alımlar nakit rezervden yapılır, satışlar nakit rezerve gider. Fiyat son kapanış (canlı fiyat açıksa son fiyat), giriş maliyetleri uygulanır.</li>
-          <li>Her işlemde vade ve gerekçe zorunlu. Gerekçe, sonradan kararın doğru mu şanslı mı olduğunu ayırmanın tek yolu.</li>
-          <li>Her çeyrek başında (Ocak, Nisan, Temmuz, Ekim) kovalar hedefle karşılaştırılır; 5 puandan fazla sapma varsa dengeleme yapılır. Hedef: düşük risk %45, orta %35, yüksek %15, nakit %5.</li>
-          <li>Portföy değerinin yanında "hiç dokunulmasaydı" değeri tutulur; fark, alım satım kararlarının katkısıdır.</li>
-          <li>Kaldıraçlı işlemler kasası bu bölümden kullanılamaz.</li>
-        </ul>
-      </details>
     </div>
   </section>
 
   <!-- SOHBET -->
   <section class="tab" id="tab-sohbet" data-tab="sohbet" hidden>
     <div class="chat-cta">
-      <p>Sohbet Claude'da duruyor. Yaz ya da mikrofona basıp konuş; mesaj kopyalanır ve Claude açılır, orada yapıştırıp gönder.</p>
+      
       <div class="dikte-kutu">
         <textarea id="soru" rows="4" placeholder="Örn. Bu haftaki sinyallerin çetelesine bakalım"></textarea>
         <button type="button" class="mik" id="mik" aria-label="Dikte: konuşarak yaz" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg></button>
@@ -381,7 +299,6 @@
         <button type="button" class="btn" id="yeni-sohbet">Yeni sohbette aç</button>
       </div>
       <p class="small muted" id="kopya-durum" hidden>Mesaj kopyalandı. Claude'da yapıştırıp gönder.</p>
-      <p class="small muted">Mevcut sohbete metni kendiliğinden yapıştırmak mümkün değil; Claude dışarıdan gelen bir sayfanın o sohbete yazmasına izin vermiyor. "Yeni sohbette aç" ise metni yeni bir sohbetin kutusuna hazır yazılı getirir.</p>
     </div>
   </section>
 </main>
@@ -401,7 +318,6 @@
     <div class="live-row"><span id="canli-durum">Günlük kapanış fiyatları</span><button type="button" class="btn sm" id="canli-yenile" hidden>Şimdi yenile</button></div>
     <details id="canli-ayar">
       <summary>Canlı fiyat anahtarı</summary>
-      <p class="small muted">Ücretsiz bir Twelve Data anahtarı girersen fiyatlar uygulama açıkken 5 dakikada bir yenilenir. Anahtar hesabına bağlı saklanır; bir kez girmen yeter, giriş yaptığın her cihazda otomatik gelir. Ücretsiz plan günde 800 istek tanır, her yenileme 6 istek harcar.</p>
       <div class="row">
         <input id="canli-anahtar" type="password" autocomplete="off" placeholder="API anahtarı" aria-label="Twelve Data API anahtarı">
         <button type="button" class="primary" id="canli-kaydet">Kaydet</button>
@@ -409,20 +325,13 @@
       </div>
     </details>
     <h3>Güvenlik ve cihazlar</h3>
-    <p class="small muted">Uygulama her açılışta ve 2 dakikadan uzun arka planda kaldıktan sonra 6 haneli PIN ister. 5 yanlış denemede oturum kapanır; tekrar şifre ve e-posta koduyla girilir.</p>
     <div class="row"><button type="button" class="btn" id="pin-degistir">PIN'i değiştir</button><button type="button" class="btn" id="pin-kilitle">Şimdi kilitle</button></div>
     <div class="row"><button type="button" class="btn" id="face-ac" hidden>Face ID ile açmayı etkinleştir</button></div>
     <p class="small muted" id="face-durum"></p>
     <label class="row small"><input type="checkbox" id="yatay-ayar"> Yatay çevirince ikinci ekran (fiyatlar, grafik, haber akışı)</label>
-    <p class="small muted">Hesabının açık olduğu cihazlar. Tanımadığın veya artık kullanmadığın bir cihazı kapatırsan o cihaz bir sonraki açılışta giriş ekranına döner ve oradaki yerel kopya silinir.</p>
     <div id="cihazlar" class="cihaz-liste"></div>
     <div class="row"><button type="button" class="btn sm" id="cihaz-yenile">Yenile</button><button type="button" class="btn sm" id="cihaz-digerleri">Bu cihaz dışındakilerin hepsini kapat</button><button type="button" class="btn sm" id="cikis-yap">Bu cihazda çıkış yap</button></div>
     <h3>Veriler</h3>
-    <ul class="small muted ayar-liste">
-      <li>Günlük kapanışlar her sabah 07:17'de otomatik güncellenir.</li>
-      <li>Yatırımcı portföyleri (13F) yeni bildirim çıkınca Yatırımcılar bölümünde uyarı verir.</li>
-      <li>Analiz, takvim ve haftalık rapor her Pazar akşamı otomatik yenilenir; rapor e-postayla da gelir. İşlem defterleri ve raporlar yalnızca giriş yapılmış cihazlarda görünür.</li>
-    </ul>
     <div class="row"><a class="btn" href="https://github.com/alicancatik/demo-portfoy" target="_blank" rel="noopener">GitHub deposu</a><a class="btn" href="https://github.com/alicancatik/demo-portfoy/actions" target="_blank" rel="noopener">Güncelleme geçmişi</a></div>
     <p class="small muted" id="surum">—</p>
   </div>
@@ -438,7 +347,6 @@
 <div class="giris-kapisi" id="giris-kapisi">
   <div class="giris-kutu">
     <h1>Demo Portföy</h1>
-    <p class="small muted">Kişisel alan. Giriş iki adımlı: şifren, sonra e-postana gelen 6 haneli kod.</p>
     <div id="g-giris" hidden>
       <label class="alan"><span class="lbl">E-posta (kullanıcı adı)</span><input id="g-email" type="email" autocomplete="username" inputmode="email"></label>
       <label class="alan"><span class="lbl">Şifre</span><input id="g-sifre" type="password" autocomplete="current-password"></label>
@@ -448,13 +356,7 @@
       <p class="small" id="g-kod-bilgi"></p>
       <label class="alan"><span class="lbl">E-postadaki kod</span><input id="g-kodu" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="______"></label>
       <button type="button" class="primary genis" id="g-dogrula">Giriş yap</button>
-      <p class="small muted">Kod birkaç dakikada gelmezse gereksiz klasörüne bak.</p>
       <p class="small"><button type="button" class="lnk acik" id="g-tekrar">Kod gelmedi, baştan dene</button></p>
-    </div>
-    <div id="g-tamam" hidden>
-      <p class="bekle-ikon">✅</p>
-      <p>Giriş onaylandı. Giriş yapmaya çalıştığın cihaza dönebilirsin; orada uygulama kendiliğinden açılacak.</p>
-      <p class="small muted">Bu sayfayı kapatabilirsin.</p>
     </div>
     <div id="g-pin" hidden>
       <div class="pin-ust">
@@ -481,12 +383,12 @@
 </div>
 
 <div class="tip" id="tip" hidden></div>
-<script src="auth.js?v=48"></script>
-<script src="app.js?v=48"></script>
-<script src="islem.js?v=48"></script>
-<script src="sinyal.js?v=48"></script>
-<script src="bilanco.js?v=48"></script>
-<script src="yatay.js?v=48"></script>
+<script src="auth.js?v=49"></script>
+<script src="app.js?v=49"></script>
+<script src="islem.js?v=49"></script>
+<script src="sinyal.js?v=49"></script>
+<script src="bilanco.js?v=49"></script>
+<script src="yatay.js?v=49"></script>
 <script>(() => { const c = document.querySelector('#yatay-ayar'); if (c && window.yatayAyar) { c.checked = window.yatayAcikMi(); c.onchange = () => window.yatayAyar(c.checked); } })();</script>
 </body>
 </html>

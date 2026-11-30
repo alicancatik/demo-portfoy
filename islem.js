@@ -891,8 +891,6 @@ if (typeof document !== 'undefined') {
     const v = $('#pf-varlik').value, nakit = G.poz.find((x) => x.varlik === 'nakit' && !x.kaldirac), hedefSatir = G.poz.find((x) => x.varlik === v && !x.kaldirac);
     const birim = birimFiyat(v, son, bas), mal = VARLIK_MALIYET[v] || 0;
     $('#pf-bilgi').textContent = `${pfTur === 'al' ? 'Kullanılabilir nakit: ' + tl(nakit.deger) : 'Bu varlıkta: ' + tl(hedefSatir.deger)} · Fiyat ${fmt.tarih(son.tarih)} kapanışı · İşlem maliyeti %${mal.toLocaleString('tr-TR')}` + (v === 'mevduat' && pfTur === 'sat' ? ' · Not: vadesi dolmadan bozulan mevduatta gerçekte faiz kaybı olur, burada hesaba katılmaz.' : '');
-    const vd = $('#pf-vade').value, uy = $('#pf-uyari');
-    uy.textContent = pfTur === 'al' && vd === 'kisa' && OYNAK.includes(v) ? 'Dikkat: kısa vadede lazım olabilecek para için oynak bir varlık seçtin. 3 ay içinde %20–50 düşüş görülebilir.' : pfTur === 'al' && vd === 'uzun' && v === 'mevduat' ? 'Not: mevduat uzun vadede genelde koruma sağlar ama reel büyüme sağlamaz.' : '';
 
     // geçmiş
     const L = window.pdOku().sort((a, b) => (a.tarih < b.tarih ? 1 : a.tarih > b.tarih ? -1 : (a.degisti < b.degisti ? 1 : -1)));
@@ -958,21 +956,6 @@ if (typeof document !== 'undefined') {
     $('#is-kapat').onclick = sheetKapat;
     $('#islem-sheet').addEventListener('click', (e) => { if (e.target.id === 'islem-sheet') sheetKapat(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') sheetKapat(); });
-    $('#i-disa').onclick = async () => {
-      const metin = JSON.stringify(defterOku(), null, 1), ad = `islem-defteri-${trBugun()}.json`;
-      try { const dosya = new File([metin], ad, { type: 'application/json' }); if (navigator.canShare && navigator.canShare({ files: [dosya] })) { await navigator.share({ files: [dosya], title: 'İşlem defteri' }); return; } } catch (e) { if (e.name === 'AbortError') return; }
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([metin], { type: 'application/json' })); a.download = ad; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    };
-    $('#i-ice').onchange = async (e) => {
-      const f = e.target.files[0]; if (!f) return;
-      try {
-        const L = JSON.parse(await f.text()); if (!Array.isArray(L)) throw new Error('liste değil');
-        const mevcut = defterOku(), idler = new Set(mevcut.map((t) => t.id)); let n = 0;
-        for (const t of L) if (t && t.id && t.kod && !idler.has(t.id)) { mevcut.push(t); n++; }
-        defterYaz(mevcut); $('#i-ice-durum').textContent = `${n} işlem eklendi.`; ciz(); esitle();
-      } catch (err) { $('#i-ice-durum').textContent = 'Dosya okunamadı: ' + err.message; }
-      e.target.value = '';
-    };
     ciz();
     const pfBekle = () => (window._D ? portfoyKur().catch(() => {}) : setTimeout(pfBekle, 200)); pfBekle();
     bulutBaslat();

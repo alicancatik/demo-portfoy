@@ -72,7 +72,6 @@
     const alt = E('p', 'small muted', `Varlıklar ${tlK(topV)} · Borçlar ${tlK(topB)}${aylik ? ` · aylık ödeme ${tl(aylik)}` : ''}`); hero.append(alt);
     const onceki = V.reduce((s, x) => { const d = x.veri.degerler || []; return s + (d.length > 1 ? d[d.length - 2].orta * (x.veri.pay_pct ?? 100) / 100 : varlikDeger(x.veri)); }, 0);
     if (onceki !== topV) { const f = topV - onceki, p = E('p', 'small ' + (f >= 0 ? 'good' : 'bad'), `Varlıklar önceki değerlemeye göre ${f >= 0 ? '+' : '−'}${tlK(Math.abs(f))}`); hero.append(p); }
-    hero.append(E('p', 'small muted', 'Gerçek varlık ve borçlar. Demo portföyden ayrıdır; toplama girmez.'));
     kutu.append(hero);
     // ay sonu güncelleme hatırlatması
     const g = +bugun().slice(8, 10), eski = V.filter((x) => ['otomobil', 'motosiklet'].includes(x.veri.tur_alt) && (!x.veri.km_tarih || (Date.now() - Date.parse(x.veri.km_tarih)) / 864e5 > 20));
@@ -120,7 +119,6 @@
       kutu.append(E('p', 'small', pahalilar.length
         ? `Net mevduat yıllık ~${pct(mev, 0)} getiriyor. ${pahalilar.map((y) => y.x.veri.ad).join(', ')} bundan pahalı: bu borca yapılan her ek ödeme, aynı parayı mevduatta tutmaktan daha kârlı. Önce en üsttekini kapat (çığ yöntemi).`
         : `Borçların yıllık maliyeti net mevduat getirisinin (~${pct(mev, 0)}) altında; erken kapatmak yerine taksitle devam etmek daha avantajlı olabilir.`));
-      kutu.append(E('p', 'small muted', 'Yıllık maliyet, aylık faize KKDF ve BSMV (%15 + %15) eklenerek bileşik hesaplanır; konut kredisi bu vergilerden muaftır. Kalan kredi borcu, kalan taksitlerin bugünkü değeridir (yaklaşık erken kapama tutarı).'));
     }
   }
 
@@ -212,7 +210,6 @@
       alan(ic, 'not', 'Not', b.not);
     };
     tur.onchange = kur; kur();
-    f.append(E('p', 'small muted', 'Kart numarası, IBAN veya hesap numarası girme; gerek yok.'));
     formSon(f, async () => {
       const yeni = { tur_alt: tur.value };
       for (const i of ic.querySelectorAll('[name]')) { const d = deger(ic, i.name); if (d !== null && d !== '' && d !== undefined) yeni[i.name] = d; }

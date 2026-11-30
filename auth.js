@@ -14,7 +14,7 @@
     const app = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
     return `${os} · ${app ? 'ana ekran uygulaması' : tar}`;
   }
-  const kutuGoster = (ad) => { ['#g-giris', '#g-kod', '#g-tamam', '#g-pin'].forEach((s) => { $g(s).hidden = s !== '#g-' + ad; }); $g('#giris-kapisi').classList.toggle('pin-modu', ad === 'pin'); mesaj(''); };
+  const kutuGoster = (ad) => { ['#g-giris', '#g-kod', '#g-pin'].forEach((s) => { $g(s).hidden = s !== '#g-' + ad; }); $g('#giris-kapisi').classList.toggle('pin-modu', ad === 'pin'); mesaj(''); };
   const mesaj = (m, kotu) => { const n = $g(pinAcik ? '#pin-mesaj' : '#g-mesaj'); if (pinAcik) $g('#g-mesaj').textContent = ''; n.textContent = m; n.classList.toggle('bad', !!kotu); };
   const mesajCevir = (e) => {
     const m = e?.message || String(e);
@@ -166,37 +166,18 @@
 
   async function onayliMi() { const { data, error } = await sb.rpc('iki_adim'); return !error && data === true; }
 
-  const ONAY_ANAHTAR = 'bekleyen_onay';
-  let yoklama = null;
   async function baslat() {
     kilitle();
     try { await window.SBhazir; } catch (e) { mesaj(e.message, true); return; }
-    const url = new URL(location.href), istek = url.searchParams.get('onay');
     const { data } = await sb.auth.getSession();
     const s = data.session;
-    // E-postadaki onay bağlantısıyla gelindi
-    if (istek) {
-      history.replaceState(null, '', location.pathname + location.hash);
-      if (!s) { kutuGoster('giris'); return mesaj('Onay bağlantısı açılamadı veya süresi doldu; şifreyle baştan gir.', true); }
-      const ayni = localStorage.getItem(ONAY_ANAHTAR) === istek;
-      const r = await sb.rpc('onay_ver', { istek, bu_oturum: ayni });
-      localStorage.removeItem(ONAY_ANAHTAR);
-      if (r.error) { await sb.auth.signOut({ scope: 'local' }); kutuGoster('giris'); return mesaj(/süresi doldu|bulunamadı/.test(r.error.message) ? 'Onay bağlantısının süresi dolmuş; şifreyle baştan gir.' : mesajCevir(r.error), true); }
-      if (ayni) return ac((await sb.auth.getSession()).data.session);
-      await sb.auth.signOut({ scope: 'local' });
-      kutuGoster('tamam'); return;
-    }
     if (s) {
-      if (await onayliMi()) return ac(s);
-      const bek = localStorage.getItem(ONAY_ANAHTAR);
-      if (bek && JSON.stringify(s.user?.amr || []).includes('password')) { kutuGoster('kod'); $g('#g-kod-bilgi').textContent = 'Onay bekleniyor. E-postadaki bağlantıya bas.'; return bekle(s); }
+      const { data: onay, error } = await sb.rpc('iki_adim');
+      if (!error && onay === true) return ac(s);
+      if (error && (!navigator.onLine || /fetch|network|load failed/i.test(error.message || ''))) return ac(s); // çevrimdışı: yerel kopyayla aç, veri yine RLS arkasında
       await sb.auth.signOut({ scope: 'local' });
     }
     kutuGoster('giris');
-  }
-  function bekle(session) {
-    clearInterval(yoklama);
-    yoklama = setInterval(async () => { if (await onayliMi()) { clearInterval(yoklama); localStorage.removeItem(ONAY_ANAHTAR); ac(session); } }, 3000);
   }
 
   // 1. adım şifre; 2. adım e-postaya gelen 6 haneli kod
