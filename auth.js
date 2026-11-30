@@ -3,7 +3,7 @@
 // yalnızca iki adımı tamamlanmış oturumlara açılır; kural veritabanında (RLS) uygulanır.
 (() => {
   const SB_URL = 'https://kwnbqivkkdnsbgxnwylv.supabase.co', SB_KEY = 'sb_publishable_udSb1h21vAED71clTUG_Lw_RfnhKqeB';
-  const KISISEL = ['kaldirac_defter_v1', 'portfoy_defter_v1', 'td_key', 'td_son', 'bulut_kuyruk', 'uygulama_pin', 'pin_hata'];
+  const KISISEL = ['kaldirac_defter_v1', 'portfoy_defter_v1', 'td_key', 'td_son', 'bulut_kuyruk', 'uygulama_pin', 'pin_hata', 'faceid'];
   const $g = (s) => document.querySelector(s);
   let sb = null;
 
@@ -46,6 +46,7 @@
   function pinBaslik() {
     $g('#pin-baslik').textContent = { gir: "PIN'ini gir", yeni: "Yeni 6 haneli PIN belirle", tekrar: "PIN'i tekrar gir", eski: "Mevcut PIN'ini gir" }[pinMod];
     $g('#pin-unuttum').hidden = pinMod === 'yeni' || pinMod === 'tekrar';
+    $g('#pin-face').hidden = !(pinMod === 'gir' && faceKayit());
   }
   function pinIste(mod) {
     pinMod = mod || (pinKayit() ? 'gir' : 'yeni'); pinGirdi = ''; pinIlk = ''; pinAcik = true;
@@ -87,6 +88,53 @@
   const ayarKapat = () => { if (typeof window.ayarAc === 'function') window.ayarAc(false); else { const a = document.querySelector('#ayarlar'); if (a) a.hidden = true; document.body.style.overflow = ''; } };
   document.querySelector('#pin-degistir')?.addEventListener('click', () => { ayarKapat(); pinIste(pinKayit() ? 'eski' : 'yeni'); });
   document.querySelector('#pin-kilitle')?.addEventListener('click', () => { ayarKapat(); pinIste('gir'); });
+  // ---------- Face ID / Touch ID (WebAuthn, cihazın biyometrisi). İmza uygulama içinde açık anahtarla doğrulanır. ----------
+  const FACE = 'faceid';
+  const b64u = (u8) => b64(u8).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const b64uc = (s) => b64c(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4));
+  const faceKayit = () => { try { return JSON.parse(localStorage.getItem(FACE) || 'null'); } catch (e) { return null; } };
+  const faceVar = async () => { try { return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch (e) { return false; } };
+  function derHam(der) { // ECDSA imzası: DER → r||s (64 bayt)
+    let i = 2; const parca = () => { i++; let n = der[i++]; let v = der.slice(i, i + n); i += n; while (v.length > 32 && v[0] === 0) v = v.slice(1); const o = new Uint8Array(32); o.set(v, 32 - v.length); return o; };
+    if (der[1] & 0x80) i += der[1] & 0x7f; const r = parca(), s2 = parca(); const out = new Uint8Array(64); out.set(r); out.set(s2, 32); return out;
+  }
+  async function faceKur() {
+    const ch = crypto.getRandomValues(new Uint8Array(32));
+    const c = await navigator.credentials.create({ publicKey: { rp: { name: 'Demo Portföy', id: location.hostname }, user: { id: crypto.getRandomValues(new Uint8Array(16)), name: window.OTURUM?.user?.email || 'demo', displayName: 'Demo Portföy' }, challenge: ch, pubKeyCredParams: [{ type: 'public-key', alg: -7 }], authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' }, attestation: 'none', timeout: 60000 } });
+    const pub = c.response.getPublicKey ? c.response.getPublicKey() : null;
+    if (!pub || (c.response.getPublicKeyAlgorithm && c.response.getPublicKeyAlgorithm() !== -7)) throw new Error('Bu cihaz desteklenmiyor');
+    localStorage.setItem(FACE, JSON.stringify({ id: b64u(new Uint8Array(c.rawId)), pub: b64(new Uint8Array(pub)) }));
+  }
+  async function faceDogrula() {
+    const k = faceKayit(); if (!k) return false;
+    const ch = crypto.getRandomValues(new Uint8Array(32));
+    const a = await navigator.credentials.get({ publicKey: { challenge: ch, rpId: location.hostname, allowCredentials: [{ type: 'public-key', id: b64uc(k.id), transports: ['internal'] }], userVerification: 'required', timeout: 60000 } });
+    const r = a.response, cd = JSON.parse(new TextDecoder().decode(r.clientDataJSON)), ad = new Uint8Array(r.authenticatorData);
+    if (cd.type !== 'webauthn.get' || cd.challenge !== b64u(ch) || cd.origin !== location.origin) return false;
+    const rpHash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(location.hostname)));
+    if (rpHash.some((x, i) => x !== ad[i]) || !(ad[32] & 0x04)) return false; // alan adı ve biyometrik doğrulama bayrağı
+    const ozet = new Uint8Array(await crypto.subtle.digest('SHA-256', r.clientDataJSON)), veri = new Uint8Array(ad.length + 32); veri.set(ad); veri.set(ozet, ad.length);
+    const key = await crypto.subtle.importKey('spki', b64c(k.pub), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    return crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, derHam(new Uint8Array(r.signature)), veri);
+  }
+  $g('#pin-face').onclick = async () => {
+    try { if (await faceDogrula()) { localStorage.removeItem(PIN_HATA); pinAcik = false; mesaj(''); goster(); } else mesaj('Face ID doğrulanamadı; PIN ile gir.', true); }
+    catch (e) { mesaj(e.name === 'NotAllowedError' ? 'Face ID iptal edildi ya da tanınmadı; PIN ile gir.' : 'Face ID kullanılamadı (' + (e.message || e.name) + '); PIN ile gir.', true); }
+  };
+  async function faceAyar() {
+    const b = document.querySelector('#face-ac'), d = document.querySelector('#face-durum'); if (!b) return;
+    if (!(await faceVar())) { b.hidden = true; d.textContent = 'Bu cihazda Face ID / Touch ID kullanılamıyor.'; return; }
+    b.hidden = false; const var_ = !!faceKayit();
+    b.textContent = var_ ? "Face ID'yi kapat" : 'Face ID ile açmayı etkinleştir';
+    d.textContent = var_ ? 'Kilit ekranında "Face ID ile aç" düğmesi çıkar; PIN her zaman yedek olarak çalışır.' : '';
+  }
+  document.querySelector('#face-ac')?.addEventListener('click', async () => {
+    const d = document.querySelector('#face-durum');
+    if (faceKayit()) { localStorage.removeItem(FACE); faceAyar(); return; }
+    try { await faceKur(); await faceAyar(); d.textContent = 'Face ID etkin. Bir dahaki kilitte "Face ID ile aç"a bas.'; }
+    catch (e) { d.textContent = e.name === 'NotAllowedError' ? 'İptal edildi.' : 'Etkinleştirilemedi: ' + (e.message || e.name); }
+  });
+  window.faceAyar = faceAyar;
   // Arka planda 2 dakikadan uzun kalınca tekrar kilitle
   document.addEventListener('visibilitychange', () => {
     if (!window.OTURUM) return;

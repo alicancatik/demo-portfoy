@@ -1017,9 +1017,9 @@ async function yukle() {
 document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => git(b.dataset.go)));
 
 // ---------- Başlık: ayarlar, yenile, ana ekran ipucu ----------
-const SURUM = 'v37';
+const SURUM = 'v38';
 window.ayarAc = ayarAc;
-function ayarAc(ac) { $('#ayarlar').hidden = !ac; document.body.style.overflow = ac ? 'hidden' : ''; if (ac && window.cihazlariCiz) window.cihazlariCiz(); }
+function ayarAc(ac) { $('#ayarlar').hidden = !ac; document.body.style.overflow = ac ? 'hidden' : ''; if (ac && window.cihazlariCiz) window.cihazlariCiz(); if (ac && window.faceAyar) window.faceAyar(); }
 $('#ayar-btn').onclick = () => ayarAc(true);
 $('#durum-pil').onclick = () => ayarAc(true);
 $('#ayar-kapat').onclick = () => ayarAc(false);
