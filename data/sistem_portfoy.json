@@ -51,5 +51,25 @@
   "giris_temel": 0.25,
   "cikis_temel": -0.25,
   "cikis_mum": 3
+ },
+ "firsat": {
+  "aciklama": "Nakit rezervle fırsat alımı: temeli güçlü varlık sert düşüp aşırı satılınca ve dönüş teyidi gelince alınır. Trend sisteminin tersidir; ayrı izlenir.",
+  "varliklar": [
+   "gold",
+   "spy",
+   "qqq",
+   "btc",
+   "eth",
+   "bist"
+  ],
+  "tutar_tl": 2500,
+  "max_acik": 2,
+  "temel_min": 0.5,
+  "dusus_pct": 15,
+  "dusus_pct_kripto": 25,
+  "rsi_max": 30,
+  "rsi_gun": 5,
+  "stop_pct": 10,
+  "temel_cikis": 0
  }
 }

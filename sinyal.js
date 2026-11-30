@@ -223,6 +223,31 @@ const SN = (() => {
     return out;
   }
 
-  return { SAAT, DORT, GUN, iso, topla, gosterge, asof, trend, formasyon, seans, tara1s, emir, sonucBul, haberVar, cetele, mevduatEndeksi, goreli, temelSkor, portfoyDurum, ETIKET_AD };
+  // ---------- Fırsat alımı (nakit rezerv) ----------
+  // Temeli güçlü varlık son 3 ayın tepesinden sert düştü, son günlerde aşırı satıldı ve dönüş teyidi geldi.
+  // Ölçüm varlığın kendi fiyatında (dolar bazlı varlıklarda dolar, BIST'te TL), günlük kapanışla.
+  function firsatDurum(varlik, B, simdi, VS, F, kripto) {
+    const Bd = topla(B, GUN, simdi), X = gosterge(Bd), i = X.L - 1; if (i < 60) return null;
+    let tepe = -Infinity; for (let j = i; j >= 0 && X.t[j] >= X.t[i] - 92 * GUN; j--) if (X.h[j] > tepe) tepe = X.h[j];
+    const dusus = (1 - X.c[i] / tepe) * 100, esik = kripto ? F.dusus_pct_kripto : F.dusus_pct, temel = temelSkor(VS, varlik, 'uzun');
+    let minRsi = Infinity; for (let j = i - F.rsi_gun + 1; j <= i; j++) if (X.r[j] !== null && X.r[j] < minRsi) minRsi = X.r[j];
+    const teyit = X.c[i] > X.h[i - 1];
+    const k = { temel: temel !== null && temel >= F.temel_min, dusus: dusus >= esik, asiri: minRsi < F.rsi_max, teyit };
+    const al = k.temel && k.dusus && k.asiri && k.teyit;
+    const tr = (v, d = 1) => Number(v).toLocaleString('tr-TR', { maximumFractionDigits: d });
+    const neden = `3 aylık tepeden %${tr(dusus)} aşağıda (eşik %${esik})${k.dusus ? ' ✓' : ''}; son ${F.rsi_gun} günde en düşük RSI ${minRsi === Infinity ? '—' : Math.round(minRsi)} (eşik ${F.rsi_max})${k.asiri ? ' ✓' : ''}; ${teyit ? 'kapanış dünkü tepenin üstünde, dönüş teyidi var ✓' : 'dönüş teyidi yok'}; uzun vade temel puan ${temel === null ? 'yok' : (temel > 0 ? '+' : '') + tr(temel, 2)} (en az +${tr(F.temel_min, 2)})${k.temel ? ' ✓' : ''}.`;
+    return { al, kosul: k, son: X.c[i], sma50: X.g50[i], rsi: X.r[i], min_rsi: minRsi === Infinity ? null : minRsi, dusus: +dusus.toFixed(1), tepe, temel, son_mum: iso(X.t[i]), neden };
+  }
+  // Açık fırsat pozisyonu için çıkış: stop, 50 günlük ortalamaya dönüş (kâr al), temel bozulması, trend sistemine devir.
+  function firsatCikis(giris, f, trendAl, F) {
+    if (!f) return null;
+    if (f.son <= giris * (1 - F.stop_pct / 100)) return { tur: 'sat', sebep: `stop: girişten %${F.stop_pct} aşağıda` };
+    if (f.temel !== null && f.temel <= F.temel_cikis) return { tur: 'sat', sebep: 'temel puan bozuldu' };
+    if (trendAl) return { tur: 'devir', sebep: 'trend sistemi de alım koşulunda: pozisyon trend takibine devredilir' };
+    if (f.sma50 !== null && f.son >= f.sma50) return { tur: 'sat', sebep: 'fiyat 50 günlük ortalamaya döndü: kâr al' };
+    return null;
+  }
+
+  return { SAAT, DORT, GUN, iso, firsatDurum, firsatCikis, topla, gosterge, asof, trend, formasyon, seans, tara1s, emir, sonucBul, haberVar, cetele, mevduatEndeksi, goreli, temelSkor, portfoyDurum, ETIKET_AD };
 })();
 if (typeof module !== 'undefined') module.exports = SN;

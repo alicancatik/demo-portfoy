@@ -44,8 +44,11 @@ D = lambda s: dt.date.fromisoformat(s)
 
 MALIYET = {"mevduat": 0, "gold": 1, "usd": 0.2, "spy": 0.25, "qqq": 0.25, "btc": 0.5, "eth": 0.5, "bist": 0.2, "nakit": 0}
 
+NAKIT_C = float(next((x["deger"] for x in json.load(open(os.path.join(os.path.dirname(__file__), "..", "data", "parametreler.json"), encoding="utf-8")) if x["ad"] == "nakit_getiri_carpani"), 0.9))
+nakit_b = lambda t: mev_buyume(bas["tarih"], t) ** NAKIT_C  # nakit rezerv: para piyasası fonu (mevduat getirisinin %90'ı)
+
 def birim(v, r):
-    return 1.0 if v == "nakit" else mev_buyume(bas["tarih"], r["tarih"]) if v == "mevduat" else tl(v, r)
+    return nakit_b(r["tarih"]) if v == "nakit" else mev_buyume(bas["tarih"], r["tarih"]) if v == "mevduat" else tl(v, r)
 
 def kasa_kz(r, defter=True):
     if not defter: return 0.0
@@ -62,13 +65,14 @@ def deger(r, defter=True):
         for e in sorted((e for e in PD if not e.get("silindi") and e["tarih"] <= r["tarih"]), key=lambda e: e["tarih"]):
             a, n = satir(e["varlik"]), satir("nakit")
             if not a or not n: continue
+            nb = nakit_b(e.get("fiyat_tarihi") or e["tarih"])
             if e["tur"] == "al":
-                n["adet"] -= e["tutar_tl"]; a["adet"] += (e["tutar_tl"] - e["maliyet_tl"]) / e["birim"]; a["yatirilan"] += e["tutar_tl"]; n["yatirilan"] -= e["tutar_tl"]
+                n["adet"] -= e["tutar_tl"] / nb; a["adet"] += (e["tutar_tl"] - e["maliyet_tl"]) / e["birim"]; a["yatirilan"] += e["tutar_tl"]; n["yatirilan"] -= e["tutar_tl"]
             else:
                 once = a["adet"]; a["adet"] = max(0, a["adet"] - e["tutar_tl"] / e["birim"]); a["yatirilan"] *= (a["adet"] / once) if once else 0
-                n["adet"] += e["tutar_tl"] - e["maliyet_tl"]; n["yatirilan"] += e["tutar_tl"] - e["maliyet_tl"]
+                n["adet"] += (e["tutar_tl"] - e["maliyet_tl"]) / nb; n["yatirilan"] += e["tutar_tl"] - e["maliyet_tl"]
     for y in out:
-        y["deger"] = y["adet"] * birim(y["varlik"], r) + (kasa_kz(r, defter) if y.get("kaldirac") else 0)
+        y["deger"] = (y["adet"] if y.get("kaldirac") else y["adet"] * birim(y["varlik"], r)) + (kasa_kz(r, defter) if y.get("kaldirac") else 0)
     return out
 
 son = fiyat[-1]
@@ -123,7 +127,9 @@ try:
               "cetele_test_strateji": ((k.get("cetele", {}).get("test") or {}).get("etiketler") or {}).get("strateji"),
               "son_14_gun_sinyal": len(k.get("sinyaller", [])), "piyasa": {kod: v.get("durum") for kod, v in k.get("enstrumanlar", {}).items()},
               "portfoy_sistem": {v: {u: {kk: d[u].get(kk) for kk in ("teknik", "temel", "al", "sat")} for u in ("orta", "uzun") if u in d} for v, d in S.get("portfoy", {}).get("varliklar", {}).items()},
-              "portfoy_cetele": {kk: vv for kk, vv in (S.get("portfoy", {}).get("cetele") or {}).items() if kk != "kapanan"}}
+              "portfoy_cetele": {kk: vv for kk, vv in (S.get("portfoy", {}).get("cetele") or {}).items() if kk != "kapanan"},
+              "firsat_durum": {v: {kk: (d.get("firsat") or {}).get(kk) for kk in ("al", "dusus", "min_rsi", "temel")} for v, d in S.get("portfoy", {}).get("varliklar", {}).items() if d.get("firsat")},
+              "firsat_cetele": S.get("portfoy", {}).get("firsat_cetele")}
 except Exception as e:
     tarama = {"hata": str(e)}
 

@@ -37,7 +37,10 @@ const pdOku = () => { try { return JSON.parse(localStorage.getItem(PD_ANAHTAR) |
 const pdYaz = (L) => { try { localStorage.setItem(PD_ANAHTAR, JSON.stringify(L)); } catch (e) { /* yok */ } };
 if (typeof window !== 'undefined') { window.pdOku = pdOku; window.pdYaz = pdYaz; }
 const VARLIK_MALIYET = { mevduat: 0, gold: 1, usd: 0.2, spy: 0.25, qqq: 0.25, btc: 0.5, eth: 0.5, bist: 0.2, nakit: 0 };
-const birimFiyat = (v, r, basTarih) => (v === 'nakit' ? 1 : v === 'mevduat' ? mevduatBuyume(basTarih, r.tarih) : fiyatTL(v, r));
+// Nakit rezerv para piyasası fonu gibi: net mevduat getirisinin NAKIT_CARPAN katı (parametreler.json).
+let NAKIT_CARPAN = 0.9;
+const nakitBuyume = (a, b) => Math.pow(mevduatBuyume(a, b), NAKIT_CARPAN);
+const birimFiyat = (v, r, basTarih) => (v === 'nakit' ? nakitBuyume(basTarih, r.tarih) : v === 'mevduat' ? mevduatBuyume(basTarih, r.tarih) : fiyatTL(v, r));
 
 function guncel(D, ayar = {}) {
   const p = D.param; const rows = D.fiyat;
@@ -50,11 +53,12 @@ function guncel(D, ayar = {}) {
   const defter = ayar.defterYok || typeof localStorage === 'undefined' ? [] : pdOku().sort((x, y) => (x.tarih < y.tarih ? -1 : 1));
   for (const e of defter) {
     const r = satir(e.varlik), n = satir('nakit'); if (!r || !n) continue;
-    if (e.tur === 'al') { n.adet -= e.tutar_tl; n.yatirilan -= e.tutar_tl; r.adet += (e.tutar_tl - e.maliyet_tl) / e.birim; r.yatirilan += e.tutar_tl; }
-    else { const once = r.adet; r.adet = Math.max(0, r.adet - e.tutar_tl / e.birim); r.yatirilan *= once > 0 ? r.adet / once : 0; n.adet += e.tutar_tl - e.maliyet_tl; n.yatirilan += e.tutar_tl - e.maliyet_tl; }
+    const nb = nakitBuyume(bas.tarih, e.fiyat_tarihi || e.tarih); // nakit, işlem günündeki fon payı fiyatıyla
+    if (e.tur === 'al') { n.adet -= e.tutar_tl / nb; n.yatirilan -= e.tutar_tl; r.adet += (e.tutar_tl - e.maliyet_tl) / e.birim; r.yatirilan += e.tutar_tl; }
+    else { const once = r.adet; r.adet = Math.max(0, r.adet - e.tutar_tl / e.birim); r.yatirilan *= once > 0 ? r.adet / once : 0; n.adet += (e.tutar_tl - e.maliyet_tl) / nb; n.yatirilan += e.tutar_tl - e.maliyet_tl; }
   }
   const out = poz.map((x) => {
-    let d = x.adet * birimFiyat(x.varlik, son, bas.tarih);
+    let d = x.adet * (x.kaldirac ? 1 : birimFiyat(x.varlik, son, bas.tarih)); // kaldıraçlı kasa faiz almaz
     if (x.kaldirac && typeof window !== 'undefined' && window.kasaKZ) d += window.kasaKZ();
     d = Math.round(d); const y = Math.max(1, x.yatirilan);
     return { ...x, deger: d, kar: d - x.yatirilan, kar_pct: x.yatirilan > 0 ? r1((d / y - 1) * 100) : 0 };
@@ -95,12 +99,12 @@ function backtest(D, ay) {
   const seri = rows.filter((r) => r.tarih >= basIso); const b = seri[0];
   const endeks = tufeEndeks(D.tufe); const [i0] = endeks(b.tarih);
   const anahtar = { 'Düşük risk': 'dusuk', 'Orta risk': 'orta', 'Yüksek risk': 'yuksek', 'Nakit rezerv': 'rezerv' };
-  const birim = D.poz.map((x) => ({ k: anahtar[x.kova], v: x.varlik, tutar: x.tutar_tl,
+  const birim = D.poz.map((x) => ({ k: anahtar[x.kova], v: x.varlik, kd: !!x.kaldirac, tutar: x.tutar_tl,
     adet: ['nakit', 'mevduat'].includes(x.varlik) ? null : x.tutar_tl * (1 - x.giris_maliyeti_pct / 100) / fiyatTL(x.varlik, b) }));
   const out = seri.map((r) => {
     const gun = gunFarki(b.tarih, r.tarih);
     const o = { tarih: r.tarih, dusuk: 0, orta: 0, yuksek: 0, rezerv: 0 };
-    for (const x of birim) o[x.k] += x.v === 'nakit' ? x.tutar : x.v === 'mevduat' ? x.tutar * mevduatBuyume(b.tarih, r.tarih) : x.adet * fiyatTL(x.v, r);
+    for (const x of birim) o[x.k] += x.v === 'nakit' ? x.tutar * (x.kd ? 1 : nakitBuyume(b.tarih, r.tarih)) : x.v === 'mevduat' ? x.tutar * mevduatBuyume(b.tarih, r.tarih) : x.adet * fiyatTL(x.v, r);
     o.portfoy = o.dusuk + o.orta + o.yuksek + o.rezerv;
     const [ii, tahmin] = endeks(r.tarih);
     o.tufe = 100000 * ii / i0; o.tahmin = tahmin;
@@ -605,7 +609,7 @@ document.querySelectorAll('#piyasa-mod button').forEach((b) => b.addEventListene
 const SIM_VARLIK = [
   { k: 'mevduat', ad: 'TL mevduat', maliyet: 0 }, { k: 'gold', ad: 'Altın', maliyet: 1 }, { k: 'usd', ad: 'Dolar', maliyet: 0.2 },
   { k: 'spy', ad: 'S&P 500 (SPY)', maliyet: 0.25 }, { k: 'qqq', ad: 'Nasdaq 100 (QQQ)', maliyet: 0.25 },
-  { k: 'btc', ad: 'Bitcoin', maliyet: 0.5 }, { k: 'eth', ad: 'Ethereum', maliyet: 0.5 }, { k: 'nakit', ad: 'Nakit (faizsiz)', maliyet: 0 },
+  { k: 'btc', ad: 'Bitcoin', maliyet: 0.5 }, { k: 'eth', ad: 'Ethereum', maliyet: 0.5 }, { k: 'nakit', ad: 'Nakit (para piyasası fonu)', maliyet: 0 },
 ];
 const SIM_SABLON = {
   'Mevcut': { mevduat: 20, gold: 15, usd: 10, spy: 25, qqq: 10, btc: 6, eth: 4, nakit: 10 },
@@ -614,7 +618,7 @@ const SIM_SABLON = {
   'Agresif': { mevduat: 10, gold: 10, usd: 0, spy: 35, qqq: 25, btc: 12, eth: 5, nakit: 3 },
   'Tamamı mevduat': { mevduat: 100, gold: 0, usd: 0, spy: 0, qqq: 0, btc: 0, eth: 0, nakit: 0 },
 };
-const simFiyat = (k, r, b) => (k === 'nakit' ? 1 : k === 'mevduat' ? mevduatBuyume(b.tarih, r.tarih) : fiyatTL(k, r));
+const simFiyat = (k, r, b) => (k === 'nakit' ? nakitBuyume(b.tarih, r.tarih) : k === 'mevduat' ? mevduatBuyume(b.tarih, r.tarih) : fiyatTL(k, r));
 function simule(D, w, ay, denge) {
   const rows = D.fiyat; const s0 = new Date(rows[rows.length - 1].tarih + 'T00:00:00Z'); s0.setUTCMonth(s0.getUTCMonth() - ay);
   const seri = rows.filter((r) => r.tarih >= s0.toISOString().slice(0, 10)); const b = seri[0];
@@ -799,6 +803,7 @@ async function gunlukCiz() {
   // Ana portföy sistemi
   const V = S?.portfoy?.varliklar || {}, al_ = [], sat_ = [];
   for (const [v, d] of Object.entries(V)) for (const u of ['orta', 'uzun']) { if (d[u]?.al) al_.push(`${d.ad} (${u === 'orta' ? 'orta' : 'uzun'} vade)`); }
+  for (const [v, d] of Object.entries(V)) if (d.firsat?.al) al_.push(`${d.ad} (fırsat alımı, nakit rezerv)`);
   const pTxt = al_.length ? `Ana portföyde alım koşulu oluşan varlık: ${al_.join(', ')}. Öneriyi İşlemler → Portföy'den tek tuşla uygulayabilirsin.` : 'Ana portföyde yeni sistem önerisi yok; mevduat şu an trendleri geride bırakıyor.';
   mesaj.push(pTxt); ses.push(pTxt.replace('İşlemler → Portföy\'den', 'İşlemler sekmesinden'));
   // Piyasa: son 24 saatte en çok hareket edenler
@@ -991,7 +996,7 @@ function git(ad) {
 async function yukle() {
   const get = (f) => fetch('data/' + f, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });
   const [fiyat, tufe, poz, par, analiz, sohbet, mevf] = await Promise.all(['fiyatlar.json', 'tufe.json', 'pozisyonlar.json', 'parametreler.json', 'analiz.json', 'sohbet.json', 'mevduat_faiz.json'].map((f) => (f === 'mevduat_faiz.json' ? get(f).catch(() => null) : get(f))));
-  const param = Object.fromEntries(par.map((r) => [r.ad, r.deger]));
+  const param = Object.fromEntries(par.map((r) => [r.ad, r.deger])); if (param.nakit_getiri_carpani) NAKIT_CARPAN = +param.nakit_getiri_carpani;
   mevKur(mevf, param.mevduat_net_yillik);
   const base = fiyat.sort((a, b) => (a.tarih < b.tarih ? -1 : 1));
   // BIST 100 sonradan eklendi: eksik günleri bir önceki (yoksa ilk bilinen) değerle doldur
@@ -1012,7 +1017,7 @@ async function yukle() {
 document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => git(b.dataset.go)));
 
 // ---------- Başlık: ayarlar, yenile, ana ekran ipucu ----------
-const SURUM = 'v35';
+const SURUM = 'v36';
 function ayarAc(ac) { $('#ayarlar').hidden = !ac; document.body.style.overflow = ac ? 'hidden' : ''; if (ac && window.cihazlariCiz) window.cihazlariCiz(); }
 $('#ayar-btn').onclick = () => ayarAc(true);
 $('#durum-pil').onclick = () => ayarAc(true);

@@ -754,11 +754,26 @@ if (typeof document !== 'undefined') {
     const L = window.pdOku(), kapanan = new Set(L.filter((e) => e.sistem?.kapatir).map((e) => e.sistem.kapatir));
     return L.filter((e) => e.sistem?.poz && e.tur === 'al' && !kapanan.has(e.id));
   }
+  function firsatPozlar() {
+    const L = window.pdOku(), kapanan = new Set(L.filter((e) => e.sistem?.kapatir).map((e) => e.sistem.kapatir));
+    return L.filter((e) => e.sistem?.firsat && e.tur === 'al' && !kapanan.has(e.id));
+  }
   function sistemUygula(o, msg) {
     const D = window._D, G = guncel(D), son = D.fiyat[D.fiyat.length - 1], bugun = trBugun(); let n = 0;
     const kayit = (tur, varlik, tutar, ek) => { const satir = G.poz.find((x) => x.varlik === varlik && !x.kaldirac); return { id: 'p' + Date.now().toString(36) + (n++), tarih: bugun, fiyat_tarihi: son.tarih, tur, varlik, ad: satir.ad, tutar_tl: tutar, birim: birimFiyat(varlik, son, G.bas), maliyet_tl: tutar * (VARLIK_MALIYET[varlik] || 0) / 100, vade: o.u, gerekce: `Sistem (${UFUK[o.u].toLowerCase()}, ${o.tur === 'al' ? 'giriş' : 'çıkış'}): ${o.d.neden}`, degisti: simdi(), sistem: ek }; };
     const yeni = [];
-    if (o.tur === 'al') {
+    if (o.tur === 'firsat_al') {
+      const nakit = G.poz.find((x) => x.varlik === 'nakit' && !x.kaldirac).deger, tutar = Math.min(P.firsat.tutar_tl, Math.floor(nakit));
+      if (tutar < 100) { msg.className = 'small bad'; msg.textContent = 'Nakit rezervde para kalmadı.'; return; }
+      const k = kayit('al', o.v, tutar, { firsat: true, giris_ref: o.f.son }); k.vade = 'orta'; k.gerekce = `Sistem (fırsat alımı, nakit rezerv): ${o.f.neden}`; yeni.push(k);
+    } else if (o.tur === 'firsat_sat') {
+      const adet = (o.poz.tutar_tl - o.poz.maliyet_tl) / o.poz.birim, deger = Math.floor(adet * birimFiyat(o.v, son, G.bas));
+      const k = kayit('sat', o.v, deger, { kapatir: o.poz.id, firsat: true }); k.vade = 'orta'; k.gerekce = `Sistem (fırsat çıkışı): ${o.sebep}`; yeni.push(k); // gelir nakit rezerve döner
+    } else if (o.tur === 'firsat_devir') {
+      const T0 = JSON.parse(localStorage.getItem('portfoy_defter_v1') || '[]'), x = T0.find((e) => e.id === o.poz.id);
+      if (x) { x.sistem = { poz: true, ufuk: o.u, devir: 'firsat', giris_ref: x.sistem?.giris_ref }; x.vade = o.u; x.degisti = simdi(); window.pdYaz(T0); bulutYaz(x, false, 'portfoy_islemleri'); }
+      cizPortfoy(D); portfoyCiz(); return;
+    } else if (o.tur === 'al') {
       const nakit = G.poz.find((x) => x.varlik === 'nakit' && !x.kaldirac).deger, mev = G.poz.find((x) => x.varlik === 'mevduat').deger;
       const tutar = Math.min(P[o.u].tutar_tl, Math.floor(nakit + mev));
       if (tutar < 100) { msg.className = 'small bad'; msg.textContent = 'TL tarafında (nakit + mevduat) para kalmadı.'; return; }
@@ -783,7 +798,27 @@ if (typeof document !== 'undefined') {
       if (!poz && d[u].al) oneriler.push({ tur: 'al', v, u, d: d[u], ad: d.ad });
       if (poz && d[u].sat) oneriler.push({ tur: 'sat', v, u, d: d[u], poz, ad: d.ad });
     }
+    // Fırsat alımı (nakit rezerv)
+    const fpoz = P.firsat ? firsatPozlar() : [];
+    if (P.firsat) {
+      for (const p of fpoz) {
+        const d = V[p.varlik], c = SN.firsatCikis(p.sistem.giris_ref, d?.firsat, d?.orta?.al || d?.uzun?.al, P.firsat);
+        if (c) oneriler.push({ tur: c.tur === 'devir' ? 'firsat_devir' : 'firsat_sat', v: p.varlik, u: d?.uzun?.al ? 'uzun' : 'orta', poz: p, ad: d?.ad || p.ad, sebep: c.sebep, d: { neden: c.sebep } });
+      }
+      if (fpoz.length < P.firsat.max_acik) for (const [v, d] of Object.entries(V)) if (d.firsat?.al && !fpoz.some((p) => p.varlik === v)) oneriler.push({ tur: 'firsat_al', v, f: d.firsat, ad: d.ad, d: { neden: d.firsat.neden } });
+    }
     for (const o of oneriler) {
+      if (o.tur.startsWith('firsat')) {
+        const k = E('div', 'box sinyal ' + (o.tur === 'firsat_al' ? 'al' : 'sat'));
+        const b = E('div', 'sinyal-bas'); b.append(E('b', '', `${o.ad} · ${o.tur === 'firsat_al' ? 'Fırsat alımı' : o.tur === 'firsat_devir' ? 'Trend takibine devret' : 'Fırsat pozisyonunu kapat'}`), E('span', 'chip', 'Nakit rezerv')); k.append(b);
+        const tutar = o.tur === 'firsat_al' ? Math.min(P.firsat.tutar_tl, G.poz.find((x) => x.varlik === 'nakit' && !x.kaldirac).deger) : Math.floor((o.poz.tutar_tl - o.poz.maliyet_tl) / o.poz.birim * birimFiyat(o.v, son, G.bas));
+        k.append(E('p', 'seviye', o.tur === 'firsat_al' ? `Alış: ${tl(tutar)} · para nakit rezervden · anlık fiyattan` : o.tur === 'firsat_devir' ? `Pozisyon (${tl(tutar)}) satılmaz; çıkışı artık trend kurallarına bağlanır.` : `Satış: ${tl(tutar)} · gelir nakit rezerve döner`));
+        k.append(E('p', 'small', o.d.neden));
+        if (o.tur === 'firsat_al') k.append(E('p', 'small muted', `Çıkış: fiyat 50 günlük ortalamaya dönünce kâr al; girişten %${P.firsat.stop_pct} daha düşerse stop; temel puan ${P.firsat.temel_cikis} altına inerse çık; trend sistemi de alım verirse trend takibine devredilir.`));
+        const msg = E('p', 'small'); const btn = E('button', 'primary', 'Tek tuşla uygula'); btn.type = 'button';
+        btn.onclick = () => { if (!btn.dataset.emin) { btn.dataset.emin = '1'; btn.textContent = o.tur === 'firsat_devir' ? 'Onayla: devret' : `Onayla: ${tl(tutar)} ${o.tur === 'firsat_al' ? 'al' : 'sat'}`; return; } btn.disabled = true; sistemUygula(o, msg); };
+        k.append(btn, msg); kutu.append(k); continue;
+      }
       const k = E('div', 'box sinyal ' + (o.tur === 'al' ? 'al' : 'sat'));
       const b = E('div', 'sinyal-bas'); b.append(E('b', '', `${o.ad} · ${o.tur === 'al' ? 'Al' : 'Sat (pozisyonu kapat)'}`), E('span', 'chip', UFUK[o.u])); k.append(b);
       const tutar = o.tur === 'al' ? P[o.u].tutar_tl : Math.floor((o.poz.tutar_tl - o.poz.maliyet_tl) / o.poz.birim * birimFiyat(o.v, son, G.bas));
@@ -807,13 +842,27 @@ if (typeof document !== 'undefined') {
         kutu.append(k);
       }
     }
+    if (fpoz.length) {
+      kutu.append(E('h3', '', 'Fırsat pozisyonları (nakit rezerv)'));
+      for (const p of fpoz) {
+        const d = V[p.varlik], f = d?.firsat, deger = (p.tutar_tl - p.maliyet_tl) / p.birim * birimFiyat(p.varlik, son, G.bas);
+        const k = E('div', 'box islem'); const b = E('div', 'sinyal-bas'); b.append(E('b', '', `${p.ad} · fırsat`), E('span', 'chip', tarihK(p.tarih))); k.append(b);
+        const pp = E('p', 'small'); pp.append(document.createTextNode(`${tl(p.tutar_tl)} → `)); const f2 = E('b', '', tl(deger)); renk(f2, deger - p.tutar_tl); pp.append(f2); k.append(pp);
+        if (f) k.append(E('p', 'small muted', `Hedef (50 günlük ortalama) ${f.sma50 ? f.sma50.toLocaleString('tr-TR', { maximumFractionDigits: 2 }) : '—'} · stop ${(p.sistem.giris_ref * (1 - P.firsat.stop_pct / 100)).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} · son ${f.son.toLocaleString('tr-TR', { maximumFractionDigits: 2 })} (varlığın kendi fiyatı).`));
+        kutu.append(k);
+      }
+    }
     // durum tablosu
-    const tw = E('div', 'tablewrap'), tb = E('table'), th = E('tr'); ['Varlık', 'Orta: trend', 'Orta: temel', 'Uzun: trend', 'Uzun: temel'].forEach((x, i) => th.append(E('th', i ? 'num' : '', x)));
+    const tw = E('div', 'tablewrap'), tb = E('table'), th = E('tr'); ['Varlık', 'Orta: trend', 'Orta: temel', 'Uzun: trend', 'Uzun: temel', '3 ay tepeden'].forEach((x, i) => th.append(E('th', i ? 'num' : '', x)));
     const thead = E('thead'); thead.append(th); tb.append(thead); const body = E('tbody');
     const pu = (x) => { const t = E('td', 'num', x === null || x === undefined ? '—' : (x > 0 ? '+' : '') + x.toLocaleString('tr-TR', { minimumFractionDigits: 2 })); renk(t, x * 10); return t; };
-    for (const [v, d] of Object.entries(V)) { const tr = E('tr'); tr.append(E('td', '', d.ad), E('td', 'num', okY(d.orta?.teknik)), pu(d.orta?.temel), E('td', 'num', okY(d.uzun?.teknik)), pu(d.uzun?.temel)); body.append(tr); }
+    for (const [v, d] of Object.entries(V)) { const tr = E('tr'); const fd = E('td', 'num', d.firsat ? '−%' + d.firsat.dusus.toLocaleString('tr-TR', { maximumFractionDigits: 1 }) : '—'); if (d.firsat?.al) fd.classList.add('good');
+      tr.append(E('td', '', d.ad), E('td', 'num', okY(d.orta?.teknik)), pu(d.orta?.temel), E('td', 'num', okY(d.uzun?.teknik)), pu(d.uzun?.temel), fd); body.append(tr); }
     tb.append(body); tw.append(tb); kutu.append(tw);
     kutu.append(E('p', 'small muted', `Trend, fiyatın TL'ye çevrilip mevduat getirisine bölünmüş hâli üzerinden ölçülür: ↑ "mevduatı geçiyor". Giriş: trend ↑ ve temel puan ≥ +${P.orta.giris_temel.toLocaleString('tr-TR')}. Temel puan haftalık raporda güncellenir (teknik hariç, −1 ile +1 arası). Güncelleme: ${saatK(SAAT.guncelleme)}.`));
+    if (P.firsat) kutu.append(E('p', 'small muted', `Fırsat alımı (nakit rezerv): uzun vade temel puan en az +${P.firsat.temel_min.toLocaleString('tr-TR')}, fiyat 3 aylık tepeden en az %${P.firsat.dusus_pct} (kriptoda %${P.firsat.dusus_pct_kripto}) aşağıda, son ${P.firsat.rsi_gun} günde RSI ${P.firsat.rsi_max} altına inmiş ve kapanış dünkü tepenin üstünde. Tutar ${tl(P.firsat.tutar_tl)}, aynı anda en fazla ${P.firsat.max_acik}. Beklerken nakit rezerv para piyasası fonu gibi mevduat getirisinin ~%90'ını kazanır.`));
+    const fc = SAAT.portfoy.firsat_cetele;
+    if (fc) kutu.append(E('p', 'small', fc.n ? `Fırsat çetelesi (alınsaydı): ${fc.n} kapanan, %${fc.isabet}'i mevduatı geçti, ortalama ${fc.ort_pct > 0 ? '+' : ''}${fc.ort_pct.toLocaleString('tr-TR')}% mevduata göre.` : `Fırsat çetelesi: henüz kapanan yok; ${fc.acik.length} izleniyor.`));
     const c = SAAT.portfoy.cetele;
     if (c) kutu.append(E('p', 'small', c.genel.n ? `Çetele (her öneri alınsaydı): ${c.genel.n} kapanan pozisyon, %${c.genel.isabet}'i mevduatı geçti, ortalama ${c.genel.ort_pct > 0 ? '+' : ''}${c.genel.ort_pct.toLocaleString('tr-TR')}% mevduata göre. ${c.acik.length} öneri hâlâ açık.` : `Çetele: henüz kapanan sistem önerisi yok; ${c.acik.length} öneri izleniyor.`));
   }

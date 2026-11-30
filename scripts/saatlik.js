@@ -98,6 +98,24 @@ const yuvarla = (v) => +Number(v).toPrecision(7);
     const rel = SN.goreli(B, kur || [], cfg.usd, mev);
     const d = SN.portfoyDurum(v, rel, SIMDI, VS, P);
     portfoy.varliklar[v] = { ad: cfg.ad, ...d };
+    // Fırsat alımı (nakit rezerv): koşul değişimleri ve "alınsaydı" pozisyonları
+    if (P.firsat && P.firsat.varliklar.includes(v)) {
+      const f = SN.firsatDurum(v, B, SIMDI, VS, P.firsat, v === 'btc' || v === 'eth');
+      portfoy.varliklar[v].firsat = f;
+      GECMIS.firsat_pozisyon = GECMIS.firsat_pozisyon || {}; GECMIS.firsat_islemler = GECMIS.firsat_islemler || [];
+      const fp = GECMIS.firsat_pozisyon[v], of = onceP[v]?.firsat;
+      if (f && !fp && f.al) {
+        GECMIS.firsat_pozisyon[v] = { varlik: v, acilis: SN.iso(SIMDI), giris: f.son, giris_rel: d.uzun.goreli, neden: f.neden };
+        if (of && !of.al) portfoy.olaylar.push({ varlik: v, ufuk: 'firsat', tur: 'al', neden: f.neden });
+      } else if (f && fp) {
+        const c = SN.firsatCikis(fp.giris, f, d.orta.al || d.uzun.al, P.firsat);
+        if (c) {
+          GECMIS.firsat_islemler.push({ ...fp, kapanis: SN.iso(SIMDI), cikis: f.son, getiri_pct: +((f.son / fp.giris - 1) * 100).toFixed(2), mevduata_gore_pct: +((d.uzun.goreli / fp.giris_rel - 1) * 100).toFixed(2), sebep: c.sebep, tur: c.tur });
+          delete GECMIS.firsat_pozisyon[v];
+          portfoy.olaylar.push({ varlik: v, ufuk: 'firsat', tur: c.tur === 'devir' ? 'devir' : 'sat', neden: c.sebep });
+        }
+      }
+    }
     // Koşul değişimleri: e-posta ve "alınsaydı" pozisyonları (çetele)
     for (const u of ['orta', 'uzun']) {
       const k = v + ':' + u, poz = GECMIS.portfoy_pozisyon[k], o = onceP[v]?.[u];
@@ -113,6 +131,8 @@ const yuvarla = (v) => +Number(v).toPrecision(7);
     }
   }
   const pc = (L) => { const n = L.length, k = L.filter((x) => x.mevduata_gore_pct > 0).length; return { n, isabet: n ? Math.round(k / n * 100) : null, ort_pct: n ? +(L.reduce((s, x) => s + x.mevduata_gore_pct, 0) / n).toFixed(2) : null }; };
+  const fi = GECMIS.firsat_islemler || [];
+  portfoy.firsat_cetele = { n: fi.length, isabet: fi.length ? Math.round(fi.filter((x) => x.mevduata_gore_pct > 0).length / fi.length * 100) : null, ort_pct: fi.length ? +(fi.reduce((s, x) => s + x.mevduata_gore_pct, 0) / fi.length).toFixed(2) : null, acik: Object.values(GECMIS.firsat_pozisyon || {}), kapanan: fi.slice(-20) };
   portfoy.cetele = { genel: pc(GECMIS.portfoy_islemler), orta: pc(GECMIS.portfoy_islemler.filter((x) => x.ufuk === 'orta')), uzun: pc(GECMIS.portfoy_islemler.filter((x) => x.ufuk === 'uzun')), acik: Object.values(GECMIS.portfoy_pozisyon), kapanan: GECMIS.portfoy_islemler.slice(-30) };
 
   fs.mkdirSync(VERI, { recursive: true });
@@ -132,7 +152,7 @@ const yuvarla = (v) => +Number(v).toPrecision(7);
       `  Neden: ${s.gerekce}`, '');
     GECMIS.eposta.push(s.id);
   }
-  for (const o of portfoy.olaylar) satirlar.push(`Ana portföy · ${P.varliklar[o.varlik].ad} · ${o.ufuk === 'orta' ? 'orta vade' : 'uzun vade'} · ${o.tur === 'al' ? 'ALIM koşulu oluştu' : 'SATIŞ koşulu oluştu'}`, `  ${o.neden}`, '');
+  for (const o of portfoy.olaylar) satirlar.push(`Ana portföy · ${P.varliklar[o.varlik].ad} · ${o.ufuk === 'orta' ? 'orta vade' : o.ufuk === 'uzun' ? 'uzun vade' : 'fırsat alımı (nakit rezerv)'} · ${o.tur === 'al' ? 'ALIM koşulu oluştu' : o.tur === 'devir' ? 'trend sistemine DEVİR' : 'SATIŞ koşulu oluştu'}`, `  ${o.neden}`, '');
   GECMIS.eposta = GECMIS.eposta.slice(-500);
   fs.writeFileSync(path.join(VERI, 'gecmis.json'), JSON.stringify(GECMIS));
   if (satirlar.length) {
