@@ -315,3 +315,11 @@ a.lnk { color: var(--fg); text-decoration: none; }
 .pin-tus { display: grid; grid-template-columns: repeat(3, 72px); gap: 14px 22px; justify-content: center; margin-bottom: 14px; }
 .pin-tus button { width: 72px; height: 72px; border-radius: 50%; border: 1px solid var(--line, #333); background: var(--card, #1b1f27); color: var(--fg); font-size: 26px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .pin-tus button:active { background: var(--line, #333); }
+/* Bilanço */
+.pf-gorunum { margin-bottom: 10px; }
+.bil-gizli { display: none !important; }
+.bilanco .buyuk { font-size: 32px; font-weight: 700; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; margin: 2px 0 4px; }
+.bilanco .box.uyari { border-color: color-mix(in srgb, var(--c2) 55%, var(--line)); }
+.bilanco .is-form { display: grid; gap: 10px; }
+.bilanco .r-takvim li { grid-template-columns: 90px 1fr; }
+.bilanco h2 { margin-top: 18px; }
