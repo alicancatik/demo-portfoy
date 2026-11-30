@@ -14,8 +14,8 @@
     const app = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
     return `${os} · ${app ? 'ana ekran uygulaması' : tar}`;
   }
-  const kutuGoster = (ad) => { ['#g-giris', '#g-kod', '#g-kayit', '#g-tamam', '#g-pin'].forEach((s) => { $g(s).hidden = s !== '#g-' + ad; }); mesaj(''); };
-  const mesaj = (m, kotu) => { const n = $g('#g-mesaj'); n.textContent = m; n.classList.toggle('bad', !!kotu); };
+  const kutuGoster = (ad) => { ['#g-giris', '#g-kod', '#g-kayit', '#g-tamam', '#g-pin'].forEach((s) => { $g(s).hidden = s !== '#g-' + ad; }); $g('#giris-kapisi').classList.toggle('pin-modu', ad === 'pin'); mesaj(''); };
+  const mesaj = (m, kotu) => { const n = $g(pinAcik ? '#pin-mesaj' : '#g-mesaj'); if (pinAcik) $g('#g-mesaj').textContent = ''; n.textContent = m; n.classList.toggle('bad', !!kotu); };
   const mesajCevir = (e) => {
     const m = e?.message || String(e);
     if (/Invalid login credentials/i.test(m)) return 'E-posta veya şifre hatalı.';
@@ -42,50 +42,56 @@
   }
   const pinKayit = () => { try { return JSON.parse(localStorage.getItem(PIN_ANAHTAR) || 'null'); } catch (e) { return null; } };
   let pinGirdi = '', pinMod = 'gir', pinIlk = '', pinAcik = false, pinGizlendi = 0;
-  function pinNokta() { $g('#pin-noktalar').querySelectorAll('i').forEach((n, i) => n.classList.toggle('dolu', i < pinGirdi.length)); }
+  function pinNokta() { $g('#pin-noktalar').querySelectorAll('i').forEach((n, i) => { n.classList.toggle('dolu', i < pinGirdi.length); n.classList.toggle('aktif', i === pinGirdi.length); }); }
+  function pinSalla() { const k = $g('#pin-noktalar'); k.classList.remove('salla'); void k.offsetWidth; k.classList.add('salla'); try { navigator.vibrate?.(120); } catch (e) { /* yok */ } }
   function pinBaslik() {
     $g('#pin-baslik').textContent = { gir: "PIN'ini gir", yeni: "Yeni 6 haneli PIN belirle", tekrar: "PIN'i tekrar gir", eski: "Mevcut PIN'ini gir" }[pinMod];
     $g('#pin-unuttum').hidden = pinMod === 'yeni' || pinMod === 'tekrar';
-    $g('#pin-face').hidden = !(pinMod === 'gir' && faceKayit());
+    const fc = pinMod === 'gir' && !!faceKayit(); $g('#pin-face').hidden = !fc; $g('#pin-bos').hidden = fc;
   }
+  function pinKimlik() {
+    const e = window.OTURUM?.user?.email || ''; const ad = e.split('@')[0].replace(/[._-]+/g, ' ').trim();
+    $g('#pin-ad').textContent = e ? e : ''; $g('#pin-avatar').textContent = (ad[0] || 'D').toLocaleUpperCase('tr-TR');
+  }
+  function pinKapat() { $g('#giris-kapisi').classList.remove('pin-modu'); }
   function pinIste(mod) {
     pinMod = mod || (pinKayit() ? 'gir' : 'yeni'); pinGirdi = ''; pinIlk = ''; pinAcik = true;
-    document.body.classList.add('kilitli'); $g('#giris-kapisi').hidden = false; kutuGoster('pin'); pinBaslik(); pinNokta();
+    document.body.classList.add('kilitli'); $g('#giris-kapisi').hidden = false; $g('#giris-kapisi').classList.add('pin-modu'); kutuGoster('pin'); pinKimlik(); pinBaslik(); pinNokta();
     if (pinMod === 'gir' && faceKayit() && document.visibilityState === 'visible') setTimeout(() => faceAc(true), 350);
     if (pinMod === 'yeni') mesaj("Uygulamayı açarken kullanacağın 6 haneli PIN'i belirle. Banka uygulamaları gibi: şifre ve e-posta kodu yalnızca ilk girişte ve PIN unutulursa istenir.");
   }
   async function pinTamam() {
     const pin = pinGirdi; pinGirdi = ''; pinNokta();
     if (pinMod === 'yeni') {
-      if (/^(\d)\1{5}$/.test(pin) || '0123456789'.includes(pin) || '9876543210'.includes(pin)) { mesaj('Çok kolay bir PIN: tekrar eden ya da sıralı rakam kullanma.', true); return; }
+      if (/^(\d)\1{5}$/.test(pin) || '0123456789'.includes(pin) || '9876543210'.includes(pin)) { pinSalla(); mesaj('Çok kolay bir PIN: tekrar eden ya da sıralı rakam kullanma.', true); return; }
       pinIlk = pin; pinMod = 'tekrar'; pinBaslik(); mesaj(''); return;
     }
     if (pinMod === 'tekrar') {
-      if (pin !== pinIlk) { pinMod = 'yeni'; pinBaslik(); mesaj('PIN\'ler eşleşmedi, baştan belirle.', true); return; }
+      if (pin !== pinIlk) { pinSalla(); pinMod = 'yeni'; pinBaslik(); mesaj('PIN\'ler eşleşmedi, baştan belirle.', true); return; }
       const tuz = crypto.getRandomValues(new Uint8Array(16));
       localStorage.setItem(PIN_ANAHTAR, JSON.stringify({ tuz: b64(tuz), ozet: await pinOzet(pin, tuz) })); localStorage.removeItem(PIN_HATA);
-      pinAcik = false; mesaj(''); goster(); return;
+      mesaj(''); pinAcik = false; pinKapat(); goster(); return;
     }
     const k = pinKayit(); if (!k) { pinIste('yeni'); return; }
     const dogru = (await pinOzet(pin, b64c(k.tuz))) === k.ozet;
     if (dogru) {
       localStorage.removeItem(PIN_HATA); mesaj('');
       if (pinMod === 'eski') { pinMod = 'yeni'; pinBaslik(); return; }
-      pinAcik = false; goster(); return;
+      pinAcik = false; pinKapat(); goster(); return;
     }
-    const n = (+localStorage.getItem(PIN_HATA) || 0) + 1; localStorage.setItem(PIN_HATA, String(n));
+    pinSalla(); const n = (+localStorage.getItem(PIN_HATA) || 0) + 1; localStorage.setItem(PIN_HATA, String(n));
     if (n >= PIN_DENEME) { mesaj('5 yanlış deneme: güvenlik için oturum kapatılıyor.', true); setTimeout(() => cikis(), 1200); return; }
     mesaj(`Yanlış PIN. ${PIN_DENEME - n} deneme hakkın kaldı.`, true);
   }
   function pinTus(t) {
     if (!pinAcik) return;
-    if (t === '⌫') { pinGirdi = pinGirdi.slice(0, -1); pinNokta(); return; }
+    if (t === '⌫' || t === 'sil') { pinGirdi = pinGirdi.slice(0, -1); pinNokta(); return; }
     if (!/^\d$/.test(t) || pinGirdi.length >= 6) return;
     pinGirdi += t; pinNokta(); if (pinGirdi.length === 6) setTimeout(pinTamam, 120);
   }
-  $g('#pin-tus').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pinTus(b.textContent.trim()); });
+  $g('#pin-tus').addEventListener('click', (e) => { const b = e.target.closest('button[data-k]'); if (b) pinTus(b.dataset.k); });
   document.addEventListener('keydown', (e) => { if (!pinAcik) return; if (/^\d$/.test(e.key)) pinTus(e.key); else if (e.key === 'Backspace') pinTus('⌫'); });
-  $g('#pin-unuttum').onclick = () => { const b = $g('#pin-unuttum'); if (!b.dataset.emin) { b.dataset.emin = '1'; b.textContent = 'Oturum kapanacak; şifre ve e-posta koduyla tekrar gireceksin. Emin misin? Tekrar bas.'; return; } cikis(); };
+  $g('#pin-unuttum').onclick = () => { const b = $g('#pin-unuttum'); if (!b.dataset.emin) { b.dataset.emin = '1'; b.textContent = 'Oturum kapanacak, şifre + e-posta koduyla gireceksin. Emin misin? Tekrar bas'; return; } pinAcik = false; pinKapat(); cikis(); };
   const ayarKapat = () => { if (typeof window.ayarAc === 'function') window.ayarAc(false); else { const a = document.querySelector('#ayarlar'); if (a) a.hidden = true; document.body.style.overflow = ''; } };
   document.querySelector('#pin-degistir')?.addEventListener('click', () => { ayarKapat(); pinIste(pinKayit() ? 'eski' : 'yeni'); });
   document.querySelector('#pin-kilitle')?.addEventListener('click', () => { ayarKapat(); pinIste('gir'); });
@@ -121,7 +127,7 @@
   let faceSuruyor = false;
   async function faceAc(otomatik) {
     if (faceSuruyor || !pinAcik) return; faceSuruyor = true;
-    try { if (await faceDogrula()) { localStorage.removeItem(PIN_HATA); pinAcik = false; mesaj(''); goster(); } else mesaj('Face ID doğrulanamadı; PIN ile gir.', true); }
+    try { if (await faceDogrula()) { localStorage.removeItem(PIN_HATA); mesaj(''); pinAcik = false; pinKapat(); goster(); } else mesaj('Face ID doğrulanamadı; PIN ile gir.', true); }
     catch (e) {
       // Otomatik denemede tarayıcı dokunuş isteyebilir: o zaman sessizce düğmeye bırak.
       if (!otomatik) mesaj(e.name === 'NotAllowedError' ? 'Face ID iptal edildi ya da tanınmadı; PIN ile gir.' : 'Face ID kullanılamadı (' + (e.message || e.name) + '); PIN ile gir.', true);

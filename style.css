@@ -307,14 +307,6 @@ a.lnk { color: var(--fg); text-decoration: none; }
 .dinle { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0 10px; }
 .dinle select { width: auto; }
 
-#g-pin { text-align: center; }
-#pin-baslik { font-size: 17px; margin: 4px 0 14px; }
-.pin-noktalar { display: flex; justify-content: center; gap: 14px; margin-bottom: 22px; }
-.pin-noktalar i { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--muted, #888); display: block; transition: background .1s; }
-.pin-noktalar i.dolu { background: var(--fg); border-color: var(--fg); }
-.pin-tus { display: grid; grid-template-columns: repeat(3, 72px); gap: 14px 22px; justify-content: center; margin-bottom: 14px; }
-.pin-tus button { width: 72px; height: 72px; border-radius: 50%; border: 1px solid var(--line, #333); background: var(--card, #1b1f27); color: var(--fg); font-size: 26px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.pin-tus button:active { background: var(--line, #333); }
 /* Bilanço */
 .pf-gorunum { margin-bottom: 10px; }
 .bil-gizli { display: none !important; }
@@ -323,3 +315,30 @@ a.lnk { color: var(--fg); text-decoration: none; }
 .bilanco .is-form { display: grid; gap: 10px; }
 .bilanco .r-takvim li { grid-template-columns: 90px 1fr; }
 .bilanco h2 { margin-top: 18px; }
+/* PIN ekranı: banka uygulaması düzeni */
+.giris-kapisi.pin-modu { padding: 0; align-items: stretch; overflow: hidden; }
+.pin-modu .giris-kutu { max-width: 520px; margin: 0 auto; border: 0; border-radius: 0; background: var(--bg); padding: 0; height: 100%; gap: 0; }
+.pin-modu .giris-kutu > h1, .pin-modu .giris-kutu > p.small.muted, .pin-modu #g-mesaj { display: none; }
+#g-pin { text-align: center; height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 0; }
+.pin-ust { padding: calc(env(safe-area-inset-top) + 48px) 20px 0; display: flex; flex-direction: column; align-items: center; }
+#pin-baslik { font-size: 26px; font-weight: 700; line-height: 1.2; margin: 0 0 26px; max-width: 320px; }
+.pin-avatar { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; font-size: 32px; font-weight: 600; color: #fff; background: linear-gradient(145deg, var(--accent), color-mix(in srgb, var(--accent) 45%, #000)); }
+.pin-ad { margin: 10px 0 26px; color: var(--muted); font-size: 15px; }
+.pin-kutular { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; width: 100%; max-width: 380px; }
+.pin-kutular i { aspect-ratio: 3 / 4; border: 1.5px solid var(--line); border-radius: 12px; display: grid; place-items: center; transition: border-color .12s; }
+.pin-kutular i.aktif { border-color: var(--fg); }
+.pin-kutular i.dolu::after { content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--fg); }
+.pin-kutular.salla { animation: pinSalla .35s; }
+.pin-kutular.salla i { border-color: var(--bad, #e5484d); }
+@keyframes pinSalla { 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+.pin-mesaj { min-height: 20px; margin: 14px 0 0; font-size: 14px; color: var(--muted); }
+.pin-mesaj.bad { color: var(--bad, #e5484d); }
+.pin-alt { display: flex; flex-direction: column; align-items: center; }
+.pin-link { font: inherit; font-size: 16px; background: none; border: 0; color: var(--fg); text-decoration: underline; padding: 10px 16px; margin-bottom: 12px; max-width: 340px; }
+.pin-tus { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px 8px calc(env(safe-area-inset-bottom) + 12px); background: color-mix(in srgb, var(--panel) 80%, var(--bg)); border-radius: 26px 26px 0 0; border-top: 1px solid var(--line); }
+.pin-tus button { height: 58px; border-radius: 10px; border: 0; background: color-mix(in srgb, var(--fg) 14%, var(--panel)); color: var(--fg); font-size: 28px; line-height: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.pin-tus button small { font-size: 10px; font-weight: 600; letter-spacing: 2.5px; opacity: .85; }
+.pin-tus button:active { background: color-mix(in srgb, var(--fg) 26%, var(--panel)); }
+.pin-tus button.pin-ozel { background: transparent; }
+.pin-tus button.pin-ozel:active { background: color-mix(in srgb, var(--fg) 12%, transparent); }
+@media (max-height: 700px) { .pin-ust { padding-top: 24px; } #pin-baslik { font-size: 22px; margin-bottom: 14px; } .pin-avatar { width: 56px; height: 56px; font-size: 24px; } .pin-ad { margin: 6px 0 14px; } .pin-tus button { height: 50px; } }

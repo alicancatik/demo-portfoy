@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=40">
+<link rel="stylesheet" href="style.css?v=41">
 </head>
 <body class="kilitli">
 <header class="top">
@@ -464,26 +464,34 @@
       <p class="small"><button type="button" class="lnk acik" id="g-kayit-geri">Hesabım var, girişe dön</button></p>
     </div>
     <div id="g-pin" hidden>
-      <p id="pin-baslik">PIN'ini gir</p>
-      <div class="pin-noktalar" id="pin-noktalar" aria-live="polite"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      <div class="pin-tus" id="pin-tus">
-        <button type="button">1</button><button type="button">2</button><button type="button">3</button>
-        <button type="button">4</button><button type="button">5</button><button type="button">6</button>
-        <button type="button">7</button><button type="button">8</button><button type="button">9</button>
-        <span></span><button type="button">0</button><button type="button" aria-label="Sil">⌫</button>
+      <div class="pin-ust">
+        <p id="pin-baslik">PIN'ini gir</p>
+        <div class="pin-avatar" id="pin-avatar" aria-hidden="true"></div>
+        <p class="pin-ad" id="pin-ad"></p>
+        <div class="pin-kutular" id="pin-noktalar" aria-live="polite"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <p class="pin-mesaj" id="pin-mesaj" role="alert"></p>
       </div>
-      <button type="button" class="btn genis" id="pin-face" hidden>Face ID ile aç</button>
-      <p class="small"><button type="button" class="lnk acik" id="pin-unuttum">PIN'imi unuttum</button></p>
+      <div class="pin-alt">
+        <button type="button" class="pin-link" id="pin-unuttum">PIN'imi unuttum</button>
+        <div class="pin-tus" id="pin-tus">
+          <button type="button" data-k="1">1<small>&nbsp;</small></button><button type="button" data-k="2">2<small>ABC</small></button><button type="button" data-k="3">3<small>DEF</small></button>
+          <button type="button" data-k="4">4<small>GHI</small></button><button type="button" data-k="5">5<small>JKL</small></button><button type="button" data-k="6">6<small>MNO</small></button>
+          <button type="button" data-k="7">7<small>PQRS</small></button><button type="button" data-k="8">8<small>TUV</small></button><button type="button" data-k="9">9<small>WXYZ</small></button>
+          <button type="button" class="pin-ozel" id="pin-face" aria-label="Face ID ile aç" hidden><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M7 3H5a2 2 0 0 0-2 2v2M17 3h2a2 2 0 0 1 2 2v2M7 21H5a2 2 0 0 1-2-2v-2M17 21h2a2 2 0 0 0 2-2v-2M9 9v1.5M15 9v1.5M12 9v4.5h-1M9.5 16.5c1.5 1 3.5 1 5 0"/></svg></button><span class="pin-bos" id="pin-bos"></span>
+          <button type="button" data-k="0">0</button>
+          <button type="button" class="pin-ozel" data-k="sil" aria-label="Sil"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="M12 9l6 6M18 9l-6 6"/></svg></button>
+        </div>
+      </div>
     </div>
     <p class="small" id="g-mesaj"></p>
   </div>
 </div>
 
 <div class="tip" id="tip" hidden></div>
-<script src="auth.js?v=40"></script>
-<script src="app.js?v=40"></script>
-<script src="islem.js?v=40"></script>
-<script src="sinyal.js?v=40"></script>
-<script src="bilanco.js?v=40"></script>
+<script src="auth.js?v=41"></script>
+<script src="app.js?v=41"></script>
+<script src="islem.js?v=41"></script>
+<script src="sinyal.js?v=41"></script>
+<script src="bilanco.js?v=41"></script>
 </body>
 </html>
