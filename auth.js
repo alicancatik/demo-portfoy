@@ -51,6 +51,7 @@
   function pinIste(mod) {
     pinMod = mod || (pinKayit() ? 'gir' : 'yeni'); pinGirdi = ''; pinIlk = ''; pinAcik = true;
     document.body.classList.add('kilitli'); $g('#giris-kapisi').hidden = false; kutuGoster('pin'); pinBaslik(); pinNokta();
+    if (pinMod === 'gir' && faceKayit() && document.visibilityState === 'visible') setTimeout(() => faceAc(true), 350);
     if (pinMod === 'yeni') mesaj("Uygulamayı açarken kullanacağın 6 haneli PIN'i belirle. Banka uygulamaları gibi: şifre ve e-posta kodu yalnızca ilk girişte ve PIN unutulursa istenir.");
   }
   async function pinTamam() {
@@ -117,10 +118,16 @@
     const key = await crypto.subtle.importKey('spki', b64c(k.pub), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
     return crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, derHam(new Uint8Array(r.signature)), veri);
   }
-  $g('#pin-face').onclick = async () => {
+  let faceSuruyor = false;
+  async function faceAc(otomatik) {
+    if (faceSuruyor || !pinAcik) return; faceSuruyor = true;
     try { if (await faceDogrula()) { localStorage.removeItem(PIN_HATA); pinAcik = false; mesaj(''); goster(); } else mesaj('Face ID doğrulanamadı; PIN ile gir.', true); }
-    catch (e) { mesaj(e.name === 'NotAllowedError' ? 'Face ID iptal edildi ya da tanınmadı; PIN ile gir.' : 'Face ID kullanılamadı (' + (e.message || e.name) + '); PIN ile gir.', true); }
-  };
+    catch (e) {
+      // Otomatik denemede tarayıcı dokunuş isteyebilir: o zaman sessizce düğmeye bırak.
+      if (!otomatik) mesaj(e.name === 'NotAllowedError' ? 'Face ID iptal edildi ya da tanınmadı; PIN ile gir.' : 'Face ID kullanılamadı (' + (e.message || e.name) + '); PIN ile gir.', true);
+    } finally { faceSuruyor = false; }
+  }
+  $g('#pin-face').onclick = () => faceAc(false);
   async function faceAyar() {
     const b = document.querySelector('#face-ac'), d = document.querySelector('#face-durum'); if (!b) return;
     if (!(await faceVar())) { b.hidden = true; d.textContent = 'Bu cihazda Face ID / Touch ID kullanılamıyor.'; return; }
