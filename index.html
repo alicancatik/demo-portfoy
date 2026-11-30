@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=41">
+<link rel="stylesheet" href="style.css?v=42">
 </head>
 <body class="kilitli">
 <header class="top">
@@ -413,6 +413,7 @@
     <div class="row"><button type="button" class="btn" id="pin-degistir">PIN'i değiştir</button><button type="button" class="btn" id="pin-kilitle">Şimdi kilitle</button></div>
     <div class="row"><button type="button" class="btn" id="face-ac" hidden>Face ID ile açmayı etkinleştir</button></div>
     <p class="small muted" id="face-durum"></p>
+    <label class="row small"><input type="checkbox" id="yatay-ayar"> Yatay çevirince ikinci ekran (fiyatlar, grafik, haber akışı)</label>
     <p class="small muted">Hesabının açık olduğu cihazlar. Tanımadığın veya artık kullanmadığın bir cihazı kapatırsan o cihaz bir sonraki açılışta giriş ekranına döner ve oradaki yerel kopya silinir.</p>
     <div id="cihazlar" class="cihaz-liste"></div>
     <div class="row"><button type="button" class="btn sm" id="cihaz-yenile">Yenile</button><button type="button" class="btn sm" id="cihaz-digerleri">Bu cihaz dışındakilerin hepsini kapat</button><button type="button" class="btn sm" id="cikis-yap">Bu cihazda çıkış yap</button></div>
@@ -488,10 +489,12 @@
 </div>
 
 <div class="tip" id="tip" hidden></div>
-<script src="auth.js?v=41"></script>
-<script src="app.js?v=41"></script>
-<script src="islem.js?v=41"></script>
-<script src="sinyal.js?v=41"></script>
-<script src="bilanco.js?v=41"></script>
+<script src="auth.js?v=42"></script>
+<script src="app.js?v=42"></script>
+<script src="islem.js?v=42"></script>
+<script src="sinyal.js?v=42"></script>
+<script src="bilanco.js?v=42"></script>
+<script src="yatay.js?v=42"></script>
+<script>(() => { const c = document.querySelector('#yatay-ayar'); if (c && window.yatayAyar) { c.checked = window.yatayAcikMi(); c.onchange = () => window.yatayAyar(c.checked); } })();</script>
 </body>
 </html>

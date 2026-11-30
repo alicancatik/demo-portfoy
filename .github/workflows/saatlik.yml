@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["sinyal.js", "scripts/saatlik.js", "scripts/eposta.py", "data/kaldirac.json", "data/sistem_portfoy.json"]
+    paths: ["sinyal.js", "scripts/saatlik.js", "scripts/ekran.js", "scripts/eposta.py", "data/kaldirac.json", "data/sistem_portfoy.json"]
 concurrency:
   group: saatlik
   cancel-in-progress: false
@@ -23,6 +23,10 @@ jobs:
         run: git clone --depth 1 --branch veri "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" veri || mkdir -p veri
       - name: Sinyalleri hesapla
         run: node scripts/saatlik.js veri
+      - name: Yatay ekran verisi (haber başlıkları, ek fiyatlar)
+        continue-on-error: true
+        timeout-minutes: 3
+        run: node scripts/ekran.js veri
       - name: Deneme e-postası (yalnız elle çalıştırınca, sinyal yoksa)
         if: github.event_name == 'workflow_dispatch'
         run: |
@@ -40,6 +44,6 @@ jobs:
           git init -q -b veri
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add saatlik.json gecmis.json
+          git add saatlik.json gecmis.json; [ -f ekran.json ] && git add ekran.json
           git commit -q -m "Saatlik veri $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" veri
