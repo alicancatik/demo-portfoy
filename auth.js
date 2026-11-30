@@ -3,7 +3,7 @@
 // yalnızca iki adımı tamamlanmış oturumlara açılır; kural veritabanında (RLS) uygulanır.
 (() => {
   const SB_URL = 'https://kwnbqivkkdnsbgxnwylv.supabase.co', SB_KEY = 'sb_publishable_udSb1h21vAED71clTUG_Lw_RfnhKqeB';
-  const KISISEL = ['kaldirac_defter_v1', 'portfoy_defter_v1', 'td_key', 'td_son', 'bulut_kuyruk'];
+  const KISISEL = ['kaldirac_defter_v1', 'portfoy_defter_v1', 'td_key', 'td_son', 'bulut_kuyruk', 'uygulama_pin', 'pin_hata'];
   const $g = (s) => document.querySelector(s);
   let sb = null;
 
@@ -14,7 +14,7 @@
     const app = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
     return `${os} · ${app ? 'ana ekran uygulaması' : tar}`;
   }
-  const kutuGoster = (ad) => { ['#g-giris', '#g-kod', '#g-kayit', '#g-tamam'].forEach((s) => { $g(s).hidden = s !== '#g-' + ad; }); mesaj(''); };
+  const kutuGoster = (ad) => { ['#g-giris', '#g-kod', '#g-kayit', '#g-tamam', '#g-pin'].forEach((s) => { $g(s).hidden = s !== '#g-' + ad; }); mesaj(''); };
   const mesaj = (m, kotu) => { const n = $g('#g-mesaj'); n.textContent = m; n.classList.toggle('bad', !!kotu); };
   const mesajCevir = (e) => {
     const m = e?.message || String(e);
@@ -27,9 +27,72 @@
   };
   function kilitle() { document.body.classList.add('kilitli'); $g('#giris-kapisi').hidden = false; }
   function ac(session) {
-    window.OTURUM = session; document.body.classList.remove('kilitli'); $g('#giris-kapisi').hidden = true;
+    window.OTURUM = session;
     window.dispatchEvent(new CustomEvent('oturum-hazir', { detail: session }));
+    pinIste(); // içerik PIN girilene kadar kapalı kalır
   }
+  function goster() { document.body.classList.remove('kilitli'); $g('#giris-kapisi').hidden = true; }
+
+  // ---------- Uygulama PIN'i (6 hane, yalnızca bu cihazda; PBKDF2 ile saklanır) ----------
+  const PIN_ANAHTAR = 'uygulama_pin', PIN_HATA = 'pin_hata', PIN_SURE = 2 * 60 * 1000, PIN_DENEME = 5;
+  const b64 = (u8) => btoa(String.fromCharCode(...u8)), b64c = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  async function pinOzet(pin, tuz) {
+    const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']);
+    return b64(new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: tuz, iterations: 150000 }, k, 256)));
+  }
+  const pinKayit = () => { try { return JSON.parse(localStorage.getItem(PIN_ANAHTAR) || 'null'); } catch (e) { return null; } };
+  let pinGirdi = '', pinMod = 'gir', pinIlk = '', pinAcik = false, pinGizlendi = 0;
+  function pinNokta() { $g('#pin-noktalar').querySelectorAll('i').forEach((n, i) => n.classList.toggle('dolu', i < pinGirdi.length)); }
+  function pinBaslik() {
+    $g('#pin-baslik').textContent = { gir: "PIN'ini gir", yeni: "Yeni 6 haneli PIN belirle", tekrar: "PIN'i tekrar gir", eski: "Mevcut PIN'ini gir" }[pinMod];
+    $g('#pin-unuttum').hidden = pinMod === 'yeni' || pinMod === 'tekrar';
+  }
+  function pinIste(mod) {
+    pinMod = mod || (pinKayit() ? 'gir' : 'yeni'); pinGirdi = ''; pinIlk = ''; pinAcik = true;
+    document.body.classList.add('kilitli'); $g('#giris-kapisi').hidden = false; kutuGoster('pin'); pinBaslik(); pinNokta();
+    if (pinMod === 'yeni') mesaj("Uygulamayı açarken kullanacağın 6 haneli PIN'i belirle. Banka uygulamaları gibi: şifre ve e-posta kodu yalnızca ilk girişte ve PIN unutulursa istenir.");
+  }
+  async function pinTamam() {
+    const pin = pinGirdi; pinGirdi = ''; pinNokta();
+    if (pinMod === 'yeni') {
+      if (/^(\d)\1{5}$/.test(pin) || '0123456789'.includes(pin) || '9876543210'.includes(pin)) { mesaj('Çok kolay bir PIN: tekrar eden ya da sıralı rakam kullanma.', true); return; }
+      pinIlk = pin; pinMod = 'tekrar'; pinBaslik(); mesaj(''); return;
+    }
+    if (pinMod === 'tekrar') {
+      if (pin !== pinIlk) { pinMod = 'yeni'; pinBaslik(); mesaj('PIN\'ler eşleşmedi, baştan belirle.', true); return; }
+      const tuz = crypto.getRandomValues(new Uint8Array(16));
+      localStorage.setItem(PIN_ANAHTAR, JSON.stringify({ tuz: b64(tuz), ozet: await pinOzet(pin, tuz) })); localStorage.removeItem(PIN_HATA);
+      pinAcik = false; mesaj(''); goster(); return;
+    }
+    const k = pinKayit(); if (!k) { pinIste('yeni'); return; }
+    const dogru = (await pinOzet(pin, b64c(k.tuz))) === k.ozet;
+    if (dogru) {
+      localStorage.removeItem(PIN_HATA); mesaj('');
+      if (pinMod === 'eski') { pinMod = 'yeni'; pinBaslik(); return; }
+      pinAcik = false; goster(); return;
+    }
+    const n = (+localStorage.getItem(PIN_HATA) || 0) + 1; localStorage.setItem(PIN_HATA, String(n));
+    if (n >= PIN_DENEME) { mesaj('5 yanlış deneme: güvenlik için oturum kapatılıyor.', true); setTimeout(() => cikis(), 1200); return; }
+    mesaj(`Yanlış PIN. ${PIN_DENEME - n} deneme hakkın kaldı.`, true);
+  }
+  function pinTus(t) {
+    if (!pinAcik) return;
+    if (t === '⌫') { pinGirdi = pinGirdi.slice(0, -1); pinNokta(); return; }
+    if (!/^\d$/.test(t) || pinGirdi.length >= 6) return;
+    pinGirdi += t; pinNokta(); if (pinGirdi.length === 6) setTimeout(pinTamam, 120);
+  }
+  $g('#pin-tus').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pinTus(b.textContent.trim()); });
+  document.addEventListener('keydown', (e) => { if (!pinAcik) return; if (/^\d$/.test(e.key)) pinTus(e.key); else if (e.key === 'Backspace') pinTus('⌫'); });
+  $g('#pin-unuttum').onclick = () => { const b = $g('#pin-unuttum'); if (!b.dataset.emin) { b.dataset.emin = '1'; b.textContent = 'Oturum kapanacak; şifre ve e-posta koduyla tekrar gireceksin. Emin misin? Tekrar bas.'; return; } cikis(); };
+  const ayarKapat = () => { if (typeof window.ayarAc === 'function') window.ayarAc(false); else { const a = document.querySelector('#ayarlar'); if (a) a.hidden = true; document.body.style.overflow = ''; } };
+  document.querySelector('#pin-degistir')?.addEventListener('click', () => { ayarKapat(); pinIste(pinKayit() ? 'eski' : 'yeni'); });
+  document.querySelector('#pin-kilitle')?.addEventListener('click', () => { ayarKapat(); pinIste('gir'); });
+  // Arka planda 2 dakikadan uzun kalınca tekrar kilitle
+  document.addEventListener('visibilitychange', () => {
+    if (!window.OTURUM) return;
+    if (document.visibilityState === 'hidden') pinGizlendi = Date.now();
+    else if (pinGizlendi && Date.now() - pinGizlendi > PIN_SURE && !pinAcik && pinKayit()) pinIste('gir');
+  });
   function kisiselTemizle() { KISISEL.forEach((k) => { try { localStorage.removeItem(k); } catch (e) { /* yok */ } }); }
 
   async function kutuphane() {

@@ -306,3 +306,12 @@ a.lnk { color: var(--fg); text-decoration: none; }
 #r-tur { margin-bottom: 10px; }
 .dinle { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0 10px; }
 .dinle select { width: auto; }
+
+#g-pin { text-align: center; }
+#pin-baslik { font-size: 17px; margin: 4px 0 14px; }
+.pin-noktalar { display: flex; justify-content: center; gap: 14px; margin-bottom: 22px; }
+.pin-noktalar i { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--muted, #888); display: block; transition: background .1s; }
+.pin-noktalar i.dolu { background: var(--fg); border-color: var(--fg); }
+.pin-tus { display: grid; grid-template-columns: repeat(3, 72px); gap: 14px 22px; justify-content: center; margin-bottom: 14px; }
+.pin-tus button { width: 72px; height: 72px; border-radius: 50%; border: 1px solid var(--line, #333); background: var(--card, #1b1f27); color: var(--fg); font-size: 26px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pin-tus button:active { background: var(--line, #333); }

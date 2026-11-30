@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=36">
+<link rel="stylesheet" href="style.css?v=37">
 </head>
 <body class="kilitli">
 <header class="top">
@@ -409,6 +409,8 @@
       </div>
     </details>
     <h3>Güvenlik ve cihazlar</h3>
+    <p class="small muted">Uygulama her açılışta ve 2 dakikadan uzun arka planda kaldıktan sonra 6 haneli PIN ister. 5 yanlış denemede oturum kapanır; tekrar şifre ve e-posta koduyla girilir.</p>
+    <div class="row"><button type="button" class="btn" id="pin-degistir">PIN'i değiştir</button><button type="button" class="btn" id="pin-kilitle">Şimdi kilitle</button></div>
     <p class="small muted">Hesabının açık olduğu cihazlar. Tanımadığın veya artık kullanmadığın bir cihazı kapatırsan o cihaz bir sonraki açılışta giriş ekranına döner ve oradaki yerel kopya silinir.</p>
     <div id="cihazlar" class="cihaz-liste"></div>
     <div class="row"><button type="button" class="btn sm" id="cihaz-yenile">Yenile</button><button type="button" class="btn sm" id="cihaz-digerleri">Bu cihaz dışındakilerin hepsini kapat</button><button type="button" class="btn sm" id="cikis-yap">Bu cihazda çıkış yap</button></div>
@@ -459,14 +461,25 @@
       <button type="button" class="primary genis" id="k-olustur">Hesap oluştur</button>
       <p class="small"><button type="button" class="lnk acik" id="g-kayit-geri">Hesabım var, girişe dön</button></p>
     </div>
+    <div id="g-pin" hidden>
+      <p id="pin-baslik">PIN'ini gir</p>
+      <div class="pin-noktalar" id="pin-noktalar" aria-live="polite"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="pin-tus" id="pin-tus">
+        <button type="button">1</button><button type="button">2</button><button type="button">3</button>
+        <button type="button">4</button><button type="button">5</button><button type="button">6</button>
+        <button type="button">7</button><button type="button">8</button><button type="button">9</button>
+        <span></span><button type="button">0</button><button type="button" aria-label="Sil">⌫</button>
+      </div>
+      <p class="small"><button type="button" class="lnk acik" id="pin-unuttum">PIN'imi unuttum</button></p>
+    </div>
     <p class="small" id="g-mesaj"></p>
   </div>
 </div>
 
 <div class="tip" id="tip" hidden></div>
-<script src="auth.js?v=36"></script>
-<script src="app.js?v=36"></script>
-<script src="islem.js?v=36"></script>
-<script src="sinyal.js?v=36"></script>
+<script src="auth.js?v=37"></script>
+<script src="app.js?v=37"></script>
+<script src="islem.js?v=37"></script>
+<script src="sinyal.js?v=37"></script>
 </body>
 </html>
