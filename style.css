@@ -427,3 +427,4 @@ body.yatay-acik { overflow: hidden; }
 .sc-liste { list-style: none; padding: 0; margin: 8px 0 0; }
 .sc-liste li { padding: 5px 0; border-bottom: 1px solid var(--line); }
 .sc-bekle { margin: 8px 0 4px; }
+.sc-ens { margin: 10px 0 4px; }

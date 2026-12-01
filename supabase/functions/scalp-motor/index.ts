@@ -3,7 +3,7 @@
 import './scalp_cekirdek.js';
 // deno-lint-ignore no-explicit-any
 const SC: any = (globalThis as any).SC;
-const A = SC.AYAR, PIP = SC.PIP;
+const A0 = SC.AYAR;
 const URL_ = Deno.env.get('SUPABASE_URL')!, KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const H = { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' };
 const RAW = 'https://raw.githubusercontent.com/alicancatik/demo-portfoy/main/data/';
@@ -15,8 +15,15 @@ async function rest(yol: string, ops: RequestInit = {}) {
 }
 const upsert = (tablo: string, satir: unknown, cakisma: string) => rest(`${tablo}?on_conflict=${cakisma}`, { method: 'POST', body: JSON.stringify(satir), headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
 
-async function td(anahtar: string, aralik: string, adet: number) {
-  const j = await (await fetch(`https://api.twelvedata.com/time_series?symbol=EUR/USD&interval=${aralik}&outputsize=${adet}&timezone=UTC&apikey=${encodeURIComponent(anahtar)}`)).json();
+// Coinbase (BTC/USD): anahtarsız, ücretsiz; mumlar [zaman_sn, düşük, yüksek, açılış, kapanış, hacim], yeniden eskiye
+async function cb(aralik: string, _adet: number) {
+  const g = aralik === '1min' ? 60 : 900;
+  const j = await (await fetch(`https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=${g}`, { headers: { 'User-Agent': 'demo-portfoy/1.0' } })).json();
+  if (!Array.isArray(j)) throw new Error('Coinbase: ' + (j?.message || 'veri gelmedi'));
+  return j.map((k: number[]) => [k[0] * 1000, k[3], k[2], k[1], k[4]]).sort((a: number[], b: number[]) => a[0] - b[0]);
+}
+async function td(anahtar: string, aralik: string, adet: number, sembol = 'EUR/USD') {
+  const j = await (await fetch(`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(sembol)}&interval=${aralik}&outputsize=${adet}&timezone=UTC&apikey=${encodeURIComponent(anahtar)}`)).json();
   if (j.status === 'error' || !j.values) throw new Error(j.code === 429 ? 'Twelve Data dakikalık kota doldu' : (j.message || 'veri gelmedi'));
   // deno-lint-ignore no-explicit-any
   return j.values.map((v: any) => [Date.parse(v.datetime.replace(' ', 'T') + 'Z'), +v.open, +v.high, +v.low, +v.close]).reverse();
@@ -51,52 +58,61 @@ Deno.serve(async (req) => {
     // önbellek: takvim (saatlik), USD/TRY (günlük)
     if (!D.takvim || simdi - (D.takvim_ts || 0) > 3600e3) { try { const a = await (await fetch(RAW + 'analiz.json')).json(); D.takvim = a.takvim || []; D.takvim_ts = simdi; } catch (_) { /* eski kalır */ } }
     if (!D.usdtry || D.usdtry_gun !== gun) { try { const f = await (await fetch(RAW + 'fiyatlar.json')).json(); D.usdtry = f.sort((x: { tarih: string }, y: { tarih: string }) => (x.tarih < y.tarih ? -1 : 1)).at(-1).usdtry; D.usdtry_gun = gun; } catch (_) { D.usdtry = D.usdtry || 50; } }
-    // fiyat: 1 dk her çağrıda (1 kredi), 15 dk 15 dakikada bir
-    const B1 = await td(key.deger, '1min', 300);
-    if (!D.b15?.length || simdi - (D.b15_ts || 0) > 14 * 60000) { D.b15 = birlestir(D.b15 || [], await td(key.deger, '15min', D.b15?.length ? 5 : 260), 300); D.b15_ts = simdi; }
-    const B = B1.slice(0, -1), son = B1.at(-1), i = B.length - 1;
-    const G = SC.gosterge(B), yon = SC.yon15(D.b15.filter((b: number[]) => b[0] + 900000 <= B[i][0] + 60000));
-
     // defter: son 2 günün kayıtları
     const L: Record<string, unknown>[] = (await rest(`scalp_islemler?select=veri&user_id=eq.${uid}&silindi=eq.false&degisti=gte.${new Date(simdi - 2 * 864e5).toISOString()}`)).map((x: { veri: Record<string, unknown> }) => x.veri);
     const yaz: Record<string, unknown>[] = [];
     const kaydet = (k: Record<string, unknown>) => { k.degisti = new Date().toISOString(); yaz.push(k); const j = L.findIndex((x) => x.id === k.id); if (j >= 0) L[j] = k; else L.push(k); };
     // deno-lint-ignore no-explicit-any
+    const ensOf = (x: any) => x.ens || 'EURUSD';
+    // deno-lint-ignore no-explicit-any
     const isl = () => L.filter((x: any) => x.tur === 'islem');
-
-    // 1) açık işlemler ve sonucu belli olmayan sinyaller
+    // günlük sınırlar tüm hesap için ortak
     // deno-lint-ignore no-explicit-any
-    for (const x of [...L] as any[]) {
-      if (x.tur === 'islem' && x.durum === 'acik') { const r = SC.sonuc(B.filter((b: number[]) => b[0] >= Math.ceil(x.ts / 60000) * 60000), x); if (r) kaydet({ ...x, ...r, durum: 'kapali', net_tl: +SC.tlKZ(r.net_pip, x.birim, x.usdtry).toFixed(2) }); }
-      else if (x.tur === 'sinyal' && x.r == null && !x.belirsiz) { const r = SC.sonuc(B.filter((b: number[]) => b[0] >= x.ts), x); if (r) kaydet({ ...x, ...r }); else if (B[0][0] > x.ts) kaydet({ ...x, belirsiz: true }); }
+    const gunDurum = () => { const bugun = isl().filter((t: any) => SC.trGun(t.ts) === gun), kap = bugun.filter((t: any) => t.durum === 'kapali').sort((a: any, b: any) => a.cikis_ts - b.cikis_ts);
+      let seri = 0; for (let k = kap.length - 1; k >= 0 && (kap[k] as { net_tl: number }).net_tl < 0; k--) seri++;
+      // deno-lint-ignore no-explicit-any
+      const net = kap.reduce((t: number, x: any) => t + x.net_tl, 0); return bugun.length >= A0.gunluk_islem || seri >= A0.gunluk_kayip_seri || net <= -A0.gunluk_zarar_tl; };
+    D.ens = D.ens || {};
+    const hatalar: string[] = [];
+    const KAYNAK: Record<string, (ar: string, n: number) => Promise<number[][]>> = { EURUSD: (ar, n) => td(key.deger, ar, n), BTCUSD: (ar, n) => cb(ar, n) };
+    for (const kod of Object.keys(KAYNAK)) {
+      const A = SC.ayar(kod), E = D.ens[kod] = D.ens[kod] || {};
+      try {
+        // fiyat: 1 dk her çağrıda, 15 dk 15 dakikada bir (EUR/USD: Twelve Data kredisi; BTC/USD: Coinbase, kredisiz)
+        const B1 = await KAYNAK[kod]('1min', 300);
+        if (!E.b15?.length || simdi - (E.b15_ts || 0) > 14 * 60000) { E.b15 = birlestir(E.b15 || [], await KAYNAK[kod]('15min', E.b15?.length ? 5 : 260), 300); E.b15_ts = simdi; }
+        const B = B1.slice(0, -1), son = B1.at(-1)!, i = B.length - 1;
+        const G = SC.gosterge(B), yon = SC.yon15(E.b15.filter((b: number[]) => b[0] + 900000 <= B[i][0] + 60000));
+        // 1) açık işlemler ve sonucu belli olmayan sinyaller
+        // deno-lint-ignore no-explicit-any
+        for (const x of [...L].filter((x: any) => ensOf(x) === kod) as any[]) {
+          if (x.tur === 'islem' && x.durum === 'acik') { const r = SC.sonuc(B.filter((b: number[]) => b[0] >= Math.ceil(x.ts / 60000) * 60000), x, A); if (r) kaydet({ ...x, ...r, durum: 'kapali', net_tl: +SC.tlKZ(r.net_pip, x.birim, x.usdtry, A).toFixed(2) }); }
+          else if (x.tur === 'sinyal' && x.r == null && !x.belirsiz) { const r = SC.sonuc(B.filter((b: number[]) => b[0] >= x.ts), x, A); if (r) kaydet({ ...x, ...r }); else if (B[0][0] > x.ts) kaydet({ ...x, belirsiz: true }); }
+        }
+        // 2) yeni sinyal
+        const s = SC.degerlendir(B, i, G, yon, D.takvim || [], A);
+        // deno-lint-ignore no-explicit-any
+        const sonS = L.filter((x: any) => x.tur === 'sinyal' && ensOf(x) === kod).reduce((m: number, x: any) => Math.max(m, x.ts), 0);
+        // deno-lint-ignore no-explicit-any
+        let yeni: any = null;
+        if (s && s.ts > sonS && s.ts - sonS >= A.bekleme_dk * 60000) { yeni = { id: (kod === 'EURUSD' ? 's' : 's' + kod + '-') + s.ts, tur: 'sinyal', ...s }; kaydet(yeni); }
+        // 3) otomatik giriş: bu enstrümanda açık işlem yok, günlük sınırlar dolmamış
+        // deno-lint-ignore no-explicit-any
+        const acik = isl().some((t: any) => t.durum === 'acik' && ensOf(t) === kod);
+        if (oto && yeni?.gecerli && !acik && !gunDurum() && simdi - yeni.ts < 90000) {
+          const mid = son[4], d = yeni.yon, b = SC.buyukluk(yeni.stop_pip, D.usdtry, A);
+          const t = { id: 'i' + simdi + (kod === 'EURUSD' ? '' : kod), tur: 'islem', ens: kod, sinyal_id: yeni.id, ts: simdi, yon: d, giris: mid, stop_pip: yeni.stop_pip, stop: mid - d * yeni.stop_pip * A.pip, hedef: mid + d * A.hedef_r * yeni.stop_pip * A.pip, birim: b.birim, lot: +b.lot.toFixed(6), usdtry: D.usdtry, durum: 'acik', seans: yeni.seans, otomatik: true };
+          kaydet(t); kaydet({ ...yeni, alindi: t.id });
+        }
+        // 4) tarama sayacı
+        const T = E.tarama?.gun === gun ? E.tarama : { gun, dk: 0, seans: 0, trendYok: 0, kurulumYok: 0, atrDusuk: 0, son: 0 };
+        if (B[i][0] > T.son) { T.son = B[i][0]; T.dk++; if (SC.seans(B[i][0] + 60000)) { T.seans++; if (!yon.yon) T.trendYok++; else if (!s) T.kurulumYok++; if (G.a[i] != null && G.a[i] / A.pip < A.atr_min_pip) T.atrDusuk++; } }
+        Object.assign(E, { tarama: T, bars: B1.slice(-90), yon, atr_pip: G.a[i] != null ? +(G.a[i] / A.pip).toFixed(2) : null, fiyat: son[4], fiyat_ts: simdi, hata: null });
+      } catch (e) { E.hata = String((e as Error).message || e); hatalar.push(`${A.ad}: ${E.hata}`); }
     }
-    // 2) yeni sinyal (son kapanmış mum)
-    const s = SC.degerlendir(B, i, G, yon, D.takvim || []);
-    // deno-lint-ignore no-explicit-any
-    const sonS = L.filter((x: any) => x.tur === 'sinyal').reduce((m: number, x: any) => Math.max(m, x.ts), 0);
-    // deno-lint-ignore no-explicit-any
-    let yeniSinyal: any = null;
-    if (s && s.ts > sonS && s.ts - sonS >= A.bekleme_dk * 60000) { yeniSinyal = { id: 's' + s.ts, tur: 'sinyal', ...s }; kaydet(yeniSinyal); }
-    // 3) otomatik giriş: geçerli sinyal, açık işlem yok, günlük limitler dolmamış
-    // deno-lint-ignore no-explicit-any
-    const bugun = isl().filter((t: any) => SC.trGun(t.ts) === gun), kap = bugun.filter((t: any) => t.durum === 'kapali').sort((a: any, b: any) => a.cikis_ts - b.cikis_ts);
-    let seri = 0; for (let k = kap.length - 1; k >= 0 && (kap[k] as { net_tl: number }).net_tl < 0; k--) seri++;
-    // deno-lint-ignore no-explicit-any
-    const net = kap.reduce((t: number, x: any) => t + x.net_tl, 0), bitti = bugun.length >= A.gunluk_islem || seri >= A.gunluk_kayip_seri || net <= -A.gunluk_zarar_tl;
-    // deno-lint-ignore no-explicit-any
-    const acik = isl().some((t: any) => t.durum === 'acik');
-    if (oto && yeniSinyal?.gecerli && !acik && !bitti && simdi - yeniSinyal.ts < 90000) {
-      const mid = son[4], d = yeniSinyal.yon, b = SC.buyukluk(yeniSinyal.stop_pip, D.usdtry);
-      const t = { id: 'i' + simdi, tur: 'islem', sinyal_id: yeniSinyal.id, ts: simdi, yon: d, giris: mid, stop_pip: yeniSinyal.stop_pip, stop: mid - d * yeniSinyal.stop_pip * PIP, hedef: mid + d * A.hedef_r * yeniSinyal.stop_pip * PIP, birim: b.birim, lot: +b.lot.toFixed(4), usdtry: D.usdtry, durum: 'acik', seans: yeniSinyal.seans, otomatik: true };
-      kaydet(t); kaydet({ ...yeniSinyal, alindi: t.id });
-    }
-    // 4) tarama sayacı
-    const T = D.tarama?.gun === gun ? D.tarama : { gun, dk: 0, seans: 0, trendYok: 0, kurulumYok: 0, atrDusuk: 0, son: 0 };
-    if (B[i][0] > T.son) { T.son = B[i][0]; T.dk++; if (SC.seans(B[i][0] + 60000)) { T.seans++; if (!yon.yon) T.trendYok++; else if (!s) T.kurulumYok++; if (G.a[i] != null && G.a[i] / PIP < A.atr_min_pip) T.atrDusuk++; } }
-    D.tarama = T;
-
     if (yaz.length) await upsert('scalp_islemler', yaz.map((v) => ({ user_id: uid, id: v.id, veri: v, silindi: false, degisti: v.degisti })), 'user_id,id');
-    Object.assign(D, { bars: B1.slice(-90), yon, atr_pip: G.a[i] != null ? +(G.a[i] / PIP).toFixed(2) : null, fiyat: son[4], fiyat_ts: simdi, motor_ts: simdi, hata: null, otomatik: oto });
+    for (const k of ['bars', 'yon', 'atr_pip', 'fiyat', 'fiyat_ts', 'tarama', 'b15', 'b15_ts']) delete D[k]; // eski tek enstrüman alanları
+    Object.assign(D, { motor_ts: simdi, hata: hatalar.length ? hatalar.join(' · ') : null, otomatik: oto });
   } catch (e) {
     D.hata = String((e as Error).message || e); D.motor_ts = simdi;
   }

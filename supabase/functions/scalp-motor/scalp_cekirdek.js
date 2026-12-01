@@ -4,6 +4,8 @@
 (function (kok, fab) { const m = fab(); if (typeof module === 'object' && module && module.exports) module.exports = m; if (kok) kok.SC = m; })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   const PIP = 0.0001;
   const AYAR = {
+    kod: 'EURUSD', ad: 'EUR/USD', pip: PIP, ond: 5, lot_birim: 100000, pip_ad: 'pip',
+    dokun_pip: 0.2,         // EMA20'ye "değdi" sayılan pay
     masraf_pip: 1.5,        // gidiş-dönüş: spread ~1 pip + komisyon/kayma ~0,5 pip
     risk_tl: 10,            // işlem başı risk (masraf dahil stop'ta kaybedilecek tutar)
     hesap_tl: 1000,
@@ -14,6 +16,12 @@
     haber_dk: 30, haber_ulke: ['ABD', 'AB', 'Almanya', 'Euro Bölgesi', 'Fransa'],
     gunluk_islem: 10, gunluk_kayip_seri: 3, gunluk_zarar_tl: 30, bekleme_dk: 5,
   };
+  // Enstrümana özgü değerler. BTC/USD'de "pip" 1 dolardır; masraf CFD spread + komisyon (~%0,03).
+  const ENS = {
+    EURUSD: {},
+    BTCUSD: { kod: 'BTCUSD', ad: 'BTC/USD', pip: 1, ond: 0, lot_birim: 1, pip_ad: '$', dokun_pip: 3, masraf_pip: 20, stop_min_pip: 80, atr_min_pip: 15, haber_ulke: ['ABD'] },
+  };
+  const ayar = (kod) => ({ ...AYAR, ...(ENS[kod || 'EURUSD'] || {}) });
 
   function ema(c, n) { const k = 2 / (n + 1), o = new Array(c.length).fill(null); let e = null; for (let i = 0; i < c.length; i++) { if (i < n - 1) continue; if (e === null) { e = c.slice(0, n).reduce((a, b) => a + b, 0) / n; } else e = c[i] * k + e * (1 - k); o[i] = e; } return o; }
   function rsi(c, n) { const o = new Array(c.length).fill(null); let g = 0, l = 0; for (let i = 1; i < c.length; i++) { const d = c[i] - c[i - 1], up = Math.max(d, 0), dn = Math.max(-d, 0); if (i <= n) { g += up; l += dn; if (i === n) { g /= n; l /= n; o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } continue; } g = (g * (n - 1) + up) / n; l = (l * (n - 1) + dn) / n; o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } return o; }
@@ -41,18 +49,18 @@
   // Son kapanmış mum (i) için kurulum var mı? Filtrelerin hepsi sonuçta raporlanır; sinyal yalnız hepsi geçerse.
   function degerlendir(B, i, G, yon, takvim, A = AYAR) {
     const b = B[i], e = G.e20[i], r = G.r[i], a = G.a[i]; if (e == null || r == null || a == null) return null;
-    const ms = b[0] + 60000, sns = seans(ms, A), haber = haberYakin(ms, takvim, A), atrPip = a / PIP;
+    const P = A.pip, ms = b[0] + 60000, sns = seans(ms, A), haber = haberYakin(ms, takvim, A), atrPip = a / P;
     const enDusuk = Math.min(...B.slice(i - 2, i + 1).map((x) => x[3])), enYuksek = Math.max(...B.slice(i - 2, i + 1).map((x) => x[2]));
     const rGecmis = G.r.slice(i - A.rsi_geri_bak, i).filter((x) => x != null);
-    const L = yon.yon === 1 && enDusuk <= e + 0.2 * PIP && Math.min(...rGecmis) < A.rsi_alt && r >= A.rsi_alt && b[4] > B[i - 1][4] && b[4] > e;
-    const S = yon.yon === -1 && enYuksek >= e - 0.2 * PIP && Math.max(...rGecmis) > A.rsi_ust && r <= A.rsi_ust && b[4] < B[i - 1][4] && b[4] < e;
+    const L = yon.yon === 1 && enDusuk <= e + A.dokun_pip * P && Math.min(...rGecmis) < A.rsi_alt && r >= A.rsi_alt && b[4] > B[i - 1][4] && b[4] > e;
+    const S = yon.yon === -1 && enYuksek >= e - A.dokun_pip * P && Math.max(...rGecmis) > A.rsi_ust && r <= A.rsi_ust && b[4] < B[i - 1][4] && b[4] < e;
     if (!L && !S) return null;
     const engel = [];
-    if (!sns) engel.push('seans dışı'); if (haber) engel.push(`haber: ${haber.baslik}`); if (atrPip < A.atr_min_pip) engel.push(`volatilite düşük (ATR ${atrPip.toFixed(1)} pip)`);
+    if (!sns) engel.push('seans dışı'); if (haber) engel.push(`haber: ${haber.baslik}`); if (atrPip < A.atr_min_pip) engel.push(`volatilite düşük (ATR ${atrPip.toFixed(1)} ${A.pip_ad})`);
     const d = L ? 1 : -1, stopPip = Math.max(A.stop_atr * atrPip, A.stop_min_pip);
     const rDerin = L ? Math.min(...rGecmis) : Math.max(...rGecmis);
     return {
-      ts: ms, yon: d, giris: b[4], stop_pip: +stopPip.toFixed(1), stop: b[4] - d * stopPip * PIP, hedef: b[4] + d * A.hedef_r * stopPip * PIP,
+      ens: A.kod, ts: ms, yon: d, giris: b[4], stop_pip: +stopPip.toFixed(1), stop: b[4] - d * stopPip * P, hedef: b[4] + d * A.hedef_r * stopPip * P,
       seans: sns || 'seans dışı', atr_pip: +atrPip.toFixed(2), rsi_derin: Math.round(rDerin), engel, gecerli: !engel.length,
       neden: `${yon.neden}; 1 dk: EMA20'ye geri çekilme, RSI7 ${Math.round(rDerin)}'dan ${Math.round(r)}'a döndü, mum ${d === 1 ? 'bir öncekinin üstünde' : 'bir öncekinin altında'} kapandı`,
     };
@@ -71,15 +79,15 @@
     return null; // henüz belli değil
   }
   function kapanis(x, fiyat, ts, sebep, A = AYAR) {
-    const brutPip = (fiyat - x.giris) * x.yon / PIP, netPip = brutPip - A.masraf_pip, riskPip = x.stop_pip + A.masraf_pip;
+    const brutPip = (fiyat - x.giris) * x.yon / A.pip, netPip = brutPip - A.masraf_pip, riskPip = x.stop_pip + A.masraf_pip;
     return { cikis: fiyat, cikis_ts: ts, sebep, net_pip: +netPip.toFixed(1), r: +(netPip / riskPip).toFixed(2) };
   }
   // Büyüklük: stop'ta masraf dahil risk_tl kaybedilecek kadar birim
-  function buyukluk(stopPip, usdtry, A = AYAR) { const birim = A.risk_tl / ((stopPip + A.masraf_pip) * PIP * usdtry); return { birim: Math.round(birim), lot: birim / 100000, pip_tl: birim * PIP * usdtry }; }
-  const tlKZ = (netPip, birim, usdtry) => netPip * PIP * birim * usdtry;
+  function buyukluk(stopPip, usdtry, A = AYAR) { const birim = A.risk_tl / ((stopPip + A.masraf_pip) * A.pip * usdtry); return { birim: A.lot_birim === 1 ? +birim.toFixed(6) : Math.round(birim), lot: birim / A.lot_birim, pip_tl: birim * A.pip * usdtry }; }
+  const tlKZ = (netPip, birim, usdtry, A = AYAR) => netPip * A.pip * birim * usdtry;
 
   // 1 dk mumlardan 15 dk mum
   function topla15(B) { const m = new Map(); for (const b of B) { const k = Math.floor(b[0] / 900000) * 900000; const o = m.get(k); if (!o) m.set(k, [k, b[1], b[2], b[3], b[4]]); else { o[2] = Math.max(o[2], b[2]); o[3] = Math.min(o[3], b[3]); o[4] = b[4]; } } return [...m.values()].sort((a, b) => a[0] - b[0]); }
 
-  return { AYAR, PIP, ema, rsi, atr, seans, haberYakin, yon15, gosterge, degerlendir, sonuc, kapanis, buyukluk, tlKZ, topla15, trSaat, trGun };
+  return { AYAR, ENS, ayar, PIP, ema, rsi, atr, seans, haberYakin, yon15, gosterge, degerlendir, sonuc, kapanis, buyukluk, tlKZ, topla15, trSaat, trGun };
 });

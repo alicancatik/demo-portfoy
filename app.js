@@ -911,7 +911,7 @@ async function yukle() {
 document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => git(b.dataset.go)));
 
 // ---------- Başlık: ayarlar, yenile ----------
-const SURUM = 'v53';
+const SURUM = 'v54';
 window.ayarAc = ayarAc;
 function ayarAc(ac) { $('#ayarlar').hidden = !ac; document.body.style.overflow = ac ? 'hidden' : ''; if (ac && window.cihazlariCiz) window.cihazlariCiz(); if (ac && window.faceAyar) window.faceAyar(); }
 $('#ayar-btn').onclick = () => ayarAc(true);
