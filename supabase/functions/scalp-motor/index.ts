@@ -1,5 +1,5 @@
 // Scalp motoru (EUR/USD 1 dk). pg_cron her dakika çağırır; uygulama açık olmasa da sinyal üretir, işlemi otomatik açar ve yönetir.
-// Kurallar scalp_cekirdek.js'tedir (uygulamayla aynı dosya). Veri: Kraken (EUR/USD, GBP/USD) ve Coinbase (BTC/USD), anahtarsız.
+// Kurallar scalp_cekirdek.js'tedir (uygulamayla aynı dosya). Veri: Kraken (EUR/USD, GBP/USD, AUD/USD, USD/CAD, altın=PAXG) ve Coinbase (ETH, BTC), anahtarsız.
 import './scalp_cekirdek.js';
 // deno-lint-ignore no-explicit-any
 const SC: any = (globalThis as any).SC;
@@ -16,9 +16,9 @@ async function rest(yol: string, ops: RequestInit = {}) {
 const upsert = (tablo: string, satir: unknown, cakisma: string) => rest(`${tablo}?on_conflict=${cakisma}`, { method: 'POST', body: JSON.stringify(satir), headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
 
 // Coinbase (BTC/USD): anahtarsız, ücretsiz; mumlar [zaman_sn, düşük, yüksek, açılış, kapanış, hacim], yeniden eskiye
-async function cb(aralik: string, _adet: number) {
+async function cb(aralik: string, _adet: number, urun = 'BTC-USD') {
   const g = aralik === '1min' ? 60 : 900;
-  const j = await (await fetch(`https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=${g}`, { headers: { 'User-Agent': 'demo-portfoy/1.0' } })).json();
+  const j = await (await fetch(`https://api.exchange.coinbase.com/products/${urun}/candles?granularity=${g}`, { headers: { 'User-Agent': 'demo-portfoy/1.0' } })).json();
   if (!Array.isArray(j)) throw new Error('Coinbase: ' + (j?.message || 'veri gelmedi'));
   return j.map((k: number[]) => [k[0] * 1000, k[3], k[2], k[1], k[4]]).sort((a: number[], b: number[]) => a[0] - b[0]);
 }
@@ -73,7 +73,7 @@ Deno.serve(async (req) => {
       const net = kap.reduce((t: number, x: any) => t + x.net_tl, 0); return bugun.length >= A0.gunluk_islem || seri >= A0.gunluk_kayip_seri || net <= -A0.gunluk_zarar_tl; };
     D.ens = D.ens || {};
     const hatalar: string[] = [];
-    const KAYNAK: Record<string, (ar: string, n: number) => Promise<number[][]>> = { EURUSD: (ar) => kr('EURUSD', ar), GBPUSD: (ar) => kr('GBPUSD', ar), BTCUSD: (ar, n) => cb(ar, n) };
+    const KAYNAK: Record<string, (ar: string, n: number) => Promise<number[][]>> = { EURUSD: (ar) => kr('EURUSD', ar), GBPUSD: (ar) => kr('GBPUSD', ar), AUDUSD: (ar) => kr('AUDUSD', ar), USDCAD: (ar) => kr('USDCAD', ar), XAUUSD: (ar) => kr('PAXGUSD', ar), ETHUSD: (ar, n) => cb(ar, n, 'ETH-USD'), BTCUSD: (ar, n) => cb(ar, n) };
     for (const kod of Object.keys(KAYNAK)) {
       const A = SC.ayar(kod), E = D.ens[kod] = D.ens[kod] || {};
       try {
@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
         // 1) açık işlemler ve sonucu belli olmayan sinyaller
         // deno-lint-ignore no-explicit-any
         for (const x of [...L].filter((x: any) => ensOf(x) === kod) as any[]) {
-          if (x.tur === 'islem' && x.durum === 'acik') { const r = SC.sonuc(B.filter((b: number[]) => b[0] >= Math.ceil(x.ts / 60000) * 60000), x, A); if (r) kaydet({ ...x, ...r, durum: 'kapali', net_tl: +SC.tlKZ(r.net_pip, x.birim, x.usdtry, A).toFixed(2) }); }
+          if (x.tur === 'islem' && x.durum === 'acik') { const r = SC.sonuc(B.filter((b: number[]) => b[0] >= Math.ceil(x.ts / 60000) * 60000), x, A); if (r) kaydet({ ...x, ...r, durum: 'kapali', net_tl: +SC.tlKZ(r.net_pip, x.birim, x.usdtry, A, x.giris).toFixed(2) }); }
           else if (x.tur === 'sinyal' && x.r == null && !x.belirsiz) { const r = SC.sonuc(B.filter((b: number[]) => b[0] >= x.ts), x, A); if (r) kaydet({ ...x, ...r }); else if (B[0][0] > x.ts) kaydet({ ...x, belirsiz: true }); }
         }
         // 2) yeni sinyal
@@ -99,7 +99,7 @@ Deno.serve(async (req) => {
         // deno-lint-ignore no-explicit-any
         const acik = isl().some((t: any) => t.durum === 'acik' && ensOf(t) === kod);
         if (oto && yeni?.gecerli && !acik && !gunDurum() && simdi - yeni.ts < 150000) {
-          const mid = son[4], d = yeni.yon, b = SC.buyukluk(yeni.stop_pip, D.usdtry, A);
+          const mid = son[4], d = yeni.yon, b = SC.buyukluk(yeni.stop_pip, D.usdtry, A, mid);
           const t = { id: 'i' + simdi + (kod === 'EURUSD' ? '' : kod), tur: 'islem', ens: kod, sinyal_id: yeni.id, ts: simdi, yon: d, giris: mid, stop_pip: yeni.stop_pip, stop: mid - d * yeni.stop_pip * A.pip, hedef: mid + d * A.hedef_r * yeni.stop_pip * A.pip, birim: b.birim, lot: +b.lot.toFixed(6), usdtry: D.usdtry, durum: 'acik', seans: yeni.seans, otomatik: true };
           kaydet(t); kaydet({ ...yeni, alindi: t.id });
         }

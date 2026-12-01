@@ -64,10 +64,10 @@
     const neden = L.length >= A.gunluk_islem ? `günlük ${A.gunluk_islem} işlem doldu` : seri >= A.gunluk_kayip_seri ? `üst üste ${seri} kayıp` : net <= -A.gunluk_zarar_tl ? `günlük zarar ${tl(-net)}` : '';
     return { sayi: L.length, net, seri, bitti: !!neden, neden };
   }
-  function islemKapat(x, r) { kaydet({ ...x, ...r, durum: 'kapali', net_tl: +SC.tlKZ(r.net_pip, x.birim, x.usdtry, SC.ayar(ensOf(x))).toFixed(2) }); }
+  function islemKapat(x, r) { kaydet({ ...x, ...r, durum: 'kapali', net_tl: +SC.tlKZ(r.net_pip, x.birim, x.usdtry, SC.ayar(ensOf(x)), x.giris).toFixed(2) }); }
   function isleme_gir(s) {
     const B = B1; if (!B.length) return; const mid = B[B.length - 1][4], d = s.yon, A = SC.ayar(ensOf(s));
-    const u = usdtry(), b = SC.buyukluk(s.stop_pip, u, A);
+    const u = usdtry(), b = SC.buyukluk(s.stop_pip, u, A, mid);
     const t = { id: 'i' + Date.now() + (ensOf(s) === 'EURUSD' ? '' : ensOf(s)), tur: 'islem', ens: ensOf(s), sinyal_id: s.id, ts: Date.now(), yon: d, giris: mid, stop_pip: s.stop_pip, stop: mid - d * s.stop_pip * A.pip, hedef: mid + d * A.hedef_r * s.stop_pip * A.pip, birim: b.birim, lot: +b.lot.toFixed(6), usdtry: u, durum: 'acik', seans: s.seans };
     kaydet(t); kaydet({ ...s, alindi: t.id }); ciz();
   }
@@ -120,7 +120,7 @@
 
     // açık işlem
     if (acik && son) {
-      const k = E('div', 'box islem acik-scalp'), r = SC.kapanis(acik, son[4], ms, 'anlık', AE), kzTL = SC.tlKZ(r.net_pip, acik.birim, acik.usdtry, AE);
+      const k = E('div', 'box islem acik-scalp'), r = SC.kapanis(acik, son[4], ms, 'anlık', AE), kzTL = SC.tlKZ(r.net_pip, acik.birim, acik.usdtry, AE, acik.giris);
       const kalan = Math.max(0, Math.round((acik.ts + A.sure_dk * 60000 - ms) / 60000));
       k.append(E('div', 'sinyal-bas', `${acik.yon === 1 ? 'ALIŞ' : 'SATIŞ'} açık · ${saat(acik.ts)}${acik.otomatik ? ' · otomatik' : ''}`));
       const p = E('p', 'seviye', `${tlS(kzTL)} · ${rY(r.r)} · ${r.net_pip.toLocaleString('tr-TR')} ${AE.pip_ad} (masraf dahil)`); renk(p, kzTL); k.append(p);
@@ -131,7 +131,7 @@
     // sinyal
     const sinyal = L.filter((x) => x.tur === 'sinyal' && ensOf(x) === SEC && !x.alindi && x.gecerli && ms - x.ts < 2 * 60000).sort((a, b) => b.ts - a.ts)[0];
     if (sinyal && !acik) {
-      const k = E('div', 'box islem sc-sinyal'), b = SC.buyukluk(sinyal.stop_pip, usdtry(), AE);
+      const k = E('div', 'box islem sc-sinyal'), b = SC.buyukluk(sinyal.stop_pip, usdtry(), AE, sinyal.giris);
       k.append(E('div', 'sinyal-bas', `${sinyal.yon === 1 ? 'ALIŞ' : 'SATIŞ'} sinyali · ${saat(sinyal.ts)} · ${sinyal.seans}`));
       k.append(E('p', 'small', sinyal.neden));
       k.append(E('p', 'small muted', `Stop ${sinyal.stop_pip.toLocaleString('tr-TR')} ${AE.pip_ad} · hedef ${(sinyal.stop_pip * A.hedef_r).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} ${AE.pip_ad} · ${b.lot.toLocaleString('tr-TR', { maximumFractionDigits: 4 })} lot · risk ${A.risk_tl} TL (masraf dahil) · 30 dk süre`));

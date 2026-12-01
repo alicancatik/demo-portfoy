@@ -20,6 +20,10 @@
   const ENS = {
     EURUSD: {},
     GBPUSD: { kod: 'GBPUSD', ad: 'GBP/USD', masraf_pip: 1.8, haber_ulke: ['ABD', 'İngiltere'] },
+    AUDUSD: { kod: 'AUDUSD', ad: 'AUD/USD', masraf_pip: 1.6, haber_ulke: ['ABD', 'Avustralya', 'Çin'] },
+    USDCAD: { kod: 'USDCAD', ad: 'USD/CAD', ters: true, masraf_pip: 1.8, haber_ulke: ['ABD', 'Kanada'] }, // kâr/zarar CAD cinsinden: fiyata bölünür
+    XAUUSD: { kod: 'XAUUSD', ad: 'Altın (XAU/USD)', pip: 0.1, ond: 2, lot_birim: 100, pip_ad: 'pip ($0,1)', dokun_pip: 1, masraf_pip: 4, stop_min_pip: 16, atr_min_pip: 5, haber_ulke: ['ABD'] },
+    ETHUSD: { kod: 'ETHUSD', ad: 'ETH/USD', pip: 0.1, ond: 2, lot_birim: 1, pip_ad: 'pip ($0,1)', dokun_pip: 1.5, masraf_pip: 8, stop_min_pip: 32, atr_min_pip: 6, haber_ulke: ['ABD'] },
     BTCUSD: { kod: 'BTCUSD', ad: 'BTC/USD', pip: 1, ond: 0, lot_birim: 1, pip_ad: '$', dokun_pip: 3, masraf_pip: 20, stop_min_pip: 80, atr_min_pip: 15, haber_ulke: ['ABD'] },
   };
   const ayar = (kod) => ({ ...AYAR, ...(ENS[kod || 'EURUSD'] || {}) });
@@ -84,8 +88,9 @@
     return { cikis: fiyat, cikis_ts: ts, sebep, net_pip: +netPip.toFixed(1), r: +(netPip / riskPip).toFixed(2) };
   }
   // Büyüklük: stop'ta masraf dahil risk_tl kaybedilecek kadar birim
-  function buyukluk(stopPip, usdtry, A = AYAR) { const birim = A.risk_tl / ((stopPip + A.masraf_pip) * A.pip * usdtry); return { birim: A.lot_birim === 1 ? +birim.toFixed(6) : Math.round(birim), lot: birim / A.lot_birim, pip_tl: birim * A.pip * usdtry }; }
-  const tlKZ = (netPip, birim, usdtry, A = AYAR) => netPip * A.pip * birim * usdtry;
+  const pipDolar = (A, fiyat) => A.pip * (A.ters && fiyat ? 1 / fiyat : 1); // bir birimin 1 pip'lik hareketinin dolar değeri
+  function buyukluk(stopPip, usdtry, A = AYAR, fiyat) { const birim = A.risk_tl / ((stopPip + A.masraf_pip) * pipDolar(A, fiyat) * usdtry); return { birim: A.lot_birim >= 1000 ? Math.round(birim) : +birim.toFixed(6), lot: birim / A.lot_birim, pip_tl: birim * pipDolar(A, fiyat) * usdtry }; }
+  const tlKZ = (netPip, birim, usdtry, A = AYAR, fiyat) => netPip * pipDolar(A, fiyat) * birim * usdtry;
 
   // 1 dk mumlardan 15 dk mum
   function topla15(B) { const m = new Map(); for (const b of B) { const k = Math.floor(b[0] / 900000) * 900000; const o = m.get(k); if (!o) m.set(k, [k, b[1], b[2], b[3], b[4]]); else { o[2] = Math.max(o[2], b[2]); o[3] = Math.min(o[3], b[3]); o[4] = b[4]; } } return [...m.values()].sort((a, b) => a[0] - b[0]); }

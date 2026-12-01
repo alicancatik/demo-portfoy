@@ -428,3 +428,5 @@ body.yatay-acik { overflow: hidden; }
 .sc-liste li { padding: 5px 0; border-bottom: 1px solid var(--line); }
 .sc-bekle { margin: 8px 0 4px; }
 .sc-ens { margin: 10px 0 4px; }
+.sc-ens { display: flex; flex-wrap: wrap; }
+.sc-ens button { flex: 1 1 auto; font-size: 13px; padding: 8px 10px; }
