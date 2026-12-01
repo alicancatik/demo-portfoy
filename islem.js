@@ -899,10 +899,11 @@ if (typeof document !== 'undefined') {
     if (!L.length) gl.append(E('p', 'muted small', 'Henüz portföy işlemi yok. Başlangıç dağılımı olduğu gibi duruyor.'));
     for (const e of L) {
       const k = E('div', 'box pf-islem ' + (e.tur === 'al' ? 'al' : 'sat'));
-      const b = E('div', 'sinyal-bas'); b.append(E('b', '', `${e.tur === 'al' ? 'Alış' : 'Satış'} · ${e.ad} · ${tl(e.tutar_tl)}`), E('span', 'chip', `${tarihK(e.tarih)} · ${VADE[e.vade] ? e.vade : ''}`)); k.append(b);
+      const b = E('div', 'sinyal-bas'); b.append(E('b', '', e.tur === 'aktar' ? `Aktarım · ${e.ad} → kaldıraçlı kasa · ${tl(e.tutar_tl - e.maliyet_tl)}` : `${e.tur === 'al' ? 'Alış' : 'Satış'} · ${e.ad} · ${tl(e.tutar_tl)}`), E('span', 'chip', `${tarihK(e.tarih)} · ${VADE[e.vade] ? e.vade : ''}`)); k.append(b);
       const simdikiBirim = birimFiyat(e.varlik, son, bas), deg = (simdikiBirim / e.birim - 1) * 100;
       const p = E('p', 'small'); p.append(document.createTextNode(`O günden bu yana ${e.ad.toLowerCase()} fiyatı `)); const sp = E('b', '', fmt.pct(Math.round(deg * 10) / 10)); renk(sp, deg); p.append(sp);
-      p.append(document.createTextNode(e.tur === 'al' ? ' (alış için iyi olan yukarı).' : ' (satış için iyi olan aşağı).')); k.append(p);
+      p.append(document.createTextNode(e.tur === 'al' ? ' (alış için iyi olan yukarı).' : ' (satış için iyi olan aşağı).'));
+      if (e.tur === 'aktar') p.replaceChildren(document.createTextNode(`${e.ad} satıldı (${tl(e.tutar_tl)}, maliyet ${tl(e.maliyet_tl)}); net tutar kaldıraçlı kasaya geçti.`)); k.append(p);
       k.append(E('p', 'small muted', `Vade: ${VADE[e.vade] || '—'} · Gerekçe: ${e.gerekce}`));
       const ay = { kisa: 3 }[e.vade]; if (ay && !e.sistem) { const due = new Date(e.tarih + 'T00:00:00Z'); due.setUTCMonth(due.getUTCMonth() + ay); const ds = due.toISOString().slice(0, 10);
         k.append(E('p', 'small ' + (ds <= bugun ? 'uyari-metin' : 'muted'), ds <= bugun ? `Vadesi geldi (${tarihK(ds)}): gerekçen tuttu mu? Pozisyonu koru, artır ya da kapat; kararını yeni bir işlemle kaydet.` : `${e.vade === 'uzun' ? 'Yıllık kontrol' : 'Vade sonu'}: ${tarihK(ds)}`)); }

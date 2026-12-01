@@ -55,6 +55,10 @@ function guncel(D, ayar = {}) {
   for (const e of defter) {
     const r = satir(e.varlik), n = satir('nakit'); if (!r || !n) continue;
     const nb = nakitBuyume(bas.tarih, e.fiyat_tarihi || e.tarih); // nakit, işlem günündeki fon payı fiyatıyla
+    if (e.tur === 'aktar') { // varlıktan kaldıraçlı kasaya aktarım: varlık satılır, net tutar kasaya geçer
+      const k = poz.find((x) => x.kaldirac); if (!k) continue; const once = r.adet; r.adet = Math.max(0, r.adet - e.tutar_tl / e.birim); r.yatirilan *= once > 0 ? r.adet / once : 0;
+      k.adet += e.tutar_tl - e.maliyet_tl; k.yatirilan += e.tutar_tl - e.maliyet_tl; continue;
+    }
     if (e.tur === 'al') { n.adet -= e.tutar_tl / nb; n.yatirilan -= e.tutar_tl; r.adet += (e.tutar_tl - e.maliyet_tl) / e.birim; r.yatirilan += e.tutar_tl; }
     else { const once = r.adet; r.adet = Math.max(0, r.adet - e.tutar_tl / e.birim); r.yatirilan *= once > 0 ? r.adet / once : 0; n.adet += (e.tutar_tl - e.maliyet_tl) / nb; n.yatirilan += e.tutar_tl - e.maliyet_tl; }
   }
@@ -841,7 +845,7 @@ async function raporCiz(tarih) {
   if (Z.dokunulmasaydi || Z.portfoy_islemleri) {
     const ic = [];
     if (Z.dokunulmasaydi) ic.push(el('p', 'small', `Hiç dokunulmasaydı: ${fmt.tl(Z.dokunulmasaydi.deger)} TL · işlemlerin katkısı ${fmt.tlS(Z.dokunulmasaydi.islem_katkisi_tl)}`));
-    if (Z.portfoy_islemleri?.length) ic.push(tablo(['İşlem', 'Tutar', 'Vade'], Z.portfoy_islemleri.map((e) => [`${fmt.tarih(e.tarih)} · ${e.tur === 'al' ? 'Alış' : 'Satış'} ${e.ad}`, fmt.tl(e.tutar_tl), { kisa: 'Kısa', orta: 'Orta', uzun: 'Uzun' }[e.vade] || '—'])));
+    if (Z.portfoy_islemleri?.length) ic.push(tablo(['İşlem', 'Tutar', 'Vade'], Z.portfoy_islemleri.map((e) => [`${fmt.tarih(e.tarih)} · ${e.tur === 'aktar' ? 'Aktarım (kasaya)' : e.tur === 'al' ? 'Alış' : 'Satış'} ${e.ad}`, fmt.tl(e.tutar_tl), { kisa: 'Kısa', orta: 'Orta', uzun: 'Uzun' }[e.vade] || '—'])));
     bolum('Portföy işlemleri', ...ic, ...metinAl('portföy işlem'));
   }
   // 4) Kaldıraçlı işlemler
@@ -907,7 +911,7 @@ async function yukle() {
 document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => git(b.dataset.go)));
 
 // ---------- Başlık: ayarlar, yenile ----------
-const SURUM = 'v50';
+const SURUM = 'v51';
 window.ayarAc = ayarAc;
 function ayarAc(ac) { $('#ayarlar').hidden = !ac; document.body.style.overflow = ac ? 'hidden' : ''; if (ac && window.cihazlariCiz) window.cihazlariCiz(); if (ac && window.faceAyar) window.faceAyar(); }
 $('#ayar-btn').onclick = () => ayarAc(true);

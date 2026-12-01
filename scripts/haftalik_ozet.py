@@ -3,7 +3,7 @@
 Kullanım: python scripts/haftalik_ozet.py
 Çıktı: portföyün güncel değeri, haftalık ve başlangıçtan beri değişim, kovalar, kıyaslar (TÜFE, mevduat, S&P 500 TL),
 enstrümanların haftalık değişimi ve kaldıraçlı işlemler taraması.
-Kaldıraçlı kasalar: 4.000 TL saatlik sistem kasası (--kaldirac) + 1.000 TL EUR/USD scalp hesabı (--scalp); portföyde tek satır (5.000 TL) olarak durur.
+Kaldıraçlı kasalar: 5.000 TL saatlik sistem kasası (--kaldirac) + 1.000 TL EUR/USD scalp hesabı (--scalp, 1 Ara 2026 Ethereum'dan aktarıldı); portföyde tek satır olarak durur.
 """
 import argparse, datetime as dt, json, os, subprocess
 
@@ -86,6 +86,11 @@ def deger(r, defter=True):
             a, n = satir(e["varlik"]), satir("nakit")
             if not a or not n: continue
             nb = nakit_b(e.get("fiyat_tarihi") or e["tarih"])
+            if e["tur"] == "aktar":  # varlıktan kaldıraçlı kasaya
+                k = next((y for y in out if y.get("kaldirac")), None)
+                once = a["adet"]; a["adet"] = max(0, a["adet"] - e["tutar_tl"] / e["birim"]); a["yatirilan"] *= (a["adet"] / once) if once else 0
+                if k: k["adet"] += e["tutar_tl"] - e["maliyet_tl"]; k["yatirilan"] += e["tutar_tl"] - e["maliyet_tl"]
+                continue
             if e["tur"] == "al":
                 n["adet"] -= e["tutar_tl"] / nb; a["adet"] += (e["tutar_tl"] - e["maliyet_tl"]) / e["birim"]; a["yatirilan"] += e["tutar_tl"]; n["yatirilan"] -= e["tutar_tl"]
             else:
