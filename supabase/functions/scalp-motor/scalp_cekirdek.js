@@ -19,6 +19,7 @@
   // Enstrümana özgü değerler. BTC/USD'de "pip" 1 dolardır; masraf CFD spread + komisyon (~%0,03).
   const ENS = {
     EURUSD: {},
+    GBPUSD: { kod: 'GBPUSD', ad: 'GBP/USD', masraf_pip: 1.8, haber_ulke: ['ABD', 'İngiltere'] },
     BTCUSD: { kod: 'BTCUSD', ad: 'BTC/USD', pip: 1, ond: 0, lot_birim: 1, pip_ad: '$', dokun_pip: 3, masraf_pip: 20, stop_min_pip: 80, atr_min_pip: 15, haber_ulke: ['ABD'] },
   };
   const ayar = (kod) => ({ ...AYAR, ...(ENS[kod || 'EURUSD'] || {}) });

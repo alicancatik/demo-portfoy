@@ -1,5 +1,5 @@
 // Scalp motoru (EUR/USD 1 dk). pg_cron her dakika çağırır; uygulama açık olmasa da sinyal üretir, işlemi otomatik açar ve yönetir.
-// Kurallar scalp_cekirdek.js'tedir (uygulamayla aynı dosya). Veri: Twelve Data (anahtar ayarlar tablosunda, kullanıcıya ait).
+// Kurallar scalp_cekirdek.js'tedir (uygulamayla aynı dosya). Veri: Kraken (EUR/USD, GBP/USD) ve Coinbase (BTC/USD), anahtarsız.
 import './scalp_cekirdek.js';
 // deno-lint-ignore no-explicit-any
 const SC: any = (globalThis as any).SC;
@@ -22,11 +22,12 @@ async function cb(aralik: string, _adet: number) {
   if (!Array.isArray(j)) throw new Error('Coinbase: ' + (j?.message || 'veri gelmedi'));
   return j.map((k: number[]) => [k[0] * 1000, k[3], k[2], k[1], k[4]]).sort((a: number[], b: number[]) => a[0] - b[0]);
 }
-async function td(anahtar: string, aralik: string, adet: number, sembol = 'EUR/USD') {
-  const j = await (await fetch(`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(sembol)}&interval=${aralik}&outputsize=${adet}&timezone=UTC&apikey=${encodeURIComponent(anahtar)}`)).json();
-  if (j.status === 'error' || !j.values) throw new Error(j.code === 429 ? 'Twelve Data dakikalık kota doldu' : (j.message || 'veri gelmedi'));
-  // deno-lint-ignore no-explicit-any
-  return j.values.map((v: any) => [Date.parse(v.datetime.replace(' ', 'T') + 'Z'), +v.open, +v.high, +v.low, +v.close]).reverse();
+// Kraken (EUR/USD, GBP/USD spot): anahtarsız, ücretsiz, gerçek zamanlı; [zaman_sn, açılış, yüksek, düşük, kapanış, vwap, hacim, adet]
+async function kr(cift: string, aralik: string) {
+  const j = await (await fetch(`https://api.kraken.com/0/public/OHLC?pair=${cift}&interval=${aralik === '1min' ? 1 : 15}`)).json();
+  if (j.error?.length || !j.result) throw new Error('Kraken: ' + (j.error?.join(', ') || 'veri gelmedi'));
+  const k = Object.entries(j.result).find(([a]) => a !== 'last')?.[1] as (string | number)[][];
+  return k.map((b) => [+b[0] * 1000, +b[1], +b[2], +b[3], +b[4]]).slice(aralik === '1min' ? -300 : -300);
 }
 // deno-lint-ignore no-explicit-any
 const birlestir = (eski: any[], yeni: any[], n: number) => { const m = new Map(eski.map((b) => [b[0], b])); for (const b of yeni) m.set(b[0], b); return [...m.values()].sort((a, b) => a[0] - b[0]).slice(-n); };
@@ -47,10 +48,8 @@ Deno.serve(async (req) => {
   // deno-lint-ignore no-explicit-any
   let D: any = {}, uid = '';
   try {
-    const ay = await rest('ayarlar?select=user_id,anahtar,deger&anahtar=in.(td_key,scalp_otomatik)');
-    // deno-lint-ignore no-explicit-any
-    const key = ay.find((x: any) => x.anahtar === 'td_key'); if (!key) throw new Error('Twelve Data anahtarı yok');
-    uid = key.user_id;
+    const ay = await rest('ayarlar?select=user_id,anahtar,deger');
+    if (!ay?.length) throw new Error('kullanıcı ayarı yok'); uid = ay[0].user_id;
     // deno-lint-ignore no-explicit-any
     const oto = (ay.find((x: any) => x.anahtar === 'scalp_otomatik')?.deger ?? '1') !== '0';
     D = (await rest(`scalp_durum?select=veri&user_id=eq.${uid}`))?.[0]?.veri || {};
@@ -74,11 +73,11 @@ Deno.serve(async (req) => {
       const net = kap.reduce((t: number, x: any) => t + x.net_tl, 0); return bugun.length >= A0.gunluk_islem || seri >= A0.gunluk_kayip_seri || net <= -A0.gunluk_zarar_tl; };
     D.ens = D.ens || {};
     const hatalar: string[] = [];
-    const KAYNAK: Record<string, (ar: string, n: number) => Promise<number[][]>> = { EURUSD: (ar, n) => td(key.deger, ar, n), BTCUSD: (ar, n) => cb(ar, n) };
+    const KAYNAK: Record<string, (ar: string, n: number) => Promise<number[][]>> = { EURUSD: (ar) => kr('EURUSD', ar), GBPUSD: (ar) => kr('GBPUSD', ar), BTCUSD: (ar, n) => cb(ar, n) };
     for (const kod of Object.keys(KAYNAK)) {
       const A = SC.ayar(kod), E = D.ens[kod] = D.ens[kod] || {};
       try {
-        // fiyat: 1 dk her çağrıda, 15 dk 15 dakikada bir (EUR/USD: Twelve Data kredisi; BTC/USD: Coinbase, kredisiz)
+        // fiyat: 1 dk her çağrıda, 15 dk 15 dakikada bir (forex: Kraken, BTC: Coinbase; ikisi de anahtarsız ve kotasız)
         const B1 = await KAYNAK[kod]('1min', 300);
         if (!E.b15?.length || simdi - (E.b15_ts || 0) > 14 * 60000) { E.b15 = birlestir(E.b15 || [], await KAYNAK[kod]('15min', E.b15?.length ? 5 : 260), 300); E.b15_ts = simdi; }
         const B = B1.slice(0, -1), son = B1.at(-1)!, i = B.length - 1;
@@ -99,7 +98,7 @@ Deno.serve(async (req) => {
         // 3) otomatik giriş: bu enstrümanda açık işlem yok, günlük sınırlar dolmamış
         // deno-lint-ignore no-explicit-any
         const acik = isl().some((t: any) => t.durum === 'acik' && ensOf(t) === kod);
-        if (oto && yeni?.gecerli && !acik && !gunDurum() && simdi - yeni.ts < 90000) {
+        if (oto && yeni?.gecerli && !acik && !gunDurum() && simdi - yeni.ts < 150000) {
           const mid = son[4], d = yeni.yon, b = SC.buyukluk(yeni.stop_pip, D.usdtry, A);
           const t = { id: 'i' + simdi + (kod === 'EURUSD' ? '' : kod), tur: 'islem', ens: kod, sinyal_id: yeni.id, ts: simdi, yon: d, giris: mid, stop_pip: yeni.stop_pip, stop: mid - d * yeni.stop_pip * A.pip, hedef: mid + d * A.hedef_r * yeni.stop_pip * A.pip, birim: b.birim, lot: +b.lot.toFixed(6), usdtry: D.usdtry, durum: 'acik', seans: yeni.seans, otomatik: true };
           kaydet(t); kaydet({ ...yeni, alindi: t.id });
