@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=49">
+<link rel="stylesheet" href="style.css?v=50">
 </head>
 <body class="kilitli">
 <header class="top">
@@ -177,7 +177,7 @@
       <p class="small muted" id="b-durum" style="margin-top:8px"></p>
     </details>
 
-    <div class="seg" id="islem-mod" role="group" aria-label="İşlem türü"><button type="button" data-m="kaldirac" aria-pressed="true">Kaldıraçlı (kısa vade)</button><button type="button" data-m="portfoy" aria-pressed="false">Portföy (orta/uzun vade)</button></div>
+    <div class="seg" id="islem-mod" role="group" aria-label="İşlem türü"><button type="button" data-m="kaldirac" aria-pressed="true">Kaldıraçlı (kısa vade)</button><button type="button" data-m="portfoy" aria-pressed="false">Portföy (orta/uzun vade)</button><button type="button" data-m="scalp" aria-pressed="false">Scalp</button></div>
     <div id="panel-kaldirac">
     <div class="hero">
       <span class="lbl">Kaldıraçlı işlemler kasası</span>
@@ -234,6 +234,8 @@
       <p class="small muted" id="i-faiz-not" style="margin-top:8px">—</p>
     </details>
     </div>
+
+    <div id="panel-scalp" class="scalp" hidden></div>
 
     <div id="panel-portfoy" hidden>
       <h2>Sistem önerileri</h2>
@@ -383,12 +385,14 @@
 </div>
 
 <div class="tip" id="tip" hidden></div>
-<script src="auth.js?v=49"></script>
-<script src="app.js?v=49"></script>
-<script src="islem.js?v=49"></script>
-<script src="sinyal.js?v=49"></script>
-<script src="bilanco.js?v=49"></script>
-<script src="yatay.js?v=49"></script>
+<script src="auth.js?v=50"></script>
+<script src="app.js?v=50"></script>
+<script src="islem.js?v=50"></script>
+<script src="sinyal.js?v=50"></script>
+<script src="bilanco.js?v=50"></script>
+<script src="yatay.js?v=50"></script>
+<script src="scalp_cekirdek.js?v=50"></script>
+<script src="scalp.js?v=50"></script>
 <script>(() => { const c = document.querySelector('#yatay-ayar'); if (c && window.yatayAyar) { c.checked = window.yatayAcikMi(); c.onchange = () => window.yatayAyar(c.checked); } })();</script>
 </body>
 </html>

@@ -298,6 +298,7 @@ if (typeof document !== 'undefined') {
   const KOLEKSIYON = {
     islemler: { oku: () => defterOku(), yaz: (L) => defterYaz(L) },
     portfoy_islemleri: { oku: () => window.pdOku(), yaz: (L) => window.pdYaz(L) },
+    scalp_islemler: { oku: () => (window.scOku ? window.scOku() : []), yaz: (L) => window.scYaz && window.scYaz(L) },
   };
   // Her değişiklik önce kuyruğa yazılır, sonra gönderilir. İnternet yoksa kuyrukta bekler; bağlantı gelince gider.
   const KUYRUK = 'bulut_kuyruk';
@@ -357,7 +358,7 @@ if (typeof document !== 'undefined') {
     bulutDurum('Eşitleniyor…');
     try {
       await kuyrukGonder();
-      const n1 = await esitleTablo('islemler'), n2 = await esitleTablo('portfoy_islemleri');
+      const n1 = await esitleTablo('islemler'), n2 = await esitleTablo('portfoy_islemleri'); await esitleTablo('scalp_islemler').catch(() => 0);
       bulutDurum(`Eşitlendi · ${n1} kaldıraçlı, ${n2} portföy işlemi · ` + new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }));
     } catch (e) { bulutDurum('Eşitleme hatası: ' + e.message, true); return; }
     if (hazir) { ciz(); portfoyCiz(); }
@@ -936,10 +937,11 @@ if (typeof document !== 'undefined') {
       cizPortfoy(D); portfoyCiz();
     };
     document.querySelectorAll('#islem-mod button').forEach((b) => b.addEventListener('click', () => {
-      const pf = b.dataset.m === 'portfoy'; $('#panel-kaldirac').hidden = pf; $('#panel-portfoy').hidden = !pf; depo.set('islem_mod', b.dataset.m);
-      document.querySelectorAll('#islem-mod button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); if (pf) portfoyCiz();
+      const m = b.dataset.m; $('#panel-kaldirac').hidden = m !== 'kaldirac'; $('#panel-portfoy').hidden = m !== 'portfoy'; $('#panel-scalp').hidden = m !== 'scalp'; depo.set('islem_mod', m);
+      document.querySelectorAll('#islem-mod button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); if (m === 'portfoy') portfoyCiz();
+      if (window.scalpGoster) { window.scalpGoster(m === 'scalp'); if (m === 'scalp') window.scalpCiz(); }
     }));
-    if (depo.get('islem_mod') === 'portfoy') document.querySelector('#islem-mod button[data-m=portfoy]').click();
+    { const m = depo.get('islem_mod'); if (m === 'portfoy' || m === 'scalp') document.querySelector(`#islem-mod button[data-m=${m}]`).click(); }
     portfoyCiz();
   }
 

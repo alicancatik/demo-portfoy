@@ -1,0 +1,85 @@
+'use strict';
+// Scalp çekirdeği (EUR/USD): göstergeler, sinyal, risk ve sonuç. Hem tarayıcıda (window.SC) hem Node'da (test) çalışır.
+// Mumlar: [ts_ms, open, high, low, close] (orta fiyat). Hesaplar yalnız kapanmış mumlarla yapılır.
+(function (kok, fab) { if (typeof module === 'object' && module.exports) module.exports = fab(); else kok.SC = fab(); })(typeof self !== 'undefined' ? self : this, function () {
+  const PIP = 0.0001;
+  const AYAR = {
+    masraf_pip: 1.5,        // gidiş-dönüş: spread ~1 pip + komisyon/kayma ~0,5 pip
+    risk_tl: 10,            // işlem başı risk (masraf dahil stop'ta kaybedilecek tutar)
+    hesap_tl: 1000,
+    stop_atr: 1.2, stop_min_pip: 6, hedef_r: 1.5, sure_dk: 30,
+    ema_giris: 20, rsi_n: 7, rsi_alt: 30, rsi_ust: 70, rsi_geri_bak: 5, atr_n: 14, atr_min_pip: 0.8,
+    ema_hizli: 50, ema_yavas: 200,
+    seanslar: [['10:00', '13:00', 'Londra açılışı'], ['15:30', '18:30', 'Londra–New York']], // Türkiye saati
+    haber_dk: 30, haber_ulke: ['ABD', 'AB', 'Almanya', 'Euro Bölgesi', 'Fransa'],
+    gunluk_islem: 10, gunluk_kayip_seri: 3, gunluk_zarar_tl: 30, bekleme_dk: 5,
+  };
+
+  function ema(c, n) { const k = 2 / (n + 1), o = new Array(c.length).fill(null); let e = null; for (let i = 0; i < c.length; i++) { if (i < n - 1) continue; if (e === null) { e = c.slice(0, n).reduce((a, b) => a + b, 0) / n; } else e = c[i] * k + e * (1 - k); o[i] = e; } return o; }
+  function rsi(c, n) { const o = new Array(c.length).fill(null); let g = 0, l = 0; for (let i = 1; i < c.length; i++) { const d = c[i] - c[i - 1], up = Math.max(d, 0), dn = Math.max(-d, 0); if (i <= n) { g += up; l += dn; if (i === n) { g /= n; l /= n; o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } continue; } g = (g * (n - 1) + up) / n; l = (l * (n - 1) + dn) / n; o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } return o; }
+  function atr(B, n) { const o = new Array(B.length).fill(null); let a = null; for (let i = 1; i < B.length; i++) { const tr = Math.max(B[i][2] - B[i][3], Math.abs(B[i][2] - B[i - 1][4]), Math.abs(B[i][3] - B[i - 1][4])); if (i < n) { a = (a || 0) + tr; if (i === n - 1) a /= n - 1; continue; } a = a === null ? tr : (a * (n - 1) + tr) / n; o[i] = a; } return o; }
+
+  const trSaat = (ms) => new Date(ms + 3 * 3600e3).toISOString().slice(11, 16); // Türkiye UTC+3, yaz saati yok
+  const trGun = (ms) => new Date(ms + 3 * 3600e3).toISOString().slice(0, 10);
+  function seans(ms, A = AYAR) { const s = trSaat(ms), g = new Date(ms + 3 * 3600e3).getUTCDay(); if (g === 0 || g === 6) return null; for (const [a, b, ad] of A.seanslar) if (s >= a && s < b) return ad; return null; }
+  function haberYakin(ms, takvim, A = AYAR) {
+    for (const t of takvim || []) {
+      if ((t.onem || 0) < 2 || !A.haber_ulke.includes(t.ulke) || !t.saat) continue;
+      const tm = Date.parse(`${t.tarih}T${t.saat}:00+03:00`); if (Math.abs(tm - ms) <= A.haber_dk * 60000) return t;
+    }
+    return null;
+  }
+  function yon15(B15, A = AYAR) { // B15: kapanmış 15 dk mumlar
+    if (!B15 || B15.length < A.ema_yavas + 5) return { yon: 0, neden: '15 dk verisi yetersiz' };
+    const c = B15.map((b) => b[4]), h = ema(c, A.ema_hizli), y = ema(c, A.ema_yavas), i = c.length - 1;
+    if (h[i] > y[i] && c[i] > y[i]) return { yon: 1, neden: '15 dk: EMA50 > EMA200, fiyat üstte', h: h[i], y: y[i] };
+    if (h[i] < y[i] && c[i] < y[i]) return { yon: -1, neden: '15 dk: EMA50 < EMA200, fiyat altta', h: h[i], y: y[i] };
+    return { yon: 0, neden: '15 dk: trend yok (EMA\'lar ve fiyat çelişiyor)', h: h[i], y: y[i] };
+  }
+  function gosterge(B, A = AYAR) { const c = B.map((b) => b[4]); return { e20: ema(c, A.ema_giris), r: rsi(c, A.rsi_n), a: atr(B, A.atr_n) }; }
+
+  // Son kapanmış mum (i) için kurulum var mı? Filtrelerin hepsi sonuçta raporlanır; sinyal yalnız hepsi geçerse.
+  function degerlendir(B, i, G, yon, takvim, A = AYAR) {
+    const b = B[i], e = G.e20[i], r = G.r[i], a = G.a[i]; if (e == null || r == null || a == null) return null;
+    const ms = b[0] + 60000, sns = seans(ms, A), haber = haberYakin(ms, takvim, A), atrPip = a / PIP;
+    const enDusuk = Math.min(...B.slice(i - 2, i + 1).map((x) => x[3])), enYuksek = Math.max(...B.slice(i - 2, i + 1).map((x) => x[2]));
+    const rGecmis = G.r.slice(i - A.rsi_geri_bak, i).filter((x) => x != null);
+    const L = yon.yon === 1 && enDusuk <= e + 0.2 * PIP && Math.min(...rGecmis) < A.rsi_alt && r >= A.rsi_alt && b[4] > B[i - 1][4] && b[4] > e;
+    const S = yon.yon === -1 && enYuksek >= e - 0.2 * PIP && Math.max(...rGecmis) > A.rsi_ust && r <= A.rsi_ust && b[4] < B[i - 1][4] && b[4] < e;
+    if (!L && !S) return null;
+    const engel = [];
+    if (!sns) engel.push('seans dışı'); if (haber) engel.push(`haber: ${haber.baslik}`); if (atrPip < A.atr_min_pip) engel.push(`volatilite düşük (ATR ${atrPip.toFixed(1)} pip)`);
+    const d = L ? 1 : -1, stopPip = Math.max(A.stop_atr * atrPip, A.stop_min_pip);
+    const rDerin = L ? Math.min(...rGecmis) : Math.max(...rGecmis);
+    return {
+      ts: ms, yon: d, giris: b[4], stop_pip: +stopPip.toFixed(1), stop: b[4] - d * stopPip * PIP, hedef: b[4] + d * A.hedef_r * stopPip * PIP,
+      seans: sns || 'seans dışı', atr_pip: +atrPip.toFixed(2), rsi_derin: Math.round(rDerin), engel, gecerli: !engel.length,
+      neden: `${yon.neden}; 1 dk: EMA20'ye geri çekilme, RSI7 ${Math.round(rDerin)}'dan ${Math.round(r)}'a döndü, mum ${d === 1 ? 'bir öncekinin üstünde' : 'bir öncekinin altında'} kapandı`,
+    };
+  }
+
+  // Bir giriş için sonuç: stop/hedef/süre. Aynı mumda ikisi de görülürse stop sayılır (temkinli).
+  function sonuc(B, x, A = AYAR) {
+    const bit = x.ts + A.sure_dk * 60000, d = x.yon;
+    for (const b of B) {
+      if (b[0] < x.ts) continue;
+      const stopV = d === 1 ? b[3] <= x.stop : b[2] >= x.stop, hedefV = d === 1 ? b[2] >= x.hedef : b[3] <= x.hedef;
+      if (stopV) return kapanis(x, x.stop, b[0] + 60000, 'stop', A);
+      if (hedefV) return kapanis(x, x.hedef, b[0] + 60000, 'hedef', A);
+      if (b[0] + 60000 >= bit) return kapanis(x, b[4], b[0] + 60000, 'süre', A);
+    }
+    return null; // henüz belli değil
+  }
+  function kapanis(x, fiyat, ts, sebep, A = AYAR) {
+    const brutPip = (fiyat - x.giris) * x.yon / PIP, netPip = brutPip - A.masraf_pip, riskPip = x.stop_pip + A.masraf_pip;
+    return { cikis: fiyat, cikis_ts: ts, sebep, net_pip: +netPip.toFixed(1), r: +(netPip / riskPip).toFixed(2) };
+  }
+  // Büyüklük: stop'ta masraf dahil risk_tl kaybedilecek kadar birim
+  function buyukluk(stopPip, usdtry, A = AYAR) { const birim = A.risk_tl / ((stopPip + A.masraf_pip) * PIP * usdtry); return { birim: Math.round(birim), lot: birim / 100000, pip_tl: birim * PIP * usdtry }; }
+  const tlKZ = (netPip, birim, usdtry) => netPip * PIP * birim * usdtry;
+
+  // 1 dk mumlardan 15 dk mum
+  function topla15(B) { const m = new Map(); for (const b of B) { const k = Math.floor(b[0] / 900000) * 900000; const o = m.get(k); if (!o) m.set(k, [k, b[1], b[2], b[3], b[4]]); else { o[2] = Math.max(o[2], b[2]); o[3] = Math.min(o[3], b[3]); o[4] = b[4]; } } return [...m.values()].sort((a, b) => a[0] - b[0]); }
+
+  return { AYAR, PIP, ema, rsi, atr, seans, haberYakin, yon15, gosterge, degerlendir, sonuc, kapanis, buyukluk, tlKZ, topla15, trSaat, trGun };
+});

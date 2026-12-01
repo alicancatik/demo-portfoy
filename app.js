@@ -60,7 +60,7 @@ function guncel(D, ayar = {}) {
   }
   const out = poz.map((x) => {
     let d = x.adet * (x.kaldirac ? 1 : birimFiyat(x.varlik, son, bas.tarih)); // kaldıraçlı kasa faiz almaz
-    if (x.kaldirac && typeof window !== 'undefined' && window.kasaKZ) d += window.kasaKZ();
+    if (x.kaldirac && typeof window !== 'undefined' && window.kasaKZ) d += window.kasaKZ() + (window.scalpKZ ? window.scalpKZ() : 0);
     d = Math.round(d); const y = Math.max(1, x.yatirilan);
     return { ...x, deger: d, kar: d - x.yatirilan, kar_pct: x.yatirilan > 0 ? r1((d / y - 1) * 100) : 0 };
   });
@@ -357,6 +357,7 @@ function canliUygula(D, canli) {
 
 async function canliCek(D, zorla) {
   const key = depo.get('td_key'); if (!key) return;
+  if (window.scalpAcik) return; // scalp paneli açıkken kota ona ayrılır
   const onceki = JSON.parse(depo.get('td_son') || 'null');
   if (!zorla && onceki && Date.now() - onceki.zaman < 60000) { canliUygula(D, onceki); return; }
   $('#canli-durum').textContent = 'Canlı fiyatlar alınıyor…';
@@ -890,7 +891,7 @@ async function yukle() {
   const base = fiyat.sort((a, b) => (a.tarih < b.tarih ? -1 : 1));
   // BIST 100 sonradan eklendi: eksik günleri bir önceki (yoksa ilk bilinen) değerle doldur
   { const ilk = base.find((r) => r.bist)?.bist; let onc = ilk; for (const r of base) { if (r.bist) onc = r.bist; else r.bist = onc ?? null; } }
-  const D = { base, fiyat: base, tufe, poz, param };
+  const D = { base, fiyat: base, tufe, poz, param, analiz };
   window._D = D;
   const G = cizPortfoy(D); cizTest(D, G); cizAnaliz(analiz, D); cizSohbet(sohbet); raporBaslat(); simBaslat(D); arsivBaslat();
   document.querySelectorAll('.seg [data-p]').forEach((b) => b.addEventListener('click', () => {
@@ -906,7 +907,7 @@ async function yukle() {
 document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => git(b.dataset.go)));
 
 // ---------- Başlık: ayarlar, yenile ----------
-const SURUM = 'v49';
+const SURUM = 'v50';
 window.ayarAc = ayarAc;
 function ayarAc(ac) { $('#ayarlar').hidden = !ac; document.body.style.overflow = ac ? 'hidden' : ''; if (ac && window.cihazlariCiz) window.cihazlariCiz(); if (ac && window.faceAyar) window.faceAyar(); }
 $('#ayar-btn').onclick = () => ayarAc(true);

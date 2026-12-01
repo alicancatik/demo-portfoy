@@ -412,3 +412,18 @@ body.yatay-acik { overflow: hidden; }
 .y-bek { color: #aab3c2; }
 .y-sen { color: #c3cad6; }
 .y-sen b { color: #8a94a6; font-weight: 600; font-size: 12px; }
+/* Scalp */
+.scalp .buyuk { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sc-fiyat { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 10px 0 6px; }
+.sc-fiyat b { font-size: 26px; font-variant-numeric: tabular-nums; letter-spacing: -.3px; }
+.sc-durum { margin-bottom: 8px; }
+.sc-durum .chip.good { border-color: color-mix(in srgb, var(--good) 50%, var(--line)); }
+.sc-durum .chip.bad { border-color: color-mix(in srgb, var(--bad) 50%, var(--line)); }
+.sc-grafik-kutu { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px; margin-bottom: 10px; }
+.sc-grafik { width: 100%; height: 170px; display: block; }
+.sc-sinyal { border-color: var(--accent); }
+.sc-sinyal .primary { width: 100%; margin-top: 6px; font-size: 17px; padding: 12px; }
+.acik-scalp .btn { margin-top: 6px; }
+.sc-liste { list-style: none; padding: 0; margin: 8px 0 0; }
+.sc-liste li { padding: 5px 0; border-bottom: 1px solid var(--line); }
+.sc-bekle { margin: 8px 0 4px; }

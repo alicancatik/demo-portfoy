@@ -3,18 +3,19 @@
 Kullanım: python scripts/haftalik_ozet.py
 Çıktı: portföyün güncel değeri, haftalık ve başlangıçtan beri değişim, kovalar, kıyaslar (TÜFE, mevduat, S&P 500 TL),
 enstrümanların haftalık değişimi ve kaldıraçlı işlemler taraması.
-Not: Kaldıraçlı işlemler kasası yalnızca 5.000 TL başlangıç tutarıyla sayılır; işlem defteri kullanıcıya özeldir ve burada okunmaz.
+Kaldıraçlı kasalar: 4.000 TL saatlik sistem kasası (--kaldirac) + 1.000 TL EUR/USD scalp hesabı (--scalp); portföyde tek satır (5.000 TL) olarak durur.
 """
 import argparse, datetime as dt, json, os, subprocess
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--portfoy", help="portföy işlemleri JSON listesi (Supabase portfoy_islemleri.veri)")
 ap.add_argument("--kaldirac", help="kaldıraçlı işlem defteri JSON listesi (Supabase islemler.veri)")
+ap.add_argument("--scalp", help="scalp defteri JSON listesi (Supabase scalp_islemler.veri)")
 ap.add_argument("--saatlik", help="veri dalındaki saatlik.json (sinyal çetelesi ve sistem durumu)")
 ap.add_argument("--gun", type=int, default=7, help="dönem uzunluğu (gün): haftalık 7, aylık 30")
 ARG = ap.parse_args()
 yukle = lambda f: json.load(open(f, encoding="utf-8")) if f and os.path.exists(f) else []
-PD, KD = yukle(ARG.portfoy), yukle(ARG.kaldirac)
+PD, KD, SC = yukle(ARG.portfoy), yukle(ARG.kaldirac), yukle(ARG.scalp)
 
 K = os.path.join(os.path.dirname(__file__), "..", "data")
 L = lambda f: json.load(open(os.path.join(K, f), encoding="utf-8"))
@@ -52,7 +53,26 @@ def birim(v, r):
 
 def kasa_kz(r, defter=True):
     if not defter: return 0.0
-    return sum(t.get("net", 0) for t in KD if t.get("kapanis") and t["kapanis"]["tarih"] <= r["tarih"])
+    kd = sum(t.get("net", 0) for t in KD if t.get("kapanis") and t["kapanis"]["tarih"] <= r["tarih"])
+    sc = sum(t.get("net_tl", 0) for t in SC if t.get("tur") == "islem" and t.get("durum") == "kapali" and t.get("cikis_ts") and dt.datetime.utcfromtimestamp(t["cikis_ts"] / 1000 + 3 * 3600).date().isoformat() <= r["tarih"])
+    return kd + sc
+
+def scalp_ozet():
+    """EUR/USD 1 dk scalp hesabı: işlemler (masraf dahil TL ve R) ve sinyal çetelesi ('alınsaydı')."""
+    gun = lambda ms: dt.datetime.utcfromtimestamp(ms / 1000 + 3 * 3600).date()
+    bas = D(son["tarih"]) - dt.timedelta(days=ARG.gun - 1)
+    isl = [t for t in SC if t.get("tur") == "islem" and t.get("durum") == "kapali"]
+    sig = [x for x in SC if x.get("tur") == "sinyal" and x.get("r") is not None]
+    ozet = lambda L_, alan: {"n": len(L_), "kazanma": round(sum(1 for t in L_ if t[alan] > 0) / len(L_), 2) if L_ else None,
+                            "ort_R": round(sum(t["r"] for t in L_) / len(L_), 2) if L_ else None}
+    return {
+        "hesap_tl": round(1000 + sum(t.get("net_tl", 0) for t in isl), 1),
+        "donem_islem": ozet([t for t in isl if gun(t["ts"]) >= bas], "r") | {"net_tl": round(sum(t["net_tl"] for t in isl if gun(t["ts"]) >= bas), 1)},
+        "toplam_islem": ozet(isl, "r") | {"net_tl": round(sum(t["net_tl"] for t in isl), 1), "kural_disi_elle": sum(1 for t in isl if t.get("sebep") == "elle")},
+        "cetele_gecerli": ozet([x for x in sig if x.get("gecerli")], "r"),
+        "cetele_seans": {s_: ozet([x for x in sig if x.get("gecerli") and x.get("seans") == s_], "r") for s_ in ("Londra açılışı", "Londra–New York")},
+        "cetele_filtreye_takilan": ozet([x for x in sig if not x.get("gecerli")], "r"),
+    }
 
 def deger(r, defter=True):
     """Uygulamadaki guncel() ile aynı: başlangıç birimleri + portföy işlemleri (r tarihine kadar)."""
@@ -109,7 +129,7 @@ hafta_bas = (D(son["tarih"]) - dt.timedelta(days=ARG.gun - 1)).isoformat()
 pf_islem = [{k: e.get(k) for k in ("tarih", "tur", "ad", "tutar_tl", "vade", "gerekce")} for e in PD if not e.get("silindi")]
 kapanan = [t for t in KD if t.get("kapanis")]
 kald = {
-    "kasa_tl": round(5000 + sum(t.get("net", 0) for t in kapanan)),
+    "kasa_tl": round(L("kaldirac.json")["kasa_tl"] + sum(t.get("net", 0) for t in kapanan)),
     "acik": [{k: t.get(k) for k in ("ad", "strateji", "yon", "giris", "stop", "hedef", "acilis")} for t in KD if t.get("durum") == "acik" and not t.get("kapanis")],
     "bekleyen_emir": [{"ad": t.get("ad"), "strateji": t.get("strateji"), "emir_tarih": t.get("emir_tarih"), "bacaklar": t.get("bacaklar")} for t in KD if t.get("durum") == "bekliyor"],
     "bu_hafta_kapanan": [{k: t.get(k) for k in ("ad", "strateji", "yon", "net", "R")} | {"sebep": t["kapanis"]["sebep"], "tarih": t["kapanis"]["tarih"]} for t in kapanan if t["kapanis"]["tarih"] >= hafta_bas],
@@ -135,7 +155,8 @@ except Exception as e:
 
 print(json.dumps({
     "donem_gun": ARG.gun,
-    "defter_okundu": {"portfoy_islemi": len(PD), "kaldirac_kaydi": len(KD)},
+    "defter_okundu": {"portfoy_islemi": len(PD), "kaldirac_kaydi": len(KD), "scalp_kaydi": len(SC)},
+    "scalp": scalp_ozet(),
     "dokunulmasaydi": {"deger": round(H1), "islem_katkisi_tl": round(top1 - H1)},
     "portfoy_islemleri": pf_islem, "kaldirac": kald,
     "son_kapanis": son["tarih"], "karsilastirma_tarihi": once["tarih"], "baslangic": bas["tarih"],

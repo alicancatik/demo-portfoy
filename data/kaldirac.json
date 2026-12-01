@@ -1,7 +1,7 @@
 {
  "baslangic": "2026-11-30",
  "degerlendirme_ay": 3,
- "kasa_tl": 5000,
+ "kasa_tl": 4000,
  "kurallar": {
   "risk_tl": 50,
   "buyukluk_tavan_tl": 25000,
