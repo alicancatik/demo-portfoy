@@ -392,7 +392,7 @@ if (typeof document !== 'undefined') {
   const zK = (s) => (s && s.length > 10 ? saatK(s) : tarihK(s));
   const okY = (v) => (v === 1 ? '↑' : v === -1 ? '↓' : v === 0 ? '→' : '—');
   // Emir anında kontrol: sinyalden sonraki mumlarda veya canlı fiyatta tetik geçildiyse emir verilmez (ileriye bakma olur).
-  const tdSembol = (ins) => (ins.tip === 'fx' ? ins.kod.slice(0, 3) + '/' + ins.kod.slice(3) : ins.kod === 'BTC' ? 'BTC/USD' : ins.kod === 'XAU' ? 'XAU/USD' : null);
+  const tdSembol = (ins) => (ins.tip === 'fx' ? ins.kod.slice(0, 3) + '/' + ins.kod.slice(3) : ins.kod === 'BTC' ? 'BTC/USD' : ins.kod === 'ETH' ? 'ETH/USD' : ins.kod === 'XAU' ? 'XAU/USD' : null);
   async function canliKontrol(ins, s) {
     const Xi = X[s.kod];
     if (Xi) for (let i = 0; i < Xi.L; i++) if (Xi.t[i] > s.ts && (s.yon === 1 ? Xi.h[i] >= s.tetik : Xi.l[i] <= s.tetik)) return { durum: 'gecti', metin: `Fiyat ${saatK(Xi.t[i])} mumunda tetiğe geldi; emir artık verilemez.` };
@@ -500,6 +500,14 @@ if (typeof document !== 'undefined') {
     const fr = $('#i-fren'); fr.replaceChildren();
     if (FR.yeniIslem) fr.append(E('span', 'fren ok', 'Yeni emir verilebilir'));
     for (const x of FR.liste) fr.append(E('span', 'fren ' + (x.tur === 'dolu' ? 'uyari' : 'dur'), x.metin));
+    // Otomatik emir: sunucudaki motor 15 dakikada bir geçerli sinyallere emri kendisi verir (uygulama kapalı olsa da)
+    const otoAcik = (() => { try { return localStorage.getItem('kisa_otomatik') !== '0'; } catch (e) { return true; } })();
+    { let o = $('#i-oto'); if (!o) { o = E('label', 'row small'); o.id = 'i-oto'; fr.after(o); } o.replaceChildren();
+      const c = E('input'); c.type = 'checkbox'; c.checked = otoAcik;
+      c.onchange = async () => { try { localStorage.setItem('kisa_otomatik', c.checked ? '1' : '0'); } catch (e) { /* yok */ }
+        try { const sb = await window.SBhazir; await sb.from('ayarlar').upsert({ user_id: window.OTURUM?.user?.id, anahtar: 'kisa_otomatik', deger: c.checked ? '1' : '0', guncelleme: new Date().toISOString() }, { onConflict: 'user_id,anahtar' }); } catch (e) { /* yok */ }
+        ciz(); };
+      o.append(c, ' Otomatik emir (geçerli sinyale motor emri kendisi verir; uygulama kapalı olsa da)'); }
 
     // veri durumu
     const gun = SAAT?.guncelleme, eskiMi = gun && simdiMs - Date.parse(gun) > 3 * SN.SAAT;
@@ -523,12 +531,13 @@ if (typeof document !== 'undefined') {
       if (s.gerekce) k.append(E('p', 'small', s.gerekce));
       const et = E('div', 'chips'); for (const [a, v] of Object.entries(s.etiketler || {})) if (a !== 'strateji') et.append(E('span', 'chip', `${SN.ETIKET_AD[a] || a}: ${v}`)); k.append(et);
       const msg = E('p', 'small'); k.append(msg);
-      const durum = alinan.has(s.id) ? 'Bu sinyale emir verildi.' : s.bastirildi ? `Haber filtresi: ${s.bastirildi.replace(/^haber: /, '')} yakın; bu sinyale emir yok (çetelede ayrıca izleniyor).`
+      const durum = alinan.has(s.id) ? (defter.find((t) => t.sinyal_id === s.id)?.otomatik ? 'Bu sinyale motor otomatik emir verdi.' : 'Bu sinyale emir verildi.') : s.bastirildi ? `Haber filtresi: ${s.bastirildi.replace(/^haber: /, '')} yakın; bu sinyale emir yok (çetelede ayrıca izleniyor).`
         : !FR.yeniIslem ? 'Fren devrede: yeni emir yok.' : aktif.some((t) => t.kod === s.kod) ? 'Bu enstrümanda açık işlem veya bekleyen emir var.' : null;
       if (durum) { msg.className = 'small muted'; msg.textContent = durum; }
       else {
         if (acik.length >= K.kurallar.max_acik) k.append(E('p', 'small uyari-metin', `Şu an ${acik.length} açık işlem var: emir tetiklense bile yer yoksa aktive edilmez.`));
-        const btn = E('button', 'primary', 'Tek tuşla emri ver'); btn.type = 'button';
+        if (otoAcik) k.append(E('p', 'small', 'Otomatik mod: motor bu sinyale en geç 15 dakika içinde emir verir. Beklemek istemezsen şimdi verebilirsin.'));
+        const btn = E('button', otoAcik ? 'btn' : 'primary', otoAcik ? 'Şimdi ver' : 'Tek tuşla emri ver'); btn.type = 'button';
         btn.onclick = async () => {
           btn.disabled = true; btn.textContent = 'Fiyat kontrol ediliyor…';
           const c = await canliKontrol(ins, s);
