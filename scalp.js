@@ -1,6 +1,6 @@
 'use strict';
-// Scalp paneli (EUR/USD, 1 dk). Veri yalnız bu panel ekrandayken çekilir: açılışta 500 adet 1 dk ve 260 adet 15 dk mum,
-// sonra dakikada bir son 3 mum (1 kredi), 15 dakikada bir son 3 adet 15 dk mum. Twelve Data ücretsiz plan: 8/dk, 800/gün.
+// Scalp paneli (EUR/USD, 1 dk). Sinyal, otomatik giriş ve işlem yönetimi sunucudaki motorda (Supabase scalp-motor, her dakika).
+// Panel yalnız görüntüler: scalp_durum (son mumlar, yön, ATR, tarama) ve scalp_islemler (defter) 20 sn'de bir okunur.
 (() => {
   if (typeof document === 'undefined' || !window.SC) return;
   const SC = window.SC, A = SC.AYAR, PIP = SC.PIP, TD = 'https://api.twelvedata.com/time_series';
@@ -21,42 +21,38 @@
   const islemler = () => oku().filter((x) => x.tur === 'islem');
   window.scalpKZ = () => islemler().filter((t) => t.durum === 'kapali').reduce((s, t) => s + (t.net_tl || 0), 0);
 
-  // ---------- Veri ----------
-  let B1 = [], B15 = [], sonCekim = 0, son15 = 0, zaman = null, hata = '', calisiyor = false;
-  const anahtar = () => { try { return localStorage.getItem('td_key'); } catch (e) { return null; } };
-  async function seri(aralik, adet) {
-    const u = `${TD}?symbol=EUR/USD&interval=${aralik}&outputsize=${adet}&timezone=UTC&apikey=${encodeURIComponent(anahtar())}`;
-    const j = await (await fetch(u, { cache: 'no-store' })).json();
-    if (j.status === 'error' || !j.values) throw new Error(j.code === 429 ? 'Dakikalık kota doldu, birazdan tekrar denenecek' : (j.message || 'veri gelmedi'));
-    return j.values.map((v) => [Date.parse(v.datetime.replace(' ', 'T') + 'Z'), +v.open, +v.high, +v.low, +v.close]).reverse();
-  }
-  const birlestir = (eski, yeni, sinir) => { const m = new Map(eski.map((b) => [b[0], b])); for (const b of yeni) m.set(b[0], b); return [...m.values()].sort((a, b) => a[0] - b[0]).slice(-sinir); };
+  // ---------- Veri (sunucu motoru) ----------
+  let DUR = {}, B1 = [], hata = '', zaman = null, calisiyor = false;
+  const sb = () => window.SBhazir;
   async function guncelle() {
     if (!gorunur()) return dur();
     try {
-      const ilk = !B1.length;
-      const [y1, y15] = await Promise.all([seri('1min', ilk ? 500 : 3), (ilk || Date.now() - son15 > 15 * 60000) ? seri('15min', ilk ? 260 : 3) : Promise.resolve(null)]);
-      B1 = birlestir(B1, y1, 600); if (y15) { B15 = birlestir(B15, y15, 300); son15 = Date.now(); }
-      sonCekim = Date.now(); hata = ''; isle();
+      const c = sb(); if (!c) throw new Error('oturum yok');
+      const [d, l] = await Promise.all([c.from('scalp_durum').select('veri').maybeSingle(), c.from('scalp_islemler').select('veri').eq('silindi', false)]);
+      if (d.error) throw d.error; if (l.error) throw l.error;
+      DUR = d.data?.veri || {}; B1 = DUR.bars || [];
+      // sunucu kaydı esastır; yerelde sunucuya henüz gitmemiş kayıt varsa korunur
+      const sun = (l.data || []).map((x) => x.veri), ids = new Set(sun.map((x) => x.id));
+      yaz([...sun, ...oku().filter((x) => !ids.has(x.id))]); hata = '';
     } catch (e) { hata = e.message || String(e); }
     ciz();
   }
   function gorunur() { const p = $('#panel-scalp'); return p && !p.hidden && !$('#tab-islem').hidden && document.visibilityState === 'visible' && !document.body.classList.contains('kilitli'); }
-  function basla() {
-    if (calisiyor || !gorunur()) return; if (!anahtar()) { hata = 'anahtar'; ciz(); return; }
-    calisiyor = true; window.scalpAcik = true; guncelle();
-    const dongu = () => { zaman = setTimeout(async () => { await guncelle(); if (calisiyor) dongu(); }, 60000 - (Date.now() % 60000) + 4000); }; // her dakikanın 4. saniyesi
-    dongu();
-  }
-  function dur() { calisiyor = false; window.scalpAcik = false; clearTimeout(zaman); }
+  function basla() { if (calisiyor || !gorunur()) return; calisiyor = true; guncelle(); zaman = setInterval(guncelle, 20000); }
+  function dur() { calisiyor = false; clearInterval(zaman); }
   document.addEventListener('visibilitychange', () => { if (gorunur()) basla(); else dur(); });
   window.scalpGoster = (ac) => { if (ac) basla(); else dur(); };
   { const t = $('#tab-islem'); if (t) new MutationObserver(() => { if (gorunur()) { basla(); ciz(); } else dur(); }).observe(t, { attributes: true, attributeFilter: ['hidden'] }); }
   new MutationObserver(() => { if (gorunur()) basla(); else dur(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  async function otomatikAyarla(ac) {
+    const c = sb(); if (!c) return;
+    const { error } = await c.from('ayarlar').upsert({ user_id: window.OTURUM?.user?.id, anahtar: 'scalp_otomatik', deger: ac ? '1' : '0', guncelleme: new Date().toISOString() }, { onConflict: 'user_id,anahtar' });
+    if (error) hata = 'Ayar kaydedilemedi: ' + error.message; else DUR.otomatik = ac; ciz();
+  }
 
   // ---------- İşleme: sinyal, açık işlem, çetele ----------
   const kapali = () => B1.slice(0, -1); // son mum oluşuyor
-  const usdtry = () => { const f = window._D?.fiyat; const r = f && f[f.length - 1]; return r?.usdtry || 50; };
+  const usdtry = () => DUR.usdtry || (() => { const f = window._D?.fiyat; const r = f && f[f.length - 1]; return r?.usdtry || 50; })();
   function bugunIslem() { const g = SC.trGun(Date.now()); return islemler().filter((t) => SC.trGun(t.ts) === g); }
   function gunDurum() {
     const L = bugunIslem(), kap = L.filter((t) => t.durum === 'kapali').sort((a, b) => a.cikis_ts - b.cikis_ts);
@@ -64,33 +60,6 @@
     const net = kap.reduce((s, t) => s + t.net_tl, 0);
     const neden = L.length >= A.gunluk_islem ? `günlük ${A.gunluk_islem} işlem doldu` : seri >= A.gunluk_kayip_seri ? `üst üste ${seri} kayıp` : net <= -A.gunluk_zarar_tl ? `günlük zarar ${tl(-net)}` : '';
     return { sayi: L.length, net, seri, bitti: !!neden, neden };
-  }
-  function isle() {
-    const B = kapali(); if (B.length < 40) return;
-    const G = SC.gosterge(B), i = B.length - 1, yon = SC.yon15(B15.filter((b) => b[0] + 900000 <= B[i][0] + 60000));
-    const L = oku(), sonS = L.filter((x) => x.tur === 'sinyal').reduce((m, x) => Math.max(m, x.ts), 0);
-    const s = SC.degerlendir(B, i, G, yon, window._D?.analiz?.takvim || []);
-    // Günlük tarama sayacı: sistem çalışıyor mu, neden sinyal yok?
-    try {
-      const g = SC.trGun(B[i][0]), T = JSON.parse(localStorage.getItem('scalp_tarama') || '{}'), t = T.gun === g ? T : { gun: g, dk: 0, seans: 0, trendYok: 0, kurulumYok: 0, atrDusuk: 0, son: 0 };
-      if (B[i][0] > t.son) {
-        t.son = B[i][0]; t.dk++;
-        if (SC.seans(B[i][0] + 60000)) { t.seans++; if (!yon.yon) t.trendYok++; else if (!s) t.kurulumYok++; if (G.a[i] != null && G.a[i] / PIP < A.atr_min_pip) t.atrDusuk++; }
-        localStorage.setItem('scalp_tarama', JSON.stringify(t));
-      }
-    } catch (e) { /* yok */ }
-    if (s && s.ts > sonS && s.ts - sonS >= A.bekleme_dk * 60000) {
-      kaydet({ id: 's' + s.ts, tur: 'sinyal', ...s });
-      if (s.gecerli) { try { navigator.vibrate?.([80, 60, 80]); } catch (e) { /* yok */ } }
-    }
-    // açık işlem ve sonucu belli olmayan sinyaller
-    for (const x of oku()) {
-      if (x.tur === 'islem' && x.durum === 'acik') { const r = SC.sonuc(B.filter((b) => b[0] >= Math.ceil(x.ts / 60000) * 60000), x); if (r) islemKapat(x, r); }
-      if (x.tur === 'sinyal' && x.r == null && !x.belirsiz) {
-        const r = SC.sonuc(B.filter((b) => b[0] >= x.ts), x);
-        if (r) kaydet({ ...x, ...r }); else if (B.length && B[0][0] > x.ts) kaydet({ ...x, belirsiz: true }); // veri penceresinin dışında kaldı
-      }
-    }
   }
   function islemKapat(x, r) { kaydet({ ...x, ...r, durum: 'kapali', net_tl: +SC.tlKZ(r.net_pip, x.birim, x.usdtry).toFixed(2) }); }
   function isleme_gir(s) {
@@ -122,15 +91,18 @@
     const alt = E('p', 'small'); alt.textContent = `Bugün ${gd.sayi}/${A.gunluk_islem} işlem · ${tlS(gd.net)}`; renk(alt, gd.net); hero.append(alt);
     if (gd.bitti) hero.append(E('p', 'small bad', `Bugünlük bitti: ${gd.neden}. Sinyaller yalnız çeteleye yazılır.`));
     P.append(hero);
-    if (hata === 'anahtar') { P.append(E('p', 'bad small', 'Canlı veri için Twelve Data anahtarı gerekli (Ayarlar → Fiyatlar).')); return; }
     const B = kapali(), son = B1[B1.length - 1];
     // durum satırı
-    const ms = Date.now(), sns = SC.seans(ms), yon = SC.yon15(B15.filter((b) => b[0] + 900000 <= ms)), G = B.length > 20 ? SC.gosterge(B) : null;
-    const atrP = G ? G.a[G.a.length - 1] / PIP : null, haber = SC.haberYakin(ms, window._D?.analiz?.takvim || []);
+    const ms = Date.now(), sns = SC.seans(ms), yon = DUR.yon || { yon: 0 };
+    const atrP = DUR.atr_pip ?? null, haber = SC.haberYakin(ms, window._D?.analiz?.takvim || []);
     const fiyat = E('div', 'sc-fiyat');
-    fiyat.append(E('b', '', son ? fy(son[4]) : '—'), E('span', 'small muted', son ? `alış ${fy(son[4] + 0.5 * PIP)} · satış ${fy(son[4] - 0.5 * PIP)} · ${sonCekim ? saat(sonCekim) : ''}` : 'Veri bekleniyor…'));
+    fiyat.append(E('b', '', son ? fy(son[4]) : '—'), E('span', 'small muted', son ? `alış ${fy(son[4] + 0.5 * PIP)} · satış ${fy(son[4] - 0.5 * PIP)} · ${DUR.fiyat_ts ? saat(DUR.fiyat_ts) : ''}` : 'Motor verisi bekleniyor (seans saatlerinde dakikada bir güncellenir)…'));
     P.append(fiyat);
     if (hata) P.append(E('p', 'bad small', hata));
+    if (DUR.hata) P.append(E('p', 'bad small', 'Motor: ' + DUR.hata));
+    if (sns && DUR.motor_ts && ms - DUR.motor_ts > 3 * 60000) P.append(E('p', 'bad small', `Motor ${Math.round((ms - DUR.motor_ts) / 60000)} dakikadır güncellenmedi.`));
+    { const r = E('label', 'row small sc-oto'), c = E('input'); c.type = 'checkbox'; c.checked = DUR.otomatik !== false; c.onchange = () => otomatikAyarla(c.checked);
+      r.append(c, ' Otomatik işlem (geçerli sinyalde motor işlemi kendisi açar; uygulama kapalı olsa da)'); P.append(r); }
     const ch = E('div', 'chips sc-durum');
     const chip = (t, iyi) => { const c = E('span', 'chip ' + (iyi === true ? 'good' : iyi === false ? 'bad' : ''), t); ch.append(c); };
     chip(sns ? `Seans: ${sns}` : `Seans kapalı · ${sonrakiSeans(ms)}`, !!sns);
@@ -144,7 +116,7 @@
     if (acik && son) {
       const k = E('div', 'box islem acik-scalp'), r = SC.kapanis(acik, son[4], ms, 'anlık'), kzTL = SC.tlKZ(r.net_pip, acik.birim, acik.usdtry);
       const kalan = Math.max(0, Math.round((acik.ts + A.sure_dk * 60000 - ms) / 60000));
-      k.append(E('div', 'sinyal-bas', `${acik.yon === 1 ? 'ALIŞ' : 'SATIŞ'} açık · ${saat(acik.ts)}`));
+      k.append(E('div', 'sinyal-bas', `${acik.yon === 1 ? 'ALIŞ' : 'SATIŞ'} açık · ${saat(acik.ts)}${acik.otomatik ? ' · otomatik' : ''}`));
       const p = E('p', 'seviye', `${tlS(kzTL)} · ${rY(r.r)} · ${r.net_pip.toLocaleString('tr-TR')} pip (masraf dahil)`); renk(p, kzTL); k.append(p);
       k.append(E('p', 'small muted', `Giriş ${fy(acik.giris)} · Stop ${fy(acik.stop)} · Hedef ${fy(acik.hedef)} · ${acik.lot.toLocaleString('tr-TR', { maximumFractionDigits: 4 })} lot · ${kalan} dk kaldı`));
       const b = E('button', 'btn', 'Şimdi kapat (kural dışı)'); b.type = 'button'; b.onclick = () => { if (!b.dataset.e) { b.dataset.e = 1; b.textContent = 'Emin misin? Tekrar bas'; return; } elleKapat(acik); };
@@ -157,10 +129,11 @@
       k.append(E('div', 'sinyal-bas', `${sinyal.yon === 1 ? 'ALIŞ' : 'SATIŞ'} sinyali · ${saat(sinyal.ts)} · ${sinyal.seans}`));
       k.append(E('p', 'small', sinyal.neden));
       k.append(E('p', 'small muted', `Stop ${sinyal.stop_pip.toLocaleString('tr-TR')} pip · hedef ${(sinyal.stop_pip * A.hedef_r).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} pip · ${b.lot.toLocaleString('tr-TR', { maximumFractionDigits: 4 })} lot · risk ${A.risk_tl} TL (masraf dahil) · 30 dk süre`));
-      const btn = E('button', 'primary', gd.bitti ? `Bugünlük bitti (${gd.neden})` : `${sinyal.yon === 1 ? 'Al' : 'Sat'} · tek tuş`); btn.type = 'button'; btn.disabled = gd.bitti;
-      btn.onclick = () => isleme_gir(sinyal); k.append(btn); P.append(k);
-    } else if (!acik) P.append(E('p', 'muted small sc-bekle', sns ? 'Sinyal bekleniyor. Her dakika kapanışında kontrol ediliyor.' : 'Seans dışı: sinyal üretilir ama işleme açılmaz, çeteleye yazılır.'));
-    { let t = {}; try { t = JSON.parse(localStorage.getItem('scalp_tarama') || '{}'); } catch (e) { /* yok */ }
+      if (DUR.otomatik !== false) k.append(E('p', 'small', gd.bitti ? `Bugünlük bitti (${gd.neden}); işlem açılmadı.` : 'Otomatik mod: motor işlemi açıyor…'));
+      else { const btn = E('button', 'primary', gd.bitti ? `Bugünlük bitti (${gd.neden})` : `${sinyal.yon === 1 ? 'Al' : 'Sat'} · tek tuş`); btn.type = 'button'; btn.disabled = gd.bitti; btn.onclick = () => isleme_gir(sinyal); k.append(btn); }
+      P.append(k);
+    } else if (!acik) P.append(E('p', 'muted small sc-bekle', sns ? 'Sinyal bekleniyor. Motor her dakika kapanışında kontrol ediyor.' : `Seans dışı. Motor ${SC.AYAR.seanslar.map((x) => x[0] + '–' + x[1]).join(' ve ')} arasında çalışır.`));
+    { const t = DUR.tarama || {};
       if (t.gun === SC.trGun(Date.now()) && t.dk) P.append(E('p', 'small muted', `Bugün ${t.dk} dakika tarandı, ${t.seans}'i seans içinde: ${t.trendYok} dakikada 15 dk trend yoktu, ${t.kurulumYok} dakikada trend vardı ama giriş kurulumu oluşmadı; ${t.atrDusuk} dakikada volatilite eşiğin altındaydı.`)); }
 
     // puan ve çetele
@@ -204,6 +177,5 @@
     return '';
   }
   // Panel açıkken sayaç ve anlık K/Z için 15 sn'de bir yeniden çiz (ek istek yok)
-  setInterval(() => { if (gorunur()) ciz(); }, 15000);
   window.scalpCiz = ciz;
 })();

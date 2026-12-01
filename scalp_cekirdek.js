@@ -1,7 +1,7 @@
 'use strict';
 // Scalp çekirdeği (EUR/USD): göstergeler, sinyal, risk ve sonuç. Hem tarayıcıda (window.SC) hem Node'da (test) çalışır.
 // Mumlar: [ts_ms, open, high, low, close] (orta fiyat). Hesaplar yalnız kapanmış mumlarla yapılır.
-(function (kok, fab) { if (typeof module === 'object' && module.exports) module.exports = fab(); else kok.SC = fab(); })(typeof self !== 'undefined' ? self : this, function () {
+(function (kok, fab) { const m = fab(); if (typeof module === 'object' && module && module.exports) module.exports = m; if (kok) kok.SC = m; })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   const PIP = 0.0001;
   const AYAR = {
     masraf_pip: 1.5,        // gidiş-dönüş: spread ~1 pip + komisyon/kayma ~0,5 pip
