@@ -70,6 +70,15 @@
     const G = SC.gosterge(B), i = B.length - 1, yon = SC.yon15(B15.filter((b) => b[0] + 900000 <= B[i][0] + 60000));
     const L = oku(), sonS = L.filter((x) => x.tur === 'sinyal').reduce((m, x) => Math.max(m, x.ts), 0);
     const s = SC.degerlendir(B, i, G, yon, window._D?.analiz?.takvim || []);
+    // Günlük tarama sayacı: sistem çalışıyor mu, neden sinyal yok?
+    try {
+      const g = SC.trGun(B[i][0]), T = JSON.parse(localStorage.getItem('scalp_tarama') || '{}'), t = T.gun === g ? T : { gun: g, dk: 0, seans: 0, trendYok: 0, kurulumYok: 0, atrDusuk: 0, son: 0 };
+      if (B[i][0] > t.son) {
+        t.son = B[i][0]; t.dk++;
+        if (SC.seans(B[i][0] + 60000)) { t.seans++; if (!yon.yon) t.trendYok++; else if (!s) t.kurulumYok++; if (G.a[i] != null && G.a[i] / PIP < A.atr_min_pip) t.atrDusuk++; }
+        localStorage.setItem('scalp_tarama', JSON.stringify(t));
+      }
+    } catch (e) { /* yok */ }
     if (s && s.ts > sonS && s.ts - sonS >= A.bekleme_dk * 60000) {
       kaydet({ id: 's' + s.ts, tur: 'sinyal', ...s });
       if (s.gecerli) { try { navigator.vibrate?.([80, 60, 80]); } catch (e) { /* yok */ } }
@@ -151,6 +160,8 @@
       const btn = E('button', 'primary', gd.bitti ? `Bugünlük bitti (${gd.neden})` : `${sinyal.yon === 1 ? 'Al' : 'Sat'} · tek tuş`); btn.type = 'button'; btn.disabled = gd.bitti;
       btn.onclick = () => isleme_gir(sinyal); k.append(btn); P.append(k);
     } else if (!acik) P.append(E('p', 'muted small sc-bekle', sns ? 'Sinyal bekleniyor. Her dakika kapanışında kontrol ediliyor.' : 'Seans dışı: sinyal üretilir ama işleme açılmaz, çeteleye yazılır.'));
+    { let t = {}; try { t = JSON.parse(localStorage.getItem('scalp_tarama') || '{}'); } catch (e) { /* yok */ }
+      if (t.gun === SC.trGun(Date.now()) && t.dk) P.append(E('p', 'small muted', `Bugün ${t.dk} dakika tarandı, ${t.seans}'i seans içinde: ${t.trendYok} dakikada 15 dk trend yoktu, ${t.kurulumYok} dakikada trend vardı ama giriş kurulumu oluşmadı; ${t.atrDusuk} dakikada volatilite eşiğin altındaydı.`)); }
 
     // puan ve çetele
     P.append(E('h2', '', 'Puan tablosu'));
