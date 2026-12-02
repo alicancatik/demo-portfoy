@@ -97,6 +97,64 @@ function m3(B, ins) {
   return T;
 }
 
+
+// TradingView'in en popüler açık kaynak göstergelerinden üçü (varsayılan ayarlarıyla), 1 saatlik, her zaman pozisyonda (sinyal dönünce ters çevir).
+// R birimi = giriş anındaki 2 × ATR14 (stop yok; yalnızca ölçek için).
+function cevir(B, ins, yonDizi, atr) {
+  const T = []; let x = null;
+  for (let i = 30; i < B.length - 1; i++) {
+    const yon = yonDizi[i]; if (!yon || !atr[i]) continue;
+    if (x && x.yon !== yon) { T.push(kapat(ins, x, B[i + 1][1], B[i + 1][0], 'sinyal döndü')); x = null; }
+    if (!x) x = { ts: B[i + 1][0], yon, giris: B[i + 1][1], birim: 2 * atr[i] };
+  }
+  if (x) T.push(kapat(ins, x, B.at(-1)[4], B.at(-1)[0], 'açık (son fiyat)'));
+  return T;
+}
+// M4 — SuperTrend (ATR 10, çarpan 3)
+function m4(B, ins) {
+  const h = B.map((b) => b[2]), l = B.map((b) => b[3]), c = B.map((b) => b[4]), a = KD.atrAdx(h, l, c, 10).atr, a14 = KD.atrAdx(h, l, c, 14).atr;
+  const yon = new Array(B.length).fill(0); let ust = null, alt = null, d = 1;
+  for (let i = 1; i < B.length; i++) {
+    if (!a[i]) continue; const m = (h[i] + l[i]) / 2, u = m + 3 * a[i], al = m - 3 * a[i];
+    ust = ust === null || u < ust || c[i - 1] > ust ? u : ust; alt = alt === null || al > alt || c[i - 1] < alt ? al : alt;
+    if (d === 1 && c[i] < alt) d = -1; else if (d === -1 && c[i] > ust) d = 1; yon[i] = d;
+  }
+  return cevir(B, ins, yon, a14);
+}
+// M5 — UT Bot Alerts (anahtar 1, ATR 10): ATR iz süren stop, fiyat stopu kesince yön değişir
+function m5(B, ins) {
+  const h = B.map((b) => b[2]), l = B.map((b) => b[3]), c = B.map((b) => b[4]), a = KD.atrAdx(h, l, c, 10).atr, a14 = KD.atrAdx(h, l, c, 14).atr;
+  const yon = new Array(B.length).fill(0); let ts = null, d = 0;
+  for (let i = 1; i < B.length; i++) {
+    if (!a[i]) continue; const n = 1 * a[i];
+    if (ts === null) ts = c[i] - n;
+    else if (c[i] > ts && c[i - 1] > ts) ts = Math.max(ts, c[i] - n);
+    else if (c[i] < ts && c[i - 1] < ts) ts = Math.min(ts, c[i] + n);
+    else ts = c[i] > ts ? c[i] - n : c[i] + n;
+    d = c[i] > ts ? 1 : -1; yon[i] = d;
+  }
+  return cevir(B, ins, yon, a14);
+}
+// M6 — Squeeze Momentum (LazyBear; BB 20/2, Keltner 20/1,5): sıkışma biter bitmez momentum yönünde gir, momentum işareti dönünce çık
+function m6(B, ins) {
+  const h = B.map((b) => b[2]), l = B.map((b) => b[3]), c = B.map((b) => b[4]), n = 20;
+  const o = KD.sma(c, n), s = KD.stdev(c, n), tr = B.map((b, i) => (i ? Math.max(b[2] - b[3], Math.abs(b[2] - c[i - 1]), Math.abs(b[3] - c[i - 1])) : b[2] - b[3])), rng = KD.sma(tr, n), a14 = KD.atrAdx(h, l, c, 14).atr;
+  const val = new Array(B.length).fill(null), sik = new Array(B.length).fill(false);
+  for (let i = 2 * n; i < B.length; i++) {
+    sik[i] = o[i] - 2 * s[i] > o[i] - 1.5 * rng[i] && o[i] + 2 * s[i] < o[i] + 1.5 * rng[i];
+    const y = []; for (let k = i - n + 1; k <= i; k++) { const hh = Math.max(...h.slice(k - n + 1, k + 1)), ll = Math.min(...l.slice(k - n + 1, k + 1)); y.push(c[k] - ((hh + ll) / 2 + o[k]) / 2); }
+    const xm = (n - 1) / 2, ym = y.reduce((p, q) => p + q, 0) / n; let num = 0, den = 0; y.forEach((v, j) => { num += (j - xm) * (v - ym); den += (j - xm) ** 2; }); val[i] = ym + (num / den) * xm; // doğrusal regresyonun son noktası
+  }
+  const T = []; let x = null;
+  for (let i = 2 * n + 1; i < B.length - 1; i++) {
+    if (val[i] == null || !a14[i]) continue;
+    if (x && Math.sign(val[i]) !== x.yon) { T.push(kapat(ins, x, B[i + 1][1], B[i + 1][0], 'momentum döndü')); x = null; continue; }
+    if (!x && sik[i - 1] && !sik[i] && val[i] !== 0) { const yon = Math.sign(val[i]); x = { ts: B[i + 1][0], yon, giris: B[i + 1][1], birim: 2 * a14[i] }; }
+  }
+  if (x) T.push(kapat(ins, x, B.at(-1)[4], B.at(-1)[0], 'açık (son fiyat)'));
+  return T;
+}
+
 function ozet(T) {
   const r = T.map((t) => t.R), n = r.length; if (!n) return { n: 0 };
   const m = r.reduce((a, b) => a + b, 0) / n, sd = Math.sqrt(r.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, n - 1));
@@ -109,6 +167,9 @@ const gecti = (e, s) => e.n > 0 && e.ortR > 0 && s.n >= SART.n && s.ortR >= SART
     { kod: 'M1', ad: 'Turtle kırılımı (günlük 55/20, stop 2N)', aralik: '1d', menzil: '10y', kes: SINAV_GUNLUK, f: m1 },
     { kod: 'M2', ad: 'Bollinger + RSI ortalamaya dönüş (1 saat, ADX<25)', aralik: '60m', menzil: '2y', kes: SINAV_SAATLIK, f: m2 },
     { kod: 'M3', ad: 'EWMAC 16/64 trend (günlük, Carver)', aralik: '1d', menzil: '10y', kes: SINAV_GUNLUK, f: m3 },
+    { kod: 'M4', ad: 'TradingView SuperTrend 10/3 (1 saat)', aralik: '60m', menzil: '2y', kes: SINAV_SAATLIK, f: m4 },
+    { kod: 'M5', ad: 'TradingView UT Bot Alerts 1/10 (1 saat)', aralik: '60m', menzil: '2y', kes: SINAV_SAATLIK, f: m5 },
+    { kod: 'M6', ad: 'TradingView Squeeze Momentum, LazyBear (1 saat)', aralik: '60m', menzil: '2y', kes: SINAV_SAATLIK, f: m6 },
   ];
   const veri = {}, out = { tarih: new Date().toISOString(), sart: SART, kesim: { gunluk: '2023-01-01', saatlik: '2026-04-01' }, modeller: [] };
   for (const ins of K.enstrumanlar) for (const a of ['1d', '60m']) {
