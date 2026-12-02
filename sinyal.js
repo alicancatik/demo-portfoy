@@ -62,7 +62,30 @@ const SN = (() => {
   }
   function seans(ms) { const s = new Date(ms).getUTCHours(); return s < 7 ? 'Asya' : s < 12 ? 'Londra' : s < 16 ? 'Londra+New York' : s < 21 ? 'New York' : 'Gece'; }
   const uyum = (tr, y) => (tr === null || tr === undefined ? 'veri yok' : tr === y ? 'uyumlu' : tr === 0 ? 'nötr' : 'zıt');
-  const ETIKET_AD = { strateji: 'Teknik', formasyon: 'Fiyat hareketi', trend4s: '4 saatlik trend', gunluk: 'Günlük trend', seans: 'Seans', adx: 'ADX (1s)', temel: 'Temel eğilim', haber: 'Haber filtresi' };
+  const ETIKET_AD = { strateji: 'Teknik', formasyon: 'Fiyat hareketi', trend4s: '4 saatlik trend', gunluk: 'Günlük trend', seans: 'Seans', adx: 'ADX (1s)', temel: 'Temel eğilim', haber: 'Haber filtresi', yuvarlak: 'Yuvarlak sayı (hedef yolu)', carry: 'Faiz farkı (carry)' };
+  // Yuvarlak sayı adımı: FX 50 pip (JPY 0,50), altın 10$, endeks 100, BTC 1000$, ETH 50$
+  function yuvarlakAdim(ins) {
+    if (ins.tip === 'fx') return ins.kotasyon === 'JPY' ? 0.5 : 0.005;
+    if (ins.kod === 'XAU') return 10; if (ins.kod === 'BTC') return 1000; if (ins.kod === 'ETH') return 50; if (ins.tip === 'endeks') return 100;
+    return null;
+  }
+  // Giriş ile hedef arasında (uçlar hariç) yuvarlak seviye var mı? Osler (2003): kâr al emirleri bu seviyelerde yığılır, fiyat döner.
+  function yuvarlakEngel(tetik, hedef, ins) {
+    const a = yuvarlakAdim(ins); if (!a || hedef == null) return 'yok';
+    const lo = Math.min(tetik, hedef), hi = Math.max(tetik, hedef), eps = a * 1e-6;
+    const ilk = Math.ceil((lo + eps) / a) * a;
+    return ilk < hi - eps ? 'hedef önünde seviye' : 'yol açık';
+  }
+  // Carry: pozisyonu taşımanın faiz getirisi/maliyeti yönde mi? Fark ±0,5 puan altındaysa nötr.
+  function carryEtiket(ins, yon, K) {
+    const r = K && K.faiz && K.faiz.oranlar; if (!r) return 'yok';
+    const o = (p) => (r[p] && typeof r[p].oran === 'number' ? r[p].oran : null);
+    let f = null;
+    if (ins.tip === 'fx') { const b = o(ins.baz), q = o(ins.kotasyon); if (b !== null && q !== null) f = (b - q) * yon; }
+    else if (ins.kod === 'XAU') { const u = o('USD'); if (u !== null) f = -u * yon; }
+    if (f === null) return 'yok';
+    return f >= 0.5 ? 'uyumlu' : f <= -0.5 ? 'zıt' : 'nötr';
+  }
 
   // ---------- Kısa vade tarama (1 saatlik, i. mum kapanışında) ----------
   // C: { X1, X4, Xd, i4[], id[] }, ins: enstrüman, K: kaldirac.json, temel: −1..+1 ya da null
@@ -118,7 +141,8 @@ const SN = (() => {
       id: ins.kod + '-' + iso(ts), kod: ins.kod, ts, zaman: iso(ts), strateji: a.strateji, yon: a.yon, tetik: a.tetik, stop: a.stop, hedef,
       atr, gerekce: a.neden,
       etiketler: { strateji: a.strateji, formasyon: formasyon(X, i, a.yon), trend4s: uyum(t4, a.yon), gunluk: uyum(tg, a.yon), seans: seans(ts),
-        adx: adx < 20 ? '< 20' : adx < 25 ? '20–25' : '25+', temel: temel === null || temel === undefined ? 'yok' : temel * a.yon >= 0.25 ? 'uyumlu' : temel * a.yon <= -0.25 ? 'zıt' : 'nötr' },
+        adx: adx < 20 ? '< 20' : adx < 25 ? '20–25' : '25+', temel: temel === null || temel === undefined ? 'yok' : temel * a.yon >= 0.25 ? 'uyumlu' : temel * a.yon <= -0.25 ? 'zıt' : 'nötr',
+        yuvarlak: yuvarlakEngel(a.tetik, hedef, ins), carry: carryEtiket(ins, a.yon, K) },
     };
   }
   const fx = (v, ins) => Number(v).toLocaleString('tr-TR', { minimumFractionDigits: ins.ondalik, maximumFractionDigits: ins.ondalik });
@@ -248,6 +272,6 @@ const SN = (() => {
     return null;
   }
 
-  return { SAAT, DORT, GUN, iso, firsatDurum, firsatCikis, topla, gosterge, asof, trend, formasyon, seans, tara1s, emir, sonucBul, haberVar, cetele, mevduatEndeksi, goreli, temelSkor, portfoyDurum, ETIKET_AD };
+  return { SAAT, DORT, GUN, iso, firsatDurum, firsatCikis, topla, gosterge, asof, trend, formasyon, seans, tara1s, emir, sonucBul, haberVar, cetele, mevduatEndeksi, goreli, temelSkor, portfoyDurum, ETIKET_AD, yuvarlakAdim, yuvarlakEngel, carryEtiket };
 })();
 if (typeof module !== 'undefined') module.exports = SN;

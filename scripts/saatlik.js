@@ -79,6 +79,13 @@ const yuvarla = (v) => +Number(v).toPrecision(7);
       durum: { son: X1.c[sonI], zaman: SN.iso(X1.t[sonI]), trend4s: SN.trend(C.X4, C.i4[sonI]), gunluk: SN.trend(C.Xd, C.id[sonI], true), adx: X1.adx[sonI], rsi: X1.r[sonI], atr: X1.atr[sonI] },
     };
   }
+  // Yeni etiketleri (yuvarlak sayı, carry) eski sinyallere de işle. Not: carry bugünkü faizle hesaplanır, eski sinyallerde yaklaşık.
+  const ENS = Object.fromEntries(K.enstrumanlar.map((x) => [x.kod, x]));
+  for (const s of GECMIS.sinyaller) {
+    const ins = ENS[s.kod]; if (!ins || !s.etiketler) continue;
+    if (!s.etiketler.yuvarlak) s.etiketler.yuvarlak = SN.yuvarlakEngel(s.tetik, s.hedef, ins);
+    if (!s.etiketler.carry) s.etiketler.carry = SN.carryEtiket(ins, s.yon, K);
+  }
   // Geçmişi sınırla: son 400 günlük sinyaller
   GECMIS.sinyaller = GECMIS.sinyaller.filter((s) => s.ts > SIMDI - 400 * SN.GUN);
   // Uygulamaya: son 14 günün canlı sinyalleri

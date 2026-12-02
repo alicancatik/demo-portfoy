@@ -100,7 +100,7 @@ Deno.serve(async (req) => {
         const acik = isl().some((t: any) => t.durum === 'acik' && ensOf(t) === kod);
         if (oto && yeni?.gecerli && !acik && !gunDurum() && simdi - yeni.ts < 150000) {
           const mid = son[4], d = yeni.yon, b = SC.buyukluk(yeni.stop_pip, D.usdtry, A, mid);
-          const t = { id: 'i' + simdi + (kod === 'EURUSD' ? '' : kod), tur: 'islem', ens: kod, sinyal_id: yeni.id, ts: simdi, yon: d, giris: mid, stop_pip: yeni.stop_pip, stop: mid - d * yeni.stop_pip * A.pip, hedef: mid + d * A.hedef_r * yeni.stop_pip * A.pip, birim: b.birim, lot: +b.lot.toFixed(6), usdtry: D.usdtry, durum: 'acik', seans: yeni.seans, otomatik: true };
+          const t = { id: 'i' + simdi + (kod === 'EURUSD' ? '' : kod), tur: 'islem', ens: kod, sinyal_id: yeni.id, ts: simdi, yon: d, giris: mid, stop_pip: yeni.stop_pip, stop: mid - d * yeni.stop_pip * A.pip, hedef: mid + d * A.hedef_r * yeni.stop_pip * A.pip, birim: b.birim, lot: +b.lot.toFixed(6), usdtry: D.usdtry, durum: 'acik', seans: yeni.seans, yuvarlak: yeni.yuvarlak, otomatik: true };
           kaydet(t); kaydet({ ...yeni, alindi: t.id });
         }
         // 4) tarama sayacı

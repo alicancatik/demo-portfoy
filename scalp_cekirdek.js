@@ -12,6 +12,7 @@
     stop_atr: 1.2, stop_min_pip: 6, hedef_r: 1.5, sure_dk: 30,
     ema_giris: 20, rsi_n: 7, rsi_alt: 30, rsi_ust: 70, rsi_geri_bak: 5, atr_n: 14, atr_min_pip: 0.8,
     ema_hizli: 50, ema_yavas: 200,
+    yuv_pip: 50,            // yuvarlak sayı adımı (pip): FX 00/50 seviyeleri — Osler (2003) emir kümelenmesi; şimdilik yalnızca etiket
     seanslar: [['10:00', '13:00', 'Londra açılışı'], ['15:30', '18:30', 'Londra–New York']], // Türkiye saati
     haber_dk: 30, haber_ulke: ['ABD', 'AB', 'Almanya', 'Euro Bölgesi', 'Fransa'],
     gunluk_islem: 10, gunluk_kayip_seri: 3, gunluk_zarar_tl: 30, bekleme_dk: 5,
@@ -22,9 +23,9 @@
     GBPUSD: { kod: 'GBPUSD', ad: 'GBP/USD', masraf_pip: 1.8, haber_ulke: ['ABD', 'İngiltere'] },
     AUDUSD: { kod: 'AUDUSD', ad: 'AUD/USD', masraf_pip: 1.6, haber_ulke: ['ABD', 'Avustralya', 'Çin'] },
     USDCAD: { kod: 'USDCAD', ad: 'USD/CAD', ters: true, masraf_pip: 1.8, haber_ulke: ['ABD', 'Kanada'] }, // kâr/zarar CAD cinsinden: fiyata bölünür
-    XAUUSD: { kod: 'XAUUSD', ad: 'Altın (XAU/USD)', pip: 0.1, ond: 2, lot_birim: 100, pip_ad: 'pip ($0,1)', dokun_pip: 1, masraf_pip: 4, stop_min_pip: 16, atr_min_pip: 5, haber_ulke: ['ABD'] },
-    ETHUSD: { kod: 'ETHUSD', ad: 'ETH/USD', pip: 0.1, ond: 2, lot_birim: 1, pip_ad: 'pip ($0,1)', dokun_pip: 1.5, masraf_pip: 8, stop_min_pip: 32, atr_min_pip: 6, haber_ulke: ['ABD'] },
-    BTCUSD: { kod: 'BTCUSD', ad: 'BTC/USD', pip: 1, ond: 0, lot_birim: 1, pip_ad: '$', dokun_pip: 3, masraf_pip: 20, stop_min_pip: 80, atr_min_pip: 15, haber_ulke: ['ABD'] },
+    XAUUSD: { kod: 'XAUUSD', ad: 'Altın (XAU/USD)', pip: 0.1, ond: 2, lot_birim: 100, pip_ad: 'pip ($0,1)', dokun_pip: 1, yuv_pip: 100, masraf_pip: 4, stop_min_pip: 16, atr_min_pip: 5, haber_ulke: ['ABD'] },
+    ETHUSD: { kod: 'ETHUSD', ad: 'ETH/USD', pip: 0.1, ond: 2, lot_birim: 1, pip_ad: 'pip ($0,1)', dokun_pip: 1.5, yuv_pip: 500, masraf_pip: 8, stop_min_pip: 32, atr_min_pip: 6, haber_ulke: ['ABD'] },
+    BTCUSD: { kod: 'BTCUSD', ad: 'BTC/USD', pip: 1, ond: 0, lot_birim: 1, pip_ad: '$', dokun_pip: 3, yuv_pip: 1000, masraf_pip: 20, stop_min_pip: 80, atr_min_pip: 15, haber_ulke: ['ABD'] },
   };
   const ayar = (kod) => ({ ...AYAR, ...(ENS[kod || 'EURUSD'] || {}) });
 
@@ -64,9 +65,11 @@
     if (!sns) engel.push('seans dışı'); if (haber) engel.push(`haber: ${haber.baslik}`); if (atrPip < A.atr_min_pip) engel.push(`volatilite düşük (ATR ${atrPip.toFixed(1)} ${A.pip_ad})`);
     const d = L ? 1 : -1, stopPip = Math.max(A.stop_atr * atrPip, A.stop_min_pip);
     const rDerin = L ? Math.min(...rGecmis) : Math.max(...rGecmis);
+    const hedefF = b[4] + d * A.hedef_r * stopPip * P, adim = A.yuv_pip * P, lo = Math.min(b[4], hedefF), hi = Math.max(b[4], hedefF), ilk = Math.ceil((lo + adim * 1e-6) / adim) * adim;
+    const yuvarlak = ilk < hi - adim * 1e-6 ? 'hedef önünde seviye' : 'yol açık';
     return {
       ens: A.kod, ts: ms, yon: d, giris: b[4], stop_pip: +stopPip.toFixed(1), stop: b[4] - d * stopPip * P, hedef: b[4] + d * A.hedef_r * stopPip * P,
-      seans: sns || 'seans dışı', atr_pip: +atrPip.toFixed(2), rsi_derin: Math.round(rDerin), engel, gecerli: !engel.length,
+      seans: sns || 'seans dışı', atr_pip: +atrPip.toFixed(2), rsi_derin: Math.round(rDerin), yuvarlak, engel, gecerli: !engel.length,
       neden: `${yon.neden}; 1 dk: EMA20'ye geri çekilme, RSI7 ${Math.round(rDerin)}'dan ${Math.round(r)}'a döndü, mum ${d === 1 ? 'bir öncekinin üstünde' : 'bir öncekinin altında'} kapandı`,
     };
   }
