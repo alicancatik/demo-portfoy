@@ -181,8 +181,8 @@ function limitMotor(B, ins, kurulum, gecerlilik = 24) {
       if (i - bekl.i > gecerlilik) bekl = null;
       else if (bekl.yon === 1 ? b[3] <= bekl.giris : b[2] >= bekl.giris) {
         const g = bekl.yon === 1 ? Math.min(b[1], bekl.giris) : Math.max(b[1], bekl.giris); // boşlukla açılırsa açılıştan dolar
-        x = { ...bekl, i, ts: b[0], giris: g, birim: Math.abs(g - bekl.stop) }; x.hedef = g + x.yon * 2 * x.birim; bekl = null;
-        if (x.yon === 1 ? b[3] <= x.stop : b[2] >= x.stop) { T.push(kapat(ins, x, x.stop, b[0], 'stop')); x = null; }
+        x = { ...bekl, i, ts: b[0], giris: g, birim: Math.abs(bekl.giris - bekl.stop) }; x.hedef = bekl.giris + x.yon * 2 * x.birim; bekl = null; // R birimi planlanan risk
+        if (x.yon === 1 ? b[3] <= x.stop : b[2] >= x.stop) { T.push(kapat(ins, x, x.yon === 1 ? Math.min(g, x.stop) : Math.max(g, x.stop), b[0], 'stop')); x = null; }
         continue;
       }
     }
