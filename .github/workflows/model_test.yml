@@ -1,0 +1,20 @@
+name: Model sınavı
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sinav:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Aday modelleri sına (eğitim / sınav ayrımı)
+        run: node scripts/model_test.js model_test.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: model_test
+          path: model_test.json
