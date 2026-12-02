@@ -1,6 +1,10 @@
 name: Model sınavı
 on:
   workflow_dispatch:
+    inputs:
+      is:
+        description: "model veya scalp"
+        default: model
 permissions:
   contents: read
 jobs:
@@ -13,7 +17,11 @@ jobs:
         with:
           node-version: "20"
       - name: Aday modelleri sına (eğitim / sınav ayrımı)
+        if: ${{ inputs.is != 'scalp' }}
         run: node scripts/model_test.js model_test.json
+      - name: Scalp taraması (Yahoo 1 dk, son ~29 gün)
+        if: ${{ inputs.is == 'scalp' }}
+        run: node scripts/scalp_tarama.js model_test.json
       - uses: actions/upload-artifact@v4
         with:
           name: model_test
