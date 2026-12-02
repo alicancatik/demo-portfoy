@@ -121,10 +121,10 @@
     // açık işlem
     if (acik && son) {
       const k = E('div', 'box islem acik-scalp'), r = SC.kapanis(acik, son[4], ms, 'anlık', AE), kzTL = SC.tlKZ(r.net_pip, acik.birim, acik.usdtry, AE, acik.giris);
-      const kalan = Math.max(0, Math.round((acik.ts + A.sure_dk * 60000 - ms) / 60000));
+      const kalan = Math.max(0, Math.round((acik.ts + AE.sure_dk * 60000 - ms) / 60000));
       k.append(E('div', 'sinyal-bas', `${acik.yon === 1 ? 'ALIŞ' : 'SATIŞ'} açık · ${saat(acik.ts)}${acik.otomatik ? ' · otomatik' : ''}`));
       const p = E('p', 'seviye', `${tlS(kzTL)} · ${rY(r.r)} · ${r.net_pip.toLocaleString('tr-TR')} ${AE.pip_ad} (masraf dahil)`); renk(p, kzTL); k.append(p);
-      k.append(E('p', 'small muted', `Giriş ${fy(acik.giris)} · Stop ${fy(acik.stop)} · Hedef ${fy(acik.hedef)} · ${acik.lot.toLocaleString('tr-TR', { maximumFractionDigits: 4 })} lot · ${kalan} dk kaldı`));
+      k.append(E('p', 'small muted', `Giriş ${fy(acik.giris)} · ${AE.iz ? `İlk stop ${fy(acik.stop)} · iz süren stop, hedef yok` : `Stop ${fy(acik.stop)} · Hedef ${fy(acik.hedef)}`} · ${acik.lot.toLocaleString('tr-TR', { maximumFractionDigits: 4 })} lot · ${kalan} dk kaldı`));
       const b = E('button', 'btn', 'Şimdi kapat (kural dışı)'); b.type = 'button'; b.onclick = () => { if (!b.dataset.e) { b.dataset.e = 1; b.textContent = 'Emin misin? Tekrar bas'; return; } elleKapat(acik); };
       k.append(b); P.append(k);
     }
@@ -134,7 +134,7 @@
       const k = E('div', 'box islem sc-sinyal'), b = SC.buyukluk(sinyal.stop_pip, usdtry(), AE, sinyal.giris);
       k.append(E('div', 'sinyal-bas', `${sinyal.yon === 1 ? 'ALIŞ' : 'SATIŞ'} sinyali · ${saat(sinyal.ts)} · ${sinyal.seans}`));
       k.append(E('p', 'small', sinyal.neden));
-      k.append(E('p', 'small muted', `Stop ${sinyal.stop_pip.toLocaleString('tr-TR')} ${AE.pip_ad} · hedef ${(sinyal.stop_pip * A.hedef_r).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} ${AE.pip_ad} · ${b.lot.toLocaleString('tr-TR', { maximumFractionDigits: 4 })} lot · risk ${A.risk_tl} TL (masraf dahil) · 30 dk süre`));
+      k.append(E('p', 'small muted', `Stop ${sinyal.stop_pip.toLocaleString('tr-TR')} ${AE.pip_ad} · ${AE.iz ? 'iz süren stop, hedef yok' : `hedef ${(sinyal.stop_pip * A.hedef_r).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} ${AE.pip_ad}`} · ${b.lot.toLocaleString('tr-TR', { maximumFractionDigits: 4 })} lot · risk ${A.risk_tl} TL (masraf dahil) · ${AE.sure_dk} dk süre`));
       if (DUR.otomatik !== false) k.append(E('p', 'small', gd.bitti ? `Bugünlük bitti (${gd.neden}); işlem açılmadı.` : 'Otomatik mod: motor işlemi açıyor…'));
       else { const btn = E('button', 'primary', gd.bitti ? `Bugünlük bitti (${gd.neden})` : `${sinyal.yon === 1 ? 'Al' : 'Sat'} · tek tuş`); btn.type = 'button'; btn.disabled = gd.bitti; btn.onclick = () => isleme_gir(sinyal); k.append(btn); }
       P.append(k);

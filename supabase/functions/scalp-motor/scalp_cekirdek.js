@@ -23,10 +23,12 @@
     GBPUSD: { kod: 'GBPUSD', ad: 'GBP/USD', masraf_pip: 1.8, haber_ulke: ['ABD', 'İngiltere'] },
     AUDUSD: { kod: 'AUDUSD', ad: 'AUD/USD', masraf_pip: 1.6, haber_ulke: ['ABD', 'Avustralya', 'Çin'] },
     USDCAD: { kod: 'USDCAD', ad: 'USD/CAD', ters: true, masraf_pip: 1.8, haber_ulke: ['ABD', 'Kanada'] }, // kâr/zarar CAD cinsinden: fiyata bölünür
-    XAUUSD: { kod: 'XAUUSD', ad: 'Altın (XAU/USD)', pip: 0.1, ond: 2, lot_birim: 100, pip_ad: 'pip ($0,1)', dokun_pip: 1, yuv_pip: 100, masraf_pip: 4, stop_min_pip: 16, atr_min_pip: 5, haber_ulke: ['ABD'] },
+    XAUUSD: { kod: 'XAUUSD', ad: 'Altın (XAU/USD)', iz: true, sure_dk: 60, pip: 0.1, ond: 2, lot_birim: 100, pip_ad: 'pip ($0,1)', dokun_pip: 1, yuv_pip: 100, masraf_pip: 4, stop_min_pip: 16, atr_min_pip: 5, haber_ulke: ['ABD'] },
     ETHUSD: { kod: 'ETHUSD', ad: 'ETH/USD', pip: 0.1, ond: 2, lot_birim: 1, pip_ad: 'pip ($0,1)', dokun_pip: 1.5, yuv_pip: 500, masraf_pip: 8, stop_min_pip: 32, atr_min_pip: 6, haber_ulke: ['ABD'] },
     BTCUSD: { kod: 'BTCUSD', ad: 'BTC/USD', pip: 1, ond: 0, lot_birim: 1, pip_ad: '$', dokun_pip: 3, yuv_pip: 1000, masraf_pip: 20, stop_min_pip: 80, atr_min_pip: 15, haber_ulke: ['ABD'] },
   };
+  // Otomatik işlem yalnız bu enstrümanlarda (2 Aralık 2026: geçmiş testte yalnız altın, iz süren stopla, artıda kaldı). Diğerlerinde sinyal kaydı sürer.
+  const OTO = ['XAUUSD'];
   const ayar = (kod) => ({ ...AYAR, ...(ENS[kod || 'EURUSD'] || {}) });
 
   function ema(c, n) { const k = 2 / (n + 1), o = new Array(c.length).fill(null); let e = null; for (let i = 0; i < c.length; i++) { if (i < n - 1) continue; if (e === null) { e = c.slice(0, n).reduce((a, b) => a + b, 0) / n; } else e = c[i] * k + e * (1 - k); o[i] = e; } return o; }
@@ -77,6 +79,17 @@
   // Bir giriş için sonuç: stop/hedef/süre. Aynı mumda ikisi de görülürse stop sayılır (temkinli).
   function sonuc(B, x, A = AYAR) {
     const bit = x.ts + A.sure_dk * 60000, d = x.yon;
+    if (A.iz) { // iz süren stop: hedef yok; stop, görülen en iyi fiyatın ilk stop mesafesi kadar gerisinden izler (mum ucu bir sonraki mumda etkili)
+      const mes = x.stop_pip * A.pip; let stop = x.stop, uc = x.giris, oynadi = false;
+      for (const b of B) {
+        if (b[0] < x.ts) continue;
+        if (d === 1 ? b[3] <= stop : b[2] >= stop) return kapanis(x, stop, b[0] + 60000, oynadi ? 'iz stop' : 'stop', A);
+        uc = d === 1 ? Math.max(uc, b[2]) : Math.min(uc, b[3]); const y = uc - d * mes;
+        if (d === 1 ? y > stop : y < stop) { stop = y; oynadi = true; }
+        if (b[0] + 60000 >= bit) return kapanis(x, b[4], b[0] + 60000, 'süre', A);
+      }
+      return null;
+    }
     for (const b of B) {
       if (b[0] < x.ts) continue;
       const stopV = d === 1 ? b[3] <= x.stop : b[2] >= x.stop, hedefV = d === 1 ? b[2] >= x.hedef : b[3] <= x.hedef;
@@ -98,5 +111,5 @@
   // 1 dk mumlardan 15 dk mum
   function topla15(B) { const m = new Map(); for (const b of B) { const k = Math.floor(b[0] / 900000) * 900000; const o = m.get(k); if (!o) m.set(k, [k, b[1], b[2], b[3], b[4]]); else { o[2] = Math.max(o[2], b[2]); o[3] = Math.min(o[3], b[3]); o[4] = b[4]; } } return [...m.values()].sort((a, b) => a[0] - b[0]); }
 
-  return { AYAR, ENS, ayar, PIP, ema, rsi, atr, seans, haberYakin, yon15, gosterge, degerlendir, sonuc, kapanis, buyukluk, tlKZ, topla15, trSaat, trGun };
+  return { AYAR, ENS, OTO, ayar, PIP, ema, rsi, atr, seans, haberYakin, yon15, gosterge, degerlendir, sonuc, kapanis, buyukluk, tlKZ, topla15, trSaat, trGun };
 });

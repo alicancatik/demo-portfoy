@@ -32,10 +32,10 @@ async function kr(cift: string, aralik: string) {
 // deno-lint-ignore no-explicit-any
 const birlestir = (eski: any[], yeni: any[], n: number) => { const m = new Map(eski.map((b) => [b[0], b])); for (const b of yeni) m.set(b[0], b); return [...m.values()].sort((a, b) => a[0] - b[0]).slice(-n); };
 
-function aktifMi(ms: number) { // seanslar + işlemlerin kapanması için 35 dk pay
+function aktifMi(ms: number) { // seanslar + işlemlerin kapanması için pay (altında işlem 60 dk sürebilir)
   const d = new Date(ms + 3 * 3600e3), g = d.getUTCDay(), s = d.toISOString().slice(11, 16);
   if (g === 0 || g === 6) return false;
-  return (s >= '09:58' && s < '13:35') || (s >= '15:28' && s < '19:05');
+  return (s >= '09:58' && s < '14:05') || (s >= '15:28' && s < '19:35');
 }
 
 Deno.serve(async (req) => {
@@ -95,12 +95,12 @@ Deno.serve(async (req) => {
         // deno-lint-ignore no-explicit-any
         let yeni: any = null;
         if (s && s.ts > sonS && s.ts - sonS >= A.bekleme_dk * 60000) { yeni = { id: (kod === 'EURUSD' ? 's' : 's' + kod + '-') + s.ts, tur: 'sinyal', ...s }; kaydet(yeni); }
-        // 3) otomatik giriş: bu enstrümanda açık işlem yok, günlük sınırlar dolmamış
+        // 3) otomatik giriş: yalnız SC.OTO listesindeki enstrümanlar; bu enstrümanda açık işlem yok, günlük sınırlar dolmamış
         // deno-lint-ignore no-explicit-any
         const acik = isl().some((t: any) => t.durum === 'acik' && ensOf(t) === kod);
-        if (oto && yeni?.gecerli && !acik && !gunDurum() && simdi - yeni.ts < 150000) {
+        if (oto && SC.OTO.includes(kod) && yeni?.gecerli && !acik && !gunDurum() && simdi - yeni.ts < 150000) {
           const mid = son[4], d = yeni.yon, b = SC.buyukluk(yeni.stop_pip, D.usdtry, A, mid);
-          const t = { id: 'i' + simdi + (kod === 'EURUSD' ? '' : kod), tur: 'islem', ens: kod, sinyal_id: yeni.id, ts: simdi, yon: d, giris: mid, stop_pip: yeni.stop_pip, stop: mid - d * yeni.stop_pip * A.pip, hedef: mid + d * A.hedef_r * yeni.stop_pip * A.pip, birim: b.birim, lot: +b.lot.toFixed(6), usdtry: D.usdtry, durum: 'acik', seans: yeni.seans, yuvarlak: yeni.yuvarlak, otomatik: true };
+          const t = { id: 'i' + simdi + (kod === 'EURUSD' ? '' : kod), tur: 'islem', ens: kod, sinyal_id: yeni.id, ts: simdi, yon: d, giris: mid, stop_pip: yeni.stop_pip, stop: mid - d * yeni.stop_pip * A.pip, hedef: mid + d * A.hedef_r * yeni.stop_pip * A.pip, birim: b.birim, lot: +b.lot.toFixed(6), usdtry: D.usdtry, durum: 'acik', seans: yeni.seans, yuvarlak: yeni.yuvarlak, yonetim: A.iz ? 'iz' : 'hedef', otomatik: true };
           kaydet(t); kaydet({ ...yeni, alindi: t.id });
         }
         // 4) tarama sayacı
