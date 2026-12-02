@@ -536,7 +536,7 @@ if (typeof document !== 'undefined') {
       if (durum) { msg.className = 'small muted'; msg.textContent = durum; }
       else {
         if (acik.length >= K.kurallar.max_acik) k.append(E('p', 'small uyari-metin', `Şu an ${acik.length} açık işlem var: emir tetiklense bile yer yoksa aktive edilmez.`));
-        if (otoAcik) k.append(E('p', 'small', 'Otomatik mod: motor bu sinyale en geç 15 dakika içinde emir verir. Beklemek istemezsen şimdi verebilirsin.'));
+        if (otoAcik) { const ol = K.kurallar.oto_enstruman; k.append(E('p', 'small', !ol || ol.includes(s.kod) ? 'Otomatik mod: motor bu sinyale en geç 15 dakika içinde emir verir. Beklemek istemezsen şimdi verebilirsin.' : `Otomatik emir yalnız ${ol.join(', ')} için verilir; bu sinyale emir istersen elle ver.`)); }
         const btn = E('button', otoAcik ? 'btn' : 'primary', otoAcik ? 'Şimdi ver' : 'Tek tuşla emri ver'); btn.type = 'button';
         btn.onclick = async () => {
           btn.disabled = true; btn.textContent = 'Fiyat kontrol ediliyor…';

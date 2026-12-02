@@ -17,6 +17,8 @@
     "haber_once_saat": 2,
     "haber_sonra_saat": 1,
     "cetele_min_sinyal": 30,
+    "oto_enstruman": ["DE40", "NAS100", "XAU", "BTC"],
+    "oto_enstruman_not": "Otomatik emir yalnız 1 yıllık testte kârda kalan enstrümanlarda (2 Aralık 2026 kararı). Sinyaller hepsinde üretilmeye devam eder.",
     "sinyal_arasi_saat": 6
   },
   "stratejiler": {

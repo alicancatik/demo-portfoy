@@ -56,6 +56,7 @@ Deno.serve(async (req) => {
       const ins = K.enstrumanlar.find((x: { kod: string }) => x.kod === s.kod);
       // deno-lint-ignore no-explicit-any
       if (!ins || alinan.has(s.id) || s.bastirildi || !FR.yeniIslem || aktif.some((t: any) => t.kod === s.kod)) continue;
+      const liste = K.kurallar.oto_enstruman; if (Array.isArray(liste) && !liste.includes(s.kod)) { rapor.push(`${s.kod}: otomatik listede değil`); continue; }
       // tetik geçti mi? önce saatlik mumlar, sonra varsa canlı fiyat
       const Xi = XS[s.kod]; let gecti = false;
       if (Xi) for (let i = 0; i < Xi.L; i++) if (Xi.t[i] > s.ts && (s.yon === 1 ? Xi.h[i] >= s.tetik : Xi.l[i] <= s.tetik)) gecti = true;
