@@ -7,6 +7,7 @@
 ## Sekmeler
 - **Portföy:** güncel değer, kova ve pozisyon tabloları, geriye dönük test (6 ay / 1 yıl / 2 yıl), kova–ölçüt karşılaştırması.
 - **Analiz:** finansal takvim (beklenti ve iki yönlü etki), küresel gelişmeler ve senaryolar, kısa/orta/uzun vade temel–teknik–politik notlar, fiyat verisinden hesaplanan teknik tablo.
+- **İşlemler → Masa:** 5.000 TL'lik ayrı kâğıt masa; beş mikroyapı kolu (Range Trap, VWAP Reclaim, Basis Clip, Pair Spread; Flush Recovery veri olmadığı için kapalı), rejim anahtarı, ısı/kaldıraç/durak sınırları. Motor: `supabase/functions/masa-motor` (pg_cron, 5 dakikada bir; Kraken spot ve perp, anahtarsız).
 - **Sohbet:** konuşma özeti, açık konular ve Claude'daki sohbete dönüş.
 
 ## Veri

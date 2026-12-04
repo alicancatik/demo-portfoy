@@ -947,11 +947,12 @@ if (typeof document !== 'undefined') {
       cizPortfoy(D); portfoyCiz();
     };
     document.querySelectorAll('#islem-mod button').forEach((b) => b.addEventListener('click', () => {
-      const m = b.dataset.m; $('#panel-kaldirac').hidden = m !== 'kaldirac'; $('#panel-portfoy').hidden = m !== 'portfoy'; $('#panel-scalp').hidden = m !== 'scalp'; depo.set('islem_mod', m);
+      const m = b.dataset.m; $('#panel-kaldirac').hidden = m !== 'kaldirac'; $('#panel-portfoy').hidden = m !== 'portfoy'; $('#panel-scalp').hidden = m !== 'scalp'; $('#panel-masa').hidden = m !== 'masa'; depo.set('islem_mod', m);
       document.querySelectorAll('#islem-mod button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); if (m === 'portfoy') portfoyCiz();
       if (window.scalpGoster) { window.scalpGoster(m === 'scalp'); if (m === 'scalp') window.scalpCiz(); }
+      if (window.masaGoster) { window.masaGoster(m === 'masa'); if (m === 'masa') window.masaCiz(); }
     }));
-    { const m = depo.get('islem_mod'); if (m === 'portfoy' || m === 'scalp') document.querySelector(`#islem-mod button[data-m=${m}]`).click(); }
+    { const m = depo.get('islem_mod'); if (m === 'portfoy' || m === 'scalp' || m === 'masa') document.querySelector(`#islem-mod button[data-m=${m}]`).click(); }
     portfoyCiz();
   }
 
