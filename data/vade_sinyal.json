@@ -1,5 +1,5 @@
 {
- "guncelleme": "2026-11-29",
+ "guncelleme": "2026-12-13",
  "aciklama": "Her boyut −2 (güçlü olumsuz) ile +2 (güçlü olumlu) arasında puanlanır; olumlu, o varlığın TL mevduata göre daha iyi getiri beklentisini anlatır. Teknik puan uygulamada fiyat verisinden hesaplanır. Makro, politik, temel ve mikro puanlar her Pazar haftalık rapor görevi tarafından güncellenir.",
  "agirlik": {
   "orta": {
@@ -22,19 +22,19 @@
    "orta": {
     "makro": {
      "puan": 1,
-     "neden": "TCMB repo ihalesine ara verip fonlamayı fiilen %39'a çekti; net mevduat getirisi enflasyon beklentisinin üstünde kalıyor."
+     "neden": "TCMB 10 Aralık'ta faizi %36'da tuttu, ilk indirim beklentisi Mart 2027'ye kaydı; net mevduat getirisi enflasyon beklentisinin üstünde kalıyor."
     },
     "politik": {
      "puan": 0,
-     "neden": "Aralık indirimi belirsizleşti ama yön hâlâ kademeli gevşeme; ani politika değişikliği yok."
+     "neden": "Sıkı duruş vurgusu sürüyor; ani politika değişikliği sinyali yok."
     },
     "temel": {
      "puan": 1,
-     "neden": "32 günlük mevduatta %42–43 faiz, yıl sonu kur beklentisi 51,55 iken taşıma getirisi açık ara önde."
+     "neden": "32 günlükte en yüksek oranlar %39'a gerilese de 12 ay sonrası kur beklentisi (61,89) ima edilen artışın üstünde getiri sağlıyor."
     },
     "mikro": {
      "puan": 0,
-     "neden": "Fonlama maliyeti yükselince bankaların mevduat faizini düşürme eğilimi durdu; en yüksek oranlar %43 civarında."
+     "neden": "Bankalar karar öncesi mevduat faizlerini %42–43'ten %37–39 bandına çekti; getiri hâlâ yüksek ama azalıyor."
     }
    },
    "uzun": {
@@ -60,7 +60,7 @@
    "orta": {
     "makro": {
      "puan": -1,
-     "neden": "Yıl sonu kur beklentisi 51,55 (bugün 50,78), bir aylık mevduat getirisinin altında; doların fırsat maliyeti yüksek."
+     "neden": "Dolar/TL haftada yalnız %0,4 arttı; mevduat getirisinin çok altında, doların fırsat maliyeti yüksek."
     },
     "politik": {
      "puan": 0,
@@ -72,7 +72,7 @@
     },
     "mikro": {
      "puan": 0,
-     "neden": "Rezervler bir haftada yaklaşık 17 milyar dolar geriledi; döviz talebi izleniyor ama kur henüz tepki vermedi."
+     "neden": "Yabancılar üç haftada yaklaşık 836 milyon dolarlık hisse sattı ama kur henüz tepki vermedi."
     }
    },
    "uzun": {
@@ -98,19 +98,19 @@
    "orta": {
     "makro": {
      "puan": -1,
-     "neden": "Çekirdek PCE beklenti üstü, Aralık artırması neredeyse kesin, dolar endeksi 20 ayın zirvesine yakın."
+     "neden": "Fed faizi %4,00–4,25'e çıkardı ve 2027 için iki artırma daha gösterdi; dolar 21 ayın zirvesine çıktı."
     },
     "politik": {
-     "puan": 1,
-     "neden": "Hürmüz'de geçişler savaş öncesinin onda biri, ABD-İran karşılıklı saldırıları sürüyor; güvenli liman talebi canlı."
+     "puan": 0,
+     "neden": "ABD Kongresi'nin İran saldırı yetkisini sınırlaması ve Brent'in 85 dolara inmesi jeopolitik risk primini azalttı; tanker olayları sürse de etkisi zayıfladı."
     },
     "temel": {
      "puan": 0,
      "neden": "10 yıllık reel faiz %2,7–2,8; fiyat dipten döndü ama yüksek reel faiz değerlemeyi sınırlıyor."
     },
     "mikro": {
-     "puan": 1,
-     "neden": "20 Kasım dibinden haftada %3 toparlanma dip alımı olduğunu gösteriyor; bu hafta yeni merkez bankası verisi yok."
+     "puan": 0,
+     "neden": "Kasım'da altın ETF'lerinden yaklaşık 1,6 milyar dolar çıkış oldu; merkez bankası alımları alt tarafı destekliyor, net etki nötr."
     }
    },
    "uzun": {
@@ -136,7 +136,7 @@
    "orta": {
     "makro": {
      "puan": -1,
-     "neden": "10 yıllık faiz %4,94, Fed artırmaya hazırlanıyor; güçlü büyüme (%4,3) faiz baskısını da besliyor."
+     "neden": "Fed artırmaya devam ediyor, 10 yıllık faiz %5 civarında; istihdamın gerilemesi büyüme kaygısını da ekledi."
     },
     "politik": {
      "puan": 1,
@@ -144,7 +144,7 @@
     },
     "temel": {
      "puan": -1,
-     "neden": "Haftalık %5,6 sıçramaya rağmen endeks Kasım'da hâlâ eksi; yüksek faizle değerleme alanı dar."
+     "neden": "Yapay zekâ veri merkezlerinin finansman sorunu kâr beklentilerine gölge düşürdü; S&P 500 10 Aralık'ta %2,9 düştü."
     },
     "mikro": {
      "puan": 0,
@@ -182,11 +182,11 @@
     },
     "temel": {
      "puan": -1,
-     "neden": "Nvidia zirvesinin %37 altında ve kredi notu izlemede; yapay zekâ değerlemelerine güven kırılgan."
+     "neden": "Nvidia, müşterilerinin finansman riskini 'yüksek' olarak işaretledi ve Huang'ın dönüşünden beri kazancını sildi."
     },
     "mikro": {
      "puan": -1,
-     "neden": "Anthropic hissesi halka arz fiyatının altına indi; büyük arzlar mevcut teknoloji hisselerinden sermaye çekiyor."
+     "neden": "Nscale'in veri merkezi inşaatını durdurması yapay zekâ altyapı hisselerinde satış dalgası yarattı."
     }
    },
    "uzun": {
@@ -223,8 +223,8 @@
      "neden": "Ekim sonuna göre %26 düşüş; ucuzlama var ama dip sinyali yok."
     },
     "mikro": {
-     "puan": -2,
-     "neden": "ABD spot ETF'lerinden haftada 1,64 milyar, Kasım'da rekor 5,78 milyar dolar çıkış."
+     "puan": -1,
+     "neden": "ABD spot ETF'lerine altı hafta sonra ilk kez 571 milyon dolar haftalık giriş oldu; ama Aralık'ta toplam hâlâ 804 milyon dolar çıkış var."
     }
    },
    "uzun": {
@@ -242,7 +242,7 @@
     },
     "mikro": {
      "puan": -1,
-     "neden": "ETF'lerin toplam net girişi 57 milyardan 51 milyar dolara geriledi; kurumsal talep zayıflığı kalıcılaşabilir."
+     "neden": "ETF toplam varlıkları 54,5 milyar dolarla Eylül 2024'ten beri en düşük seviyede; kurumsal talep toparlanmadı."
     }
    }
   },
@@ -262,7 +262,7 @@
     },
     "mikro": {
      "puan": -2,
-     "neden": "Ether ETF'leri dokuz haftadır üst üste çıkış veriyor, haftalık yaklaşık 290 milyon dolar."
+     "neden": "Ether ETF'leri 11 haftadır üst üste çıkışta, kategori tarihinin en uzun serisi; toplam yaklaşık 3,4 milyar dolar çıktı."
     }
    },
    "uzun": {
@@ -288,7 +288,7 @@
    "orta": {
     "makro": {
      "puan": -1,
-     "neden": "TCMB fonlamayı fiilen %39'a çekti, indirim ertelenebilir; %42'lik mevduata karşı hisse için eşik çok yüksek."
+     "neden": "TCMB faizi sabit tuttu, ilk indirim Mart'a kaldı; %37–39'luk mevduata karşı hisse için eşik yüksek."
     },
     "politik": {
      "puan": -1,
@@ -300,7 +300,7 @@
     },
     "mikro": {
      "puan": -1,
-     "neden": "Bankacılık hisseleri fonlama maliyeti artışıyla geriledi; endeks ABD rallisinden ayrışıp haftayı %1,4 ekside kapattı."
+     "neden": "Yabancılar üç haftadır net satıcı (yaklaşık 836 milyon dolar); bankacılık endeksi haftada %1,9 düştü."
     }
    },
    "uzun": {
@@ -610,6 +610,315 @@
       "mikro": {
        "puan": -1,
        "neden": "Bankacılık hisseleri fonlama maliyeti artışıyla geriledi; endeks ABD rallisinden ayrışıp haftayı %1,4 ekside kapattı."
+      }
+     },
+     "uzun": {
+      "makro": {
+       "puan": 1,
+       "neden": "24 ay sonrası enflasyon beklentisi %18; dezenflasyon ve faiz indirimleri sürerse hisseler mevduata göre öne çıkar."
+      },
+      "politik": {
+       "puan": -1,
+       "neden": "Dezenflasyon programının sürekliliği ve bölgesel güvenlik riski uzun vadede belirleyici."
+      },
+      "temel": {
+       "puan": 0,
+       "neden": "Ucuz değerleme, yüksek reel mevduat getirisiyle dengeleniyor."
+      },
+      "mikro": {
+       "puan": 0,
+       "neden": "Yabancı akışına dair güvenilir veri bulunamadı; nötr."
+      }
+     }
+    }
+   }
+  },
+  {
+   "tarih": "2026-12-13",
+   "puanlar": {
+    "mevduat": {
+     "orta": {
+      "makro": {
+       "puan": 1,
+       "neden": "TCMB 10 Aralık'ta faizi %36'da tuttu, ilk indirim beklentisi Mart 2027'ye kaydı; net mevduat getirisi enflasyon beklentisinin üstünde kalıyor."
+      },
+      "politik": {
+       "puan": 0,
+       "neden": "Sıkı duruş vurgusu sürüyor; ani politika değişikliği sinyali yok."
+      },
+      "temel": {
+       "puan": 1,
+       "neden": "32 günlükte en yüksek oranlar %39'a gerilese de 12 ay sonrası kur beklentisi (61,89) ima edilen artışın üstünde getiri sağlıyor."
+      },
+      "mikro": {
+       "puan": 0,
+       "neden": "Bankalar karar öncesi mevduat faizlerini %42–43'ten %37–39 bandına çekti; getiri hâlâ yüksek ama azalıyor."
+      }
+     },
+     "uzun": {
+      "makro": {
+       "puan": 0,
+       "neden": "İndirim döngüsü ertelense de 24 ay sonrası enflasyon beklentisi %18; faizler zamanla iner."
+      },
+      "politik": {
+       "puan": -1,
+       "neden": "Uzun vadede TL varlıkları dezenflasyon programının sürekliliğine bağlı; politika riski kalıcı."
+      },
+      "temel": {
+       "puan": 0,
+       "neden": "TCMB 2027 enflasyon tahminini %21'e yükseltti; reel getiri sürer ama küçülme yönünde."
+      },
+      "mikro": {
+       "puan": 0,
+       "neden": "Belirgin bir akış sinyali yok."
+      }
+     }
+    },
+    "usd": {
+     "orta": {
+      "makro": {
+       "puan": -1,
+       "neden": "Dolar/TL haftada yalnız %0,4 arttı; mevduat getirisinin çok altında, doların fırsat maliyeti yüksek."
+      },
+      "politik": {
+       "puan": 0,
+       "neden": "Bölgesel savaş riski sürüyor ama TCMB'nin sıkılaştırması kuru sakin tutuyor."
+      },
+      "temel": {
+       "puan": -1,
+       "neden": "Dolar/TL haftada yalnız %0,4 arttı; TL reel değerlenmesi sürüyor."
+      },
+      "mikro": {
+       "puan": 0,
+       "neden": "Yabancılar üç haftada yaklaşık 836 milyon dolarlık hisse sattı ama kur henüz tepki vermedi."
+      }
+     },
+     "uzun": {
+      "makro": {
+       "puan": 0,
+       "neden": "Uzun vadede kur, enflasyon farkını telafi etme eğiliminde."
+      },
+      "politik": {
+       "puan": 1,
+       "neden": "Siyasi ve jeopolitik şoklara karşı sigorta işlevi."
+      },
+      "temel": {
+       "puan": 0,
+       "neden": "Reel kur seviyesine dair net bir aşırılık sinyali yok."
+      },
+      "mikro": {
+       "puan": 0,
+       "neden": "Nötr."
+      }
+     }
+    },
+    "gold": {
+     "orta": {
+      "makro": {
+       "puan": -1,
+       "neden": "Fed faizi %4,00–4,25'e çıkardı ve 2027 için iki artırma daha gösterdi; dolar 21 ayın zirvesine çıktı."
+      },
+      "politik": {
+       "puan": 0,
+       "neden": "ABD Kongresi'nin İran saldırı yetkisini sınırlaması ve Brent'in 85 dolara inmesi jeopolitik risk primini azalttı; tanker olayları sürse de etkisi zayıfladı."
+      },
+      "temel": {
+       "puan": 0,
+       "neden": "10 yıllık reel faiz %2,7–2,8; fiyat dipten döndü ama yüksek reel faiz değerlemeyi sınırlıyor."
+      },
+      "mikro": {
+       "puan": 0,
+       "neden": "Kasım'da altın ETF'lerinden yaklaşık 1,6 milyar dolar çıkış oldu; merkez bankası alımları alt tarafı destekliyor, net etki nötr."
+      }
+     },
+     "uzun": {
+      "makro": {
+       "puan": 0,
+       "neden": "Fed döngüsünün tepesine yaklaşılması, uzun vadede altın için baskıyı azaltabilir."
+      },
+      "politik": {
+       "puan": 1,
+       "neden": "Orta Doğu'da kalıcı güvenlik düzeni yok; jeopolitik risk primi uzun sürebilir."
+      },
+      "temel": {
+       "puan": 1,
+       "neden": "Yüksek kamu borçları ve enerji kaynaklı enflasyon, değer saklama talebini destekler."
+      },
+      "mikro": {
+       "puan": 0,
+       "neden": "Nötr."
+      }
+     }
+    },
+    "spy": {
+     "orta": {
+      "makro": {
+       "puan": -1,
+       "neden": "Fed artırmaya devam ediyor, 10 yıllık faiz %5 civarında; istihdamın gerilemesi büyüme kaygısını da ekledi."
+      },
+      "politik": {
+       "puan": 1,
+       "neden": "Bölünmüş yönetim sonrası politika riski düşük; bu hafta piyasayı bozan yeni siyasi gelişme olmadı."
+      },
+      "temel": {
+       "puan": -1,
+       "neden": "Yapay zekâ veri merkezlerinin finansman sorunu kâr beklentilerine gölge düşürdü; S&P 500 10 Aralık'ta %2,9 düştü."
+      },
+      "mikro": {
+       "puan": 0,
+       "neden": "Yükselişin bir kısmı zorunlu pozisyon kapatma alımına bağlanıyor; kalıcı fon girişi teyidi yok."
+      }
+     },
+     "uzun": {
+      "makro": {
+       "puan": 0,
+       "neden": "Faiz döngüsünün tepesi sonrası ortam nötrleşir."
+      },
+      "politik": {
+       "puan": 0,
+       "neden": "Mali disiplin ve ticaret politikası belirsiz ama dengeli."
+      },
+      "temel": {
+       "puan": 1,
+       "neden": "Yapay zekâ yatırım döngüsü ve şirket kârlarının büyümesi uzun vadeli destek."
+      },
+      "mikro": {
+       "puan": 0,
+       "neden": "Nötr."
+      }
+     }
+    },
+    "qqq": {
+     "orta": {
+      "makro": {
+       "puan": -1,
+       "neden": "Yüksek ve yükselen faiz, gelecekteki kâra göre fiyatlanan teknoloji hisselerine daha sert dokunuyor."
+      },
+      "politik": {
+       "puan": -1,
+       "neden": "Nvidia yönetimine siyasi müdahale, Kongre ifadeleri ve Çin ihracat kısıtları yeni düzenleme riski yarattı."
+      },
+      "temel": {
+       "puan": -1,
+       "neden": "Nvidia, müşterilerinin finansman riskini 'yüksek' olarak işaretledi ve Huang'ın dönüşünden beri kazancını sildi."
+      },
+      "mikro": {
+       "puan": -1,
+       "neden": "Nscale'in veri merkezi inşaatını durdurması yapay zekâ altyapı hisselerinde satış dalgası yarattı."
+      }
+     },
+     "uzun": {
+      "makro": {
+       "puan": 0,
+       "neden": "Faiz döngüsü dönünce baskı azalır."
+      },
+      "politik": {
+       "puan": 0,
+       "neden": "Nötr."
+      },
+      "temel": {
+       "puan": 1,
+       "neden": "Yapay zekâ yatırım döngüsü uzun vadeli kâr büyümesinin ana kaynağı."
+      },
+      "mikro": {
+       "puan": 0,
+       "neden": "Nötr."
+      }
+     }
+    },
+    "btc": {
+     "orta": {
+      "makro": {
+       "puan": -1,
+       "neden": "Beklenti üstü enflasyon ve güçlü dolar likiditeyi sıkı tutuyor."
+      },
+      "politik": {
+       "puan": 0,
+       "neden": "Düzenleme tarafında bu hafta yeni gelişme yok."
+      },
+      "temel": {
+       "puan": 0,
+       "neden": "Ekim sonuna göre %26 düşüş; ucuzlama var ama dip sinyali yok."
+      },
+      "mikro": {
+       "puan": -1,
+       "neden": "ABD spot ETF'lerine altı hafta sonra ilk kez 571 milyon dolar haftalık giriş oldu; ama Aralık'ta toplam hâlâ 804 milyon dolar çıkış var."
+      }
+     },
+     "uzun": {
+      "makro": {
+       "puan": 0,
+       "neden": "Likidite döngüsü döndüğünde destek bulabilir."
+      },
+      "politik": {
+       "puan": 0,
+       "neden": "Nötr."
+      },
+      "temel": {
+       "puan": 0,
+       "neden": "Arz sınırı uzun vadeli destek; kurumsal benimsemenin hızı belirsizleşti."
+      },
+      "mikro": {
+       "puan": -1,
+       "neden": "ETF toplam varlıkları 54,5 milyar dolarla Eylül 2024'ten beri en düşük seviyede; kurumsal talep toparlanmadı."
+      }
+     }
+    },
+    "eth": {
+     "orta": {
+      "makro": {
+       "puan": -1,
+       "neden": "Sıkı likidite ve güçlü dolar riskli varlıkları baskılıyor."
+      },
+      "politik": {
+       "puan": 0,
+       "neden": "Nötr."
+      },
+      "temel": {
+       "puan": -1,
+       "neden": "Haftada yaklaşık %4 düşüşle Bitcoin'den zayıf; değerleme dayanağı belirsiz."
+      },
+      "mikro": {
+       "puan": -2,
+       "neden": "Ether ETF'leri 11 haftadır üst üste çıkışta, kategori tarihinin en uzun serisi; toplam yaklaşık 3,4 milyar dolar çıktı."
+      }
+     },
+     "uzun": {
+      "makro": {
+       "puan": 0,
+       "neden": "Nötr."
+      },
+      "politik": {
+       "puan": 0,
+       "neden": "Nötr."
+      },
+      "temel": {
+       "puan": 0,
+       "neden": "Akıllı sözleşme platformu olarak rolü sürüyor, rekabet artıyor."
+      },
+      "mikro": {
+       "puan": -1,
+       "neden": "ETF'lerin toplam net girişi 13,9 milyardan 10,9 milyar dolara indi; kurumsal talep Bitcoin'den zayıf."
+      }
+     }
+    },
+    "bist": {
+     "orta": {
+      "makro": {
+       "puan": -1,
+       "neden": "TCMB faizi sabit tuttu, ilk indirim Mart'a kaldı; %37–39'luk mevduata karşı hisse için eşik yüksek."
+      },
+      "politik": {
+       "puan": -1,
+       "neden": "Komşu bölgede savaş ve rezerv kaybı Türkiye risk primini yüksek tutuyor."
+      },
+      "temel": {
+       "puan": 0,
+       "neden": "Endeks dolar bazında ucuz görünse de şirket kârlarına dair bu hafta yeni olumlu bilgi yok."
+      },
+      "mikro": {
+       "puan": -1,
+       "neden": "Yabancılar üç haftadır net satıcı (yaklaşık 836 milyon dolar); bankacılık endeksi haftada %1,9 düştü."
       }
      },
      "uzun": {

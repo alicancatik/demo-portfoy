@@ -1,6 +1,6 @@
 {
-  "guncelleme": "2026-11-29",
-  "ozet": "Haftanın ana ekseni değişmedi: Fed'in 9 Aralık'ta faiz artırması neredeyse kesin fiyatlanıyor, Hürmüz'de geçişler savaş öncesinin onda birine yakın, Türkiye'de ise TCMB haftalık repo ihalesine ara vererek fiilen sıkılaştırdı. ABD hisseleri Nvidia'daki yönetim krizinin çözülmesiyle 2025'ten beri en iyi haftasını yaşadı, altın dipten toparlandı; Bitcoin ise rekor ETF çıkışlarıyla 60 bin doların altında kaldı, BIST 100 haftayı ekside kapattı.",
+  "guncelleme": "2026-12-13",
+  "ozet": "Fed 9 Aralık'ta faizi 12-0 oyla %4,00–4,25'e çıkardı ve 2027 için iki artırma daha sinyali verdi; ertesi gün yapay zekâ veri merkezlerinin finansman kaygısıyla ABD endeksleri bir günde yaklaşık %3 düştü. ABD'de Kasım istihdamı 6 bin kişi geriledi, TÜFE ise beklentiye uygun %3,7 geldi. Hürmüz'de tanker saldırıları sürse de ABD Kongresi'nin savaş yetkisini sınırlama adımıyla Brent Ağustos'tan beri en düşük seviyeye, 85 dolar civarına indi. TCMB faizi %36'da sabit tuttu ve sıkı duruşu vurguladı; BIST 100 yabancı satışıyla haftayı %1,3 ekside kapattı. Bitcoin ETF'leri altı hafta sonra ilk kez haftalık giriş gördü.",
   "takvim": [
     {
       "tarih": "2026-11-25",
@@ -68,7 +68,7 @@
       "baslik": "TÜİK Kasım TÜFE",
       "onem": 3,
       "onceki": "Ekim: aylık %2,58, yıllık %29,77",
-      "beklenti": "AA Finans anketi: aylık %1,13, yıllık %30,10 (Ekim %29,77). Matriks anketi medyanı: aylık %1,10, yıllık %30,07.",
+      "beklenti": "Gerçekleşen: aylık %1,11, yıllık %30,08 (beklenti %1,13 ve %30,10). Çekirdek C yıllık %27,92.",
       "yuksek": "Beklenti üstü bir veri, TCMB'nin 10 Aralık'ta indirimi küçültmesi ya da durması ihtimalini artırır; mevduat faizi daha uzun süre yüksek kalır. Demo portföyün reel getirisi de kötüleşir.",
       "dusuk": "Beklenti altı veri, indirim beklentisini güçlendirir; mevduat faizleri gerilemeye başlar, TL'de kalmanın getirisi azalır.",
       "varliklar": [
@@ -97,7 +97,7 @@
       "ulke": "ABD",
       "baslik": "Tarım dışı istihdam ve işsizlik (Kasım)",
       "onem": 3,
-      "beklenti": "Konsensüs yaklaşık 90 bin kişi (önceki 165 bin), işsizlik %4,1, saatlik ücret aylık %0,3. Fed toplantısı öncesi son büyük veri.",
+      "beklenti": "Gerçekleşen: −6 bin kişi (beklenti yaklaşık +90 bin), işsizlik %4,0 (beklenti %4,2), saatlik ücret aylık %0,2.",
       "yuksek": "Güçlü istihdam ve ücret artışı, 9 Aralık'taki artırmayı neredeyse kesinleştirir; ABD tahvil faizleri ve dolar yükselir, altın/BTC baskı altında kalır.",
       "dusuk": "Zayıf veri artırmayı tartışmaya açar; dolar geriler, altın ve kripto için tepki alanı oluşur.",
       "varliklar": [
@@ -113,7 +113,7 @@
       "ulke": "Kanada",
       "baslik": "Kanada Merkez Bankası (BoC) faiz kararı",
       "onem": 2,
-      "beklenti": "Faiz %2,50; piyasa bir artırma daha bekliyor.",
+      "beklenti": "Gerçekleşen: 25 baz puan artırma, faiz %2,75 (beklentide). Yeni artırma ipucu metinden çıkarıldı.",
       "yuksek": "Artırma Kanada dolarını güçlendirir (USD/CAD aşağı).",
       "dusuk": "Sabit tutma Kanada dolarını zayıflatır.",
       "varliklar": [
@@ -127,7 +127,7 @@
       "baslik": "FOMC faiz kararı ve projeksiyonlar",
       "onem": 3,
       "onceki": "Faiz %3,75–4,00 (Eylül'de artırıldı, Ekim'de 10-2 oyla sabit)",
-      "beklenti": "Vadeli piyasalar 25 baz puan artırmayı (%4,00–4,25) yaklaşık %97 fiyatlıyor; Ocak için olasılık %66. Fed üyesi Waller 50 baz puan istedi. Asıl merak: 2027 için nokta grafiği.",
+      "beklenti": "Gerçekleşen: 25 baz puan artırma, %4,00–4,25, oylama 12-0. Medyan 2027 sonu tahmini %4,6; iki artırma daha.",
       "yuksek": "Artırma + 2027 için yeni artırma sinyali (şahin): dolar ve faizler yukarı, altın ve kripto için yeni dip riski, Nasdaq ağırlıklı QQQ'da değerleme baskısı.",
       "dusuk": "Sabit tutma ya da 'bu son artış' mesajı (güvercin): dolar geriler, altın ve BTC'de sert tepki yükselişi olabilir, hisseler rahatlar.",
       "varliklar": [
@@ -157,7 +157,7 @@
       "baslik": "TCMB PPK faiz kararı",
       "onem": 3,
       "onceki": "Politika faizi %36; gecelik borç verme %39, borçlanma %34,5",
-      "beklenti": "Kasım anketi %35 (100 baz puan indirim) diyordu; ancak TCMB 26 Kasım'da haftalık repo ihalesine ara verdi, bankaların fonlama maliyeti fiilen %39'a çıktı. Bazı ekonomistler artık Aralık'ta indirim beklemiyor.",
+      "beklenti": "Gerçekleşen: politika faizi %36'da sabit (anket: 20 ekonomistten 19'u sabit bekliyordu). Sıkı duruş vurgusu sürdü.",
       "yuksek": "Beklentiden büyük indirim: mevduat getirisi hızla düşer, TL üzerinde baskı ve dolar/altına yönelme artabilir.",
       "dusuk": "Sabit tutma ya da küçük indirim: TL mevduatın cazibesi sürer; kur görece sakin kalır.",
       "varliklar": [
@@ -172,7 +172,7 @@
       "baslik": "ABD TÜFE (Kasım)",
       "onem": 3,
       "onceki": "Eylül yıllık %3,7",
-      "beklenti": "Fed kararından bir gün sonra gelecek; 2027 patikasına dair beklentileri yeniden ayarlar.",
+      "beklenti": "Gerçekleşen: yıllık %3,7, aylık −%0,1; çekirdek yıllık %2,9, aylık %0,2. Tümü beklentiye uygun.",
       "yuksek": "Yüksek enflasyon 2027'de ek artırma beklentisini güçlendirir; dolar güçlü, altın ve kripto zayıf.",
       "dusuk": "Düşük enflasyon artırma döngüsünün bittiği algısını yaratır; riskli varlıklar ve altın lehine.",
       "varliklar": [
@@ -183,17 +183,57 @@
       ]
     },
     {
+      "tarih": "2026-12-14",
+      "saat": "16:30",
+      "ulke": "Kanada",
+      "baslik": "Kanada TÜFE (Kasım)",
+      "onem": 1,
+      "beklenti": "Aylık −%0,4 bekleniyor (önceki %0,2).",
+      "yuksek": "Yüksek gelirse BoC'nin yeni artırma ihtimali artar, Kanada doları güçlenir.",
+      "dusuk": "Düşük gelirse BoC duraklaması pekişir, USD/CAD yukarı.",
+      "varliklar": [
+        "USD/CAD"
+      ]
+    },
+    {
+      "tarih": "2026-12-15",
+      "saat": "10:00",
+      "ulke": "İngiltere",
+      "baslik": "İngiltere işsizlik oranı (Ekim)",
+      "onem": 1,
+      "beklenti": "%4,6 bekleniyor.",
+      "yuksek": "İşsizlik yüksek gelirse BoE'nin artırma iştahı azalır, sterlin zayıflar.",
+      "dusuk": "Düşük işsizlik BoE artırmasını destekler.",
+      "varliklar": [
+        "GBP/USD"
+      ]
+    },
+    {
       "tarih": "2026-12-15",
       "saat": "16:30",
       "ulke": "ABD",
       "baslik": "ABD ÜFE (Kasım)",
       "onem": 1,
-      "beklenti": "Petrol fiyatlarının üretici maliyetlerine yansımasını gösterir.",
-      "yuksek": "Maliyet enflasyonu sinyali; şahin beklentileri destekler.",
-      "dusuk": "Petrolün geri çekilmesinin fiyatlara geçtiğini gösterir.",
+      "beklenti": "Aylık −%0,1 ile −%0,2 arası bekleniyor; çekirdek %0,2.",
+      "yuksek": "Yüksek gelirse maliyet enflasyonu kaygısı artar, dolar ve faizler yukarı.",
+      "dusuk": "Düşük gelirse petrol düşüşünün fiyatlara geçtiği düşünülür, faiz baskısı azalır.",
       "varliklar": [
         "USD",
         "Altın"
+      ]
+    },
+    {
+      "tarih": "2026-12-16",
+      "saat": "10:00",
+      "ulke": "İngiltere",
+      "baslik": "İngiltere TÜFE (Kasım)",
+      "onem": 2,
+      "beklenti": "Yıllık %3,7 bekleniyor (önceki %3,6).",
+      "yuksek": "Yüksek gelirse ertesi günkü BoE artırması kesinleşir, sterlin güçlenir.",
+      "dusuk": "Düşük gelirse BoE'nin bölünmüş oy vermesi beklenir, sterlin zayıflar.",
+      "varliklar": [
+        "GBP/USD",
+        "EUR/GBP"
       ]
     },
     {
@@ -202,12 +242,40 @@
       "ulke": "ABD",
       "baslik": "Perakende satışlar (Kasım)",
       "onem": 2,
-      "beklenti": "Tüketicinin yüksek benzin fiyatlarına rağmen harcamayı sürdürüp sürdürmediği.",
-      "yuksek": "Güçlü talep: büyüme iyi ama faiz artırma baskısı sürer.",
-      "dusuk": "Zayıf talep: yavaşlama korkusu, ama Fed'in eli rahatlar.",
+      "beklenti": "Aylık %0,0 bekleniyor (önceki %0,2); otomobil hariç −%0,1.",
+      "yuksek": "Güçlü gelirse istihdamdaki zayıflığa rağmen tüketim sağlam görünür, Ocak artırması konuşulur.",
+      "dusuk": "Zayıf gelirse büyüme kaygısı artar, dolar ve tahvil faizleri geriler.",
       "varliklar": [
         "SPY/QQQ",
         "USD"
+      ]
+    },
+    {
+      "tarih": "2026-12-16",
+      "saat": "17:45",
+      "ulke": "ABD",
+      "baslik": "S&P Global öncü PMI (Aralık)",
+      "onem": 1,
+      "beklenti": "Önceki bileşik 53,7; konsensüs bulunamadı.",
+      "yuksek": "Güçlü gelirse faiz beklentileri yukarı.",
+      "dusuk": "Zayıf gelirse büyüme kaygısı artar.",
+      "varliklar": [
+        "USD",
+        "SPY/QQQ"
+      ]
+    },
+    {
+      "tarih": "2026-12-17",
+      "saat": "14:00",
+      "ulke": "TR",
+      "baslik": "PPK toplantı özeti",
+      "onem": 1,
+      "beklenti": "10 Aralık sabit kararının gerekçesi ve indirim zamanlamasına ipuçları.",
+      "yuksek": "Şahin ton: indirim Mart'tan sonraya kayar, mevduat faizleri yüksek kalır.",
+      "dusuk": "Güvercin ton: Ocak indirimi konuşulur, mevduat faizleri iner.",
+      "varliklar": [
+        "Mevduat",
+        "USD/TRY"
       ]
     },
     {
@@ -216,9 +284,9 @@
       "ulke": "İngiltere",
       "baslik": "İngiltere Merkez Bankası (BoE) faiz kararı",
       "onem": 2,
-      "beklenti": "Faiz %4,00. Piyasa yaklaşık %80 artırma fiyatlıyor; Kasım ortasındaki Reuters anketinde ekonomistlerin çoğu sabit bekliyordu.",
-      "yuksek": "Artırma sterlini güçlendirir.",
-      "dusuk": "Sabit tutma sterlini zayıflatır.",
+      "beklenti": "Faiz %4,00'ten %4,25'e artırma bekleniyor; piyasa yaklaşık %90 fiyatlıyor.",
+      "yuksek": "Artırma ve sıkı mesaj sterlini güçlendirir.",
+      "dusuk": "Sabit kalırsa sterlin sert düşer.",
       "varliklar": [
         "GBP/USD",
         "EUR/GBP"
@@ -230,11 +298,24 @@
       "ulke": "AB",
       "baslik": "ECB faiz kararı",
       "onem": 2,
-      "beklenti": "Mevduat faizi %2,50; Reuters anketinde 71 ekonomistin tamamı 25 baz puan artırma (%2,75) bekliyor.",
-      "yuksek": "Şahin ECB euroyu güçlendirir, doları göreli zayıflatır.",
-      "dusuk": "Güvercin ECB euroyu zayıflatır, dolar endeksini destekler.",
+      "beklenti": "Mevduat faizi %2,50'den %2,75'e artırma bekleniyor; anket oybirliğiyle artırma diyor.",
+      "yuksek": "Artırma ve devam sinyali euroyu güçlendirir, EUR/USD yukarı.",
+      "dusuk": "Son artırma mesajı ya da sabit karar euroyu zayıflatır.",
       "varliklar": [
         "EUR/USD",
+        "USD"
+      ]
+    },
+    {
+      "tarih": "2026-12-17",
+      "saat": "16:30",
+      "ulke": "ABD",
+      "baslik": "Haftalık işsizlik başvuruları",
+      "onem": 1,
+      "beklenti": "190 bin bekleniyor (önceki 193 bin).",
+      "yuksek": "Yüksek başvuru istihdamdaki zayıflamayı teyit eder.",
+      "dusuk": "Düşük başvuru işgücünün sağlam olduğunu gösterir.",
+      "varliklar": [
         "USD"
       ]
     },
@@ -244,9 +325,9 @@
       "ulke": "Japonya",
       "baslik": "Japonya Merkez Bankası (BoJ) faiz kararı",
       "onem": 2,
-      "beklenti": "Faiz %1,25; piyasa yaklaşık %80 ihtimalle %1,50'ye artırma bekliyor. Saat kesin değil, karar genellikle TR sabahı açıklanır.",
-      "yuksek": "Artırma yeni güçlendirir; USD/JPY 160 eşiğinden uzaklaşır, küresel taşıma işlemlerinde çözülme riski.",
-      "dusuk": "Erteleme yeni zayıflatır; 160 üstünde müdahale riski artar.",
+      "beklenti": "Faiz %1,25'ten %1,50'ye artırma bekleniyor. Saat kesin değil; karar genellikle TR sabahı açıklanır.",
+      "yuksek": "Artırma ve devam sinyali yeni güçlendirir, USD/JPY aşağı.",
+      "dusuk": "Sabit kalırsa yen zayıflar, USD/JPY 162'yi test edebilir.",
       "varliklar": [
         "USD/JPY"
       ]
@@ -266,14 +347,42 @@
       ]
     },
     {
+      "tarih": "2026-12-18",
+      "saat": "18:00",
+      "ulke": "ABD",
+      "baslik": "Michigan tüketici güveni (Aralık, nihai)",
+      "onem": 1,
+      "beklenti": "55,7 bekleniyor; 5 yıllık enflasyon beklentisi %3,2.",
+      "yuksek": "Yüksek enflasyon beklentisi Fed'in şahin duruşunu destekler.",
+      "dusuk": "Düşük beklenti faiz baskısını azaltır.",
+      "varliklar": [
+        "USD"
+      ]
+    },
+    {
       "tarih": "2026-12-23",
       "saat": "16:30",
       "ulke": "ABD",
       "baslik": "PCE enflasyonu (Kasım) ve GSYH 3. tahmini (3Ç)",
       "onem": 2,
-      "beklenti": "Fed'in en çok baktığı enflasyon göstergesi.",
-      "yuksek": "Yüksek PCE: Ocak FOMC'de artırma ihtimali konuşulmaya başlar.",
-      "dusuk": "Düşük PCE: artırma döngüsünün sonu fiyatlanır.",
+      "beklenti": "Önceki çekirdek PCE yıllık %3,3; konsensüs henüz yok.",
+      "yuksek": "Yüksek PCE Ocak artırmasını gündeme getirir; altın ve hisseler için olumsuz.",
+      "dusuk": "Düşük PCE artırma döngüsünün sonuna yaklaşıldığı izlenimini güçlendirir.",
+      "varliklar": [
+        "USD",
+        "Altın",
+        "SPY/QQQ"
+      ]
+    },
+    {
+      "tarih": "2026-12-30",
+      "saat": "22:00",
+      "ulke": "ABD",
+      "baslik": "FOMC tutanakları (Aralık)",
+      "onem": 2,
+      "beklenti": "9 Aralık toplantısında 2027 artırmalarına ne kadar destek olduğunu gösterecek.",
+      "yuksek": "Şahin tutanak dolar ve tahvil faizlerini destekler.",
+      "dusuk": "Bölünmüş görüşler 2027 artırma beklentisini azaltır.",
       "varliklar": [
         "USD",
         "Altın",
@@ -328,7 +437,7 @@
   "gelismeler": [
     {
       "baslik": "İran savaşı ve Hürmüz Boğazı",
-      "durum": "Hürmüz'den gemi geçişleri 24 Kasım itibarıyla savaş öncesinin yaklaşık %9'unda, petrol akışı yarı yarıya. Bu hafta ABD ile İran arasında karşılıklı saldırılar ve tanker olayları sürdü; İran boğazın açılmasını yedi şarta bağladı. Brent buna rağmen 90 dolar civarında, Ekim sonundaki 117 doların yaklaşık %24 altında.",
+      "durum": "Hürmüz'de tanker saldırıları sürüyor; Devrim Muhafızları bu hafta iki tankerin patlamayla vurulduğunu açıkladı ve İran, 1 Ocak'tan itibaren İsrail limanlarına uğrayan gemileri boğazdan iki yıl yasaklayacağını duyurdu. Buna karşın ABD Temsilciler Meclisi Trump'ın İran'a saldırı yetkisini sınırlayan karar aldı, İsrail'de Netanyahu hükümeti düştü. Brent 11 Aralık'ta yaklaşık %6 düşüşle 85 dolar civarına, Ağustos'tan beri en düşük seviyeye indi.",
       "senaryolar": [
         {
           "ad": "Anlaşma, Hürmüz tamamen açılır",
@@ -366,15 +475,15 @@
     },
     {
       "baslik": "Fed: Warsh döneminde artırma döngüsü",
-      "durum": "Ekim çekirdek PCE enflasyonu %3,3 ile beklentinin üstünde geldi, 3Ç büyüme %4,3'e revize edildi. Piyasa 9 Aralık'ta 25 baz puan artırmayı neredeyse kesin, Ocak'ta bir artırmayı da yaklaşık üçte iki ihtimalle fiyatlıyor. ABD 10 yıllık faizi %4,94, dolar endeksi 20 ayın zirvesine yakın.",
+      "durum": "Fed 9 Aralık'ta faizi 12-0 oyla %4,00–4,25'e çıkardı; medyan tahmin 2027 sonunda %4,6, yani iki artırma daha. Warsh finansal koşulların sıkı olmadığını söyledi. Buna karşın Kasım'da istihdam 6 bin kişi azaldı, Eylül ve Ekim aşağı revize edildi; TÜFE %3,7 ile beklentide, çekirdek %2,9.",
       "senaryolar": [
         {
           "ad": "Artırma döngüsü uzar",
-          "etki": "Güçlü dolar ve yüksek tahvil faizi: altın ve kripto için en olumsuz ortam, gelişmekte olan ülke kurlarında baskı."
+          "etki": "Güçlü dolar ve %5'e yakın 10 yıllık faiz: altın, kripto ve teknoloji hisseleri için en olumsuz ortam; gelişmekte olan ülke kurlarında baskı."
         },
         {
-          "ad": "Aralık son artış olur",
-          "etki": "Faiz zirvesi fiyatlanır; tarihsel olarak altın ve büyüme hisseleri için toparlanma dönemi başlar."
+          "ad": "İşgücü zayıflığı Fed'i durdurur",
+          "etki": "İstihdam kaybı sürerse 2027 artırmaları fiyattan çıkar; tahvil faizleri ve dolar geriler, altın ve büyüme hisseleri toparlanır."
         }
       ],
       "varliklar": [
@@ -385,16 +494,16 @@
       ]
     },
     {
-      "baslik": "Yapay zekâ hisseleri: Nvidia'da yönetim krizi",
-      "durum": "Nvidia yönetim kurulunun Jensen Huang'ı CEO olarak geri getirmesiyle hisse pazartesi yaklaşık %31 yükseldi; S&P 500 haftayı %5,6, Nasdaq %6,7 artıyla kapattı. Önceki hafta yaklaşık %8 düşüş vardı. S&P Global Nvidia'nın kredi notunu yönetişim ve Çin ihracat kısıtları nedeniyle izlemeye aldı; Huang bu hafta Kongre'de ifade verecek.",
+      "baslik": "Yapay zekâ hisseleri: finansman kaygısı",
+      "durum": "Nvidia destekli Nscale'in bir veri merkezi inşaatını finansman nedeniyle durdurması ve Nvidia'nın çeyrek raporunda bu tür müşterilerin finansman riskini 'yüksek' olarak işaretlemesi 10 Aralık'ta sert satış getirdi: S&P 500 %2,9, Nasdaq %3 düştü, Nvidia Huang'ın dönüşünden beri kazancını sildi. Cuma günü Nasdaq %1,1 toparlansa da endeksler haftayı ekside kapattı.",
       "senaryolar": [
         {
-          "ad": "Toparlanma kalıcılaşır",
-          "etki": "Yarı iletkenlerde güven döner; QQQ ve SPY için önceki kayıpların telafisi sürer."
+          "ad": "Finansman sorunu sınırlı kalır",
+          "etki": "Broadcom gibi güçlü kâr açıklamaları güveni geri getirir; QQQ ve SPY toparlanır."
         },
         {
-          "ad": "Mekanik sıçrama söner",
-          "etki": "Bazı analistler yükselişi zorunlu alımlara bağlıyor; Kongre ifadeleri ve Fed artırması sonrası yeni satış dalgası gelebilir."
+          "ad": "Yüksek faiz yatırımları yavaşlatır",
+          "etki": "Veri merkezi projeleri ertelenir, yarı iletken satış beklentileri düşer; teknoloji ağırlıklı endekslerde düşüş derinleşir."
         }
       ],
       "varliklar": [
@@ -421,8 +530,8 @@
       ]
     },
     {
-      "baslik": "Altında bir yılın dibi",
-      "durum": "Altın 20 Kasım'da 3.513 dolarla Eylül 2025'ten beri en düşük seviyeyi gördü ve o hafta yaklaşık %9 düştü. Bu hafta Fed beklentilerinin hafifçe yumuşamasıyla %3 civarı toparlanıp 3.660 dolar dolayına çıktı; gram altın haftada %2,4 kazandı. Yüksek reel faiz hâlâ en büyük engel.",
+      "baslik": "Altın: Fed ile dolar arasında",
+      "durum": "Altın Fed günü yaklaşık %2 yükseldi, ertesi gün dolar 21 ayın zirvesine çıkınca %4'e yakın düştü; hafta 3.700 dolar civarında, yaklaşık %1–2 kayıpla bitti. Merkez bankası alımları, özellikle Çin'in, alt tarafı destekliyor; Kasım'da altın ETF'lerinden çıkış vardı.",
       "senaryolar": [
         {
           "ad": "Fed zirvesi görülür",
@@ -430,7 +539,7 @@
         },
         {
           "ad": "Dolar güçlenmeye devam eder",
-          "etki": "3.800 doların altı test edilebilir; TL bazında kur artışı kaybı kısmen telafi eder."
+          "etki": "3.500 dolar civarındaki yılın dibi tekrar test edilebilir; TL bazında kur artışı kaybı kısmen telafi eder."
         }
       ],
       "varliklar": [
@@ -438,16 +547,16 @@
       ]
     },
     {
-      "baslik": "Kripto: yarı yarıya düşüş",
-      "durum": "Bitcoin 60 bin doların altında, Ekim sonuna göre yaklaşık %26 aşağıda. ABD spot Bitcoin ETF'lerinden bu hafta 1,64 milyar dolar, Kasım'da toplam 5,78 milyar dolar çıktı; bu aylık bazda rekor. Ether ETF'leri dokuz haftadır üst üste çıkış görüyor.",
+      "baslik": "Kripto: dipte ilk giriş",
+      "durum": "Bitcoin geçen hafta sonu 41 bin dolar civarına, Ocak 2024'ten beri en düşük seviyeye indi, sonra haftayı 48 bin dolar dolayında kapattı. ABD spot Bitcoin ETF'lerine altı hafta sonra ilk kez 571 milyon dolar giriş oldu; Ether ETF'leri ise 11 haftadır üst üste çıkışta.",
       "senaryolar": [
         {
           "ad": "Teslimiyet ve dip",
-          "etki": "Tarihsel olarak ABD ara seçimlerinden sonraki 12 ayda BTC güçlü toparlandı; ancak bu bir garanti değil."
+          "etki": "ETF girişleri sürerse kısa vadeli dip oluşabilir; ancak Fed sıkılaştırması sürerken kalıcılık belirsiz."
         },
         {
           "ad": "Ayı piyasası derinleşir",
-          "etki": "2022 benzeri uzun düşüş; yüksek risk kovasının durdurma kuralı (7.500 TL) devreye girebilir."
+          "etki": "Tek haftalık giriş geçici kalırsa 40 bin doların altı görülebilir; yüksek risk kovasının durdurma kuralı (7.500 TL) yaklaşır."
         }
       ],
       "varliklar": [
@@ -455,16 +564,16 @@
       ]
     },
     {
-      "baslik": "Türkiye: indirim döngüsü ve yapışkan enflasyon",
-      "durum": "Politika faizi %36, ancak TCMB 26 Kasım'da haftalık repo ihalesine ara verip bankaları %39'luk gecelik faizden fonlanmaya yöneltti; bu fiilî sıkılaştırma. Rezervler 20 Kasım haftasında yaklaşık 17 milyar dolar geriledi. Kasım TÜFE beklentisi aylık %1,13, yıl sonu dolar/TL beklentisi 51,55; BIST 100 haftayı %1,4 düşüşle kapattı.",
+      "baslik": "Türkiye: sabit faiz ve yapışkan enflasyon",
+      "durum": "TCMB 10 Aralık'ta politika faizini %36'da tuttu ve fiyat istikrarı sağlanana kadar sıkı duruşu sürdüreceğini söyledi; anketlerde ilk indirim beklentisi Mart 2027'ye kaydı. Kasım TÜFE %30,08 ile beklentiye yakın geldi. Yabancılar üç haftada yaklaşık 836 milyon dolarlık hisse sattı; 32 günlük mevduatta en yüksek oranlar %39'a geriledi.",
       "senaryolar": [
         {
           "ad": "Sıkı duruş sürer, kur sakin",
-          "etki": "Aralık'ta indirim ertelenir; mevduat getirisi yüksek kalır, TL'de kalmanın avantajı sürer. Bankacılık hisseleri fonlama maliyetiyle baskılanır."
+          "etki": "İndirim Mart'a kalır; mevduat getirisi kur artışının üstünde kalır. Bankacılık hisseleri baskıda."
         },
         {
-          "ad": "Rezerv kaybı derinleşir",
-          "etki": "Kur üzerinde baskı ve risk priminde artış; dolar ve altının koruma değeri öne çıkar, BIST oynaklığı artar."
+          "ad": "Risk primi yükselir",
+          "etki": "Yabancı çıkışı ve jeopolitik risk kuru zorlar; dolar ve altının koruma değeri öne çıkar, BIST oynaklığı artar."
         }
       ],
       "varliklar": [
@@ -476,13 +585,13 @@
   "vadeler": [
     {
       "vade": "Kısa vade (0–3 ay)",
-      "temel": "Aralık'ta kritik günler: 3 Aralık TÜFE, 4 Aralık ABD istihdamı, 9 Aralık FOMC, 10 Aralık PPK. Fed artırması fiyatlı; sürpriz yönü 2027 sinyalinde. TCMB'nin repo ihalesine ara vermesi Aralık indirimini belirsizleştirdi; TL mevduatın net getirisi kur beklentisinin üzerinde.",
-      "teknik": "Altın dipten %3 toparlandı ama günlük ve 4 saatlik trend hâlâ aşağı; ABD endeksleri sert sıçradı, kısa vadede aşırı alım bölgesine yaklaştı. Güncel durum için teknik tabloya bak.",
-      "politik": "ABD seçimleri sonrası İran görüşmeleri ve yeni Kongre'nin Ocak'ta göreve başlamasına kadar geçen pencere jeopolitik riskin en yüksek olduğu dönem."
+      "temel": "Haftanın kritik günleri: 16 Aralık ABD perakende satışları, 17 Aralık BoE ve ECB, 18 Aralık BoJ ve TCMB 2027 para politikası metni. Fed artırması geride kaldı, odak 2027 sinyalinde; TCMB'de ilk indirim beklentisi Mart'a kaydı, TL mevduatın net getirisi kur artışının üstünde.",
+      "teknik": "ABD endeksleri, altın, Bitcoin ve BIST'te günlük ve 4 saatlik trend aşağı; Bitcoin kısa vadede dipten sıçradı ama ana trend dönmedi. Güncel durum için teknik tabloya bak.",
+      "politik": "ABD Kongresi'nin İran saldırı yetkisini sınırlama adımı ve İsrail'deki hükümet değişikliği tırmanma riskini azalttı; Hürmüz'de tanker olayları sürüyor. Ocak'taki yeni Kongre'ye kadar jeopolitik risk yüksek."
     },
     {
       "vade": "Orta vade (3–12 ay)",
-      "temel": "Fed'in 2027'de bir artırma daha yapıp yapmayacağı ve sonra uzun süre sabit kalması; Türkiye'de 12 ay sonrası enflasyon beklentisi %24 ve buna paralel indirimler. İndirimlerle birlikte mevduatın üstünlüğü azalır, hisse ve altın gibi reel varlıkların göreli cazibesi artar.",
+      "temel": "Fed'in 2027'de iki artırma daha yapıp yapmayacağı, istihdamdaki zayıflamaya bağlı. Türkiye'de 12 ay sonrası enflasyon beklentisi %24; indirimler Mart'ta başlarsa mevduatın üstünlüğü azalır, hisse ve altın gibi reel varlıkların göreli cazibesi artar.",
       "teknik": "Trend dönüşü için fiyatın 40 haftalık ortalamanın üzerine çıkıp orada kalması beklenir; bu tabloyu her ay kontrol et.",
       "politik": "Demokrat Kongre ile bölünmüş yönetim; mali disiplin, ticaret ve savaş politikası üzerinde fren."
     },
@@ -602,6 +711,62 @@
     {
       "ad": "Tokyo TÜFE (FXStreet)",
       "url": "https://www.fxstreet.com/news/british-pound-gains-against-japanese-yen-despite-hot-tokyo-cpi-data-202611270829"
+    },
+    {
+      "ad": "StockTitan: Fed 9 Aralık 2026 kararı",
+      "url": "https://www.stocktitan.net/articles/fed-rate-decision-december-9-2026"
+    },
+    {
+      "ad": "Nowflation: ABD Kasım 2026 TÜFE",
+      "url": "https://nowflation.com/cpi/november-2026"
+    },
+    {
+      "ad": "Babypips: ABD Kasım 2026 istihdam",
+      "url": "https://www.babypips.com/news/headline-us-jobs-report-november-2026-payrolls-fall-6000-fed"
+    },
+    {
+      "ad": "Forbes Türkiye: TCMB Aralık 2026 kararı",
+      "url": "https://www.forbes.com.tr/ekonomi/merkez-bankasi-yilin-son-toplantisinda-politika-faizini-yuzde-36-da-sabit-tuttu"
+    },
+    {
+      "ad": "Forbes Türkiye: Kasım 2026 TÜFE",
+      "url": "https://www.forbes.com.tr/ekonomi/kasim-ayi-enflasyonu-yuzde-1-11-yillik-enflasyon-yuzde-30-08-oldu"
+    },
+    {
+      "ad": "Borsatek: BIST 100 haftalık",
+      "url": "https://www.borsatek.com/bist-100-kritik-haftaya-giriyor/"
+    },
+    {
+      "ad": "Cumhuriyet: Brent 5 ayın dibinde",
+      "url": "https://www.cumhuriyet.com.tr/ekonomi/brent-petrolde-sert-gerileme-fiyatlar-5-ayin-en-dusugunde-2564013"
+    },
+    {
+      "ad": "The Block: Bitcoin ETF haftalık giriş",
+      "url": "https://www.theblock.co/news/markets/2026-12-12-bitcoin-etfs-snap-six-week-outflow-streak-with-571-million-weekly-inflow-despite-friday-losses-455042"
+    },
+    {
+      "ad": "GSI Exchange: Altın haftalık",
+      "url": "https://gsiexchange.com/gold-whipsaws-around-the-feds-latest-hike/"
+    },
+    {
+      "ad": "CNN (ABC17): Yapay zekâ finansman kaygısı",
+      "url": "https://abc17news.com/money/cnn-business-consumer/2026/12/11/stock-market-sell-off-extends-globally-as-ai-fears-mount/"
+    },
+    {
+      "ad": "Bank of Canada 9 Aralık 2026",
+      "url": "https://www.bankofcanada.ca/2026/12/fad-press-release-2026-12-09/"
+    },
+    {
+      "ad": "FXBrokerTrust: 14–18 Aralık haftası",
+      "url": "https://www.fxbrokertrust.com/insights/market-preview-dec-1418-us-retail-sales-and-three-central-bank-decisions"
+    },
+    {
+      "ad": "Helious: ABD takvimi 14–18 Aralık",
+      "url": "https://helious.io/calendar/2026-w51"
+    },
+    {
+      "ad": "Haberkenti: 11 Aralık mevduat faizleri",
+      "url": "https://www.haberkenti.com/1-milyon-tlnin-aylik-getirisi-ne-kadar-iste-bankalarin-11-aralik-2026-mevduat-faiz-oranlari"
     }
   ]
 }
